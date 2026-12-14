@@ -12,6 +12,12 @@ namespace Cinema.Game
     {
         [SerializeField] private InputActionAsset controls;
 
+        [SerializeField] private CustomerSpawner spawner;
+        public CustomerSpawner Spawner => spawner;
+        public float PreviousAverage { get; private set; }
+        public System.Random Random { get; private set; } = new System.Random();
+        public int Seed { set => Random = new System.Random(value); }
+
         private readonly HashSet<object> inputLocks = new HashSet<object>();
 
         public static CinemaGame Instance { get; private set; }
@@ -34,12 +40,21 @@ namespace Cinema.Game
             Instance = this;
             Config = new GameConfig();
             Flow = new DayFlow(Config);
+            PreviousAverage = Config.NeutralStars;
             Ledger = new DayLedger(Config);
             Review = new DayReview(Config);
             Flow.PhaseChanged += OnPhaseChanged;
             GameLayers.ApplyCollisionRules();
             controls.FindActionMap("Gameplay").Enable();
             ApplyCursor();
+        }
+
+        private void Start() => BeginBoxOffice();
+
+        private void BeginBoxOffice()
+        {
+            int count = Demand.CustomersFor(Config.BaseCustomers[Flow.Session], PreviousAverage, Config);
+            spawner.BeginSession(count);
         }
 
         private void OnDestroy()
@@ -90,6 +105,16 @@ namespace Cinema.Game
 
         private void OnPhaseChanged(DayPhase phase)
         {
+            if (phase == DayPhase.BoxOffice)
+            {
+                if (Flow.Session == 0)
+                {
+                    PreviousAverage = Review.Average;
+                    Ledger = new DayLedger(Config);
+                    Review = new DayReview(Config);
+                }
+                BeginBoxOffice();
+            }
             foreach (HeldTool tool in HeldTool.All.ToArray())
                 tool.ReturnHomeIfUnreachable(Config.ToolReachMeters);
         }

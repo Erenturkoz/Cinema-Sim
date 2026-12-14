@@ -1,0 +1,70 @@
+using System;
+using System.Collections.Generic;
+using Cinema.Core;
+using UnityEngine;
+
+namespace Cinema.Game
+{
+    public class CustomerSpawner : MonoBehaviour
+    {
+        [SerializeField] private TicketDesk desk;
+        [SerializeField] private Transform view;
+        private readonly List<Customer> customers = new List<Customer>();
+        private CinemaGame game;
+        private int nextId;
+        private int spawned;
+        private int popcornLeft;
+        private float started;
+        private float spacing;
+
+        public TicketDesk Desk => desk;
+        public Transform View => view;
+        public SceneLayout Layout { get; private set; }
+        public SeatMap Seats { get; private set; }
+        public QueueLine TicketQueue { get; private set; }
+        public QueueLine PopcornQueue { get; private set; }
+        public IReadOnlyList<Customer> Customers => customers;
+        public int SessionCount { get; private set; }
+
+        private void Awake()
+        {
+            game = CinemaGame.Instance;
+            Layout = GetComponent<SceneLayout>();
+            Seats = GetComponent<SeatMap>();
+            TicketQueue = new QueueLine(Layout.TicketQueue);
+            PopcornQueue = new QueueLine(Layout.PopcornQueue);
+        }
+
+        public void BeginSession(int count)
+        {
+            SessionCount = count;
+            spawned = 0;
+            started = Time.time;
+            spacing = count > 0 ? game.Config.SpawnWindowSeconds / count : 0;
+            popcornLeft = (int)Math.Round(count * game.Config.PopcornShare, MidpointRounding.AwayFromZero);
+            SpawnDue();
+        }
+
+        private void Update()
+        {
+            if (game.Flow.Phase == DayPhase.BoxOffice && !game.Paused) SpawnDue();
+        }
+
+        private void SpawnDue()
+        {
+            while (spawned < SessionCount && Time.time - started >= spawned * spacing)
+            {
+                bool wants = game.Random.Next(SessionCount - spawned) < popcornLeft;
+                if (wants) popcornLeft--;
+                var entrance = Layout.Entrance;
+                var root = Instantiate(Layout.CustomerPrefab, entrance.position, entrance.rotation, null);
+                var customer = root.GetComponent<Customer>();
+                customers.Add(customer);
+                customer.Initialize(this, ++nextId, wants);
+                spawned++;
+            }
+        }
+
+        internal void Forget(Customer customer) => customers.Remove(customer);
+    }
+}

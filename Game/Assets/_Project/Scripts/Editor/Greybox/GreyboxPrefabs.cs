@@ -59,6 +59,7 @@ namespace Cinema.Editor
             GameObject root = Root("TicketDesk", new Vector3(0, 0.5f, 0), new Vector3(3.2f, 1f, 0.8f), out Transform v);
             GreyboxKit.Box("Counter", v, new Vector3(0, 0.5f, 0), new Vector3(3.2f, 1f, 0.8f), GreyboxMaterials.Desk, false);
             GreyboxKit.Box("Top", v, new Vector3(0, 1.02f, 0), new Vector3(3.3f, 0.06f, 0.9f), GreyboxMaterials.DeskTop, false);
+            root.AddComponent<Cinema.Game.TicketDesk>();
             GreyboxKit.Box("TicketPrinter", v, new Vector3(-0.8f, 1.2f, 0.05f), new Vector3(0.4f, 0.3f, 0.3f), GreyboxMaterials.Switch, false);
             return Save(root);
         }
@@ -202,6 +203,19 @@ namespace Cinema.Editor
             agent.height = 1.7f;
             Transform visual = GreyboxKit.Empty("Visual", root.transform, Vector3.zero).transform;
             GreyboxKit.Capsule("Body", visual, new Vector3(0, 0.85f, 0), new Vector3(0.6f, 0.85f, 0.6f), GreyboxMaterials.Customer);
+            root.AddComponent<CustomerMover>();
+            var customer = root.AddComponent<Cinema.Game.Customer>();
+            Transform icons = GreyboxKit.Empty("Icons", root.transform, Vector3.up * 2f).transform;
+            var ticket = GreyboxKit.Box("Ticket", icons, Vector3.zero, new Vector3(.36f, .19f, .04f), GreyboxMaterials.PosterYellow, false);
+            var popcorn = GreyboxKit.Box("Popcorn", icons, Vector3.zero, new Vector3(.23f, .26f, .06f), GreyboxMaterials.Machine, false);
+            var angry = GreyboxKit.Sphere("Angry", icons, Vector3.zero, new Vector3(.29f, .29f, .08f), GreyboxMaterials.SeatBack);
+            ticket.SetActive(false);
+            popcorn.SetActive(false);
+            angry.SetActive(false);
+            GreyboxKit.SetField(customer, "icons", icons);
+            GreyboxKit.SetField(customer, "ticketIcon", ticket);
+            GreyboxKit.SetField(customer, "popcornIcon", popcorn);
+            GreyboxKit.SetField(customer, "angryIcon", angry);
             GreyboxKit.SetLayerRecursive(root, LayerMask.NameToLayer(GameLayers.Customer));
             return Save(root);
         }

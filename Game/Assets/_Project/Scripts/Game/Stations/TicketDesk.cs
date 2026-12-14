@@ -1,0 +1,37 @@
+using UnityEngine;
+
+namespace Cinema.Game
+{
+    public class TicketDesk : MonoBehaviour, IInteractable
+    {
+        private CinemaGame game;
+        private bool printing;
+        private float readyAt;
+        public bool Printed => printing && Time.time >= readyAt;
+        private QueueLine Queue => game.Spawner.TicketQueue;
+
+        private void Awake() => game = CinemaGame.Instance;
+
+        public string PromptKey(Interactor who)
+        {
+            if (!Printed) return "prompt.print_ticket";
+            return Queue.FrontReady ? "prompt.give_ticket" : "prompt.no_customer";
+        }
+
+        public void Interact(Interactor who)
+        {
+            if (!printing)
+            {
+                printing = true;
+                readyAt = Time.time + game.Config.TicketPrintSeconds;
+                return;
+            }
+            if (!Printed || !Queue.FrontReady || !Queue.Front.TryGiveTicket()) return;
+            printing = false;
+            game.Ledger.SellTicket();
+        }
+
+        public string AltPromptKey(Interactor who) => "";
+        public void AltInteract(Interactor who) { }
+    }
+}

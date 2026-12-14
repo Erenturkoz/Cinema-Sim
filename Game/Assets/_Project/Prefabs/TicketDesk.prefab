@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3221569895834967089}
   - component: {fileID: 8526832083679782479}
+  - component: {fileID: 1068539691770223794}
   m_Layer: 0
   m_Name: TicketDesk
   m_TagString: Untagged
@@ -54,6 +55,18 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 3.2, y: 1, z: 0.8}
   m_Center: {x: 0, y: 0.5, z: 0}
+--- !u!114 &1068539691770223794
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 604149816754398108}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25ee3c7a38bb85343a317b47668e7391, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Cinema.Game::Cinema.Game.TicketDesk
 --- !u!1 &4678052308446427128
 GameObject:
   m_ObjectHideFlags: 0

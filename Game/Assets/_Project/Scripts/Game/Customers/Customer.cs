@@ -1,0 +1,184 @@
+using Cinema.Core;
+using UnityEngine;
+
+namespace Cinema.Game
+{
+    public enum CustomerState { Entering, TicketQueue, PopcornQueue, WaitingDoor, GoingToSeat, Seated, Leaving }
+
+    public class Customer : MonoBehaviour, IInteractable
+    {
+        [SerializeField] private Transform icons;
+        [SerializeField] private GameObject ticketIcon;
+        [SerializeField] private GameObject popcornIcon;
+        [SerializeField] private GameObject angryIcon;
+        private GameObject currentIcon;
+        private CinemaGame game;
+        private CustomerSpawner spawner;
+        private Patience patience;
+        private bool waitingForSlot;
+
+        public int Id { get; private set; }
+        public CustomerState State { get; private set; }
+        public CustomerMood Mood { get; private set; }
+        public bool HasTicket { get; private set; }
+        public bool WantsPopcorn { get; private set; }
+        public bool HasPopcorn { get; private set; }
+        public Seat Seat { get; private set; }
+        public float JoinedAt { get; private set; }
+        internal CustomerMover Mover { get; private set; }
+
+        internal void Initialize(CustomerSpawner owner, int id, bool wantsPopcorn)
+        {
+            spawner = owner;
+            game = CinemaGame.Instance;
+            Id = id;
+            WantsPopcorn = wantsPopcorn;
+            Mood = new CustomerMood(game.Config);
+            Mover = GetComponent<CustomerMover>();
+            var slots = owner.Layout.TicketQueue;
+            Mover.MoveTo(slots[slots.Length - 1].position);
+            Show(ticketIcon);
+        }
+
+        private void Update()
+        {
+            if (spawner == null || game.Paused) return;
+            switch (State)
+            {
+                case CustomerState.Entering:
+                    if (!waitingForSlot && (Mover.Arrived || spawner.TicketQueue.Full))
+                        waitingForSlot = !spawner.TicketQueue.TryJoin(this);
+                    break;
+                case CustomerState.TicketQueue:
+                    if (Expired()) TryGiveTicket();
+                    break;
+                case CustomerState.PopcornQueue:
+                    if (Expired()) WaitInFoyer();
+                    break;
+                case CustomerState.GoingToSeat:
+                    if (!Mover.Arrived) break;
+                    Mover.Sit(Seat);
+                    Seat.Occupied = true;
+                    State = CustomerState.Seated;
+                    break;
+                case CustomerState.Leaving:
+                    if (Mover.Arrived) Destroy(gameObject);
+                    break;
+            }
+        }
+
+        internal void TakeSlot(QueueLine queue, Vector3 position)
+        {
+            if (queue == spawner.TicketQueue)
+            {
+                waitingForSlot = false;
+                State = CustomerState.TicketQueue;
+                StartPatience();
+            }
+            Mover.MoveTo(position);
+        }
+
+        private void StartPatience()
+        {
+            JoinedAt = Time.time;
+            patience = new Patience(game.Config.PatienceSeconds);
+        }
+
+        // Both the interaction and Update observe the same scaled clock, regardless of script order.
+        private bool Expired()
+        {
+            patience.Tick(Time.time - JoinedAt - patience.Elapsed);
+            if (patience.IsAngry) Show(angryIcon);
+            return patience.IsExpired;
+        }
+
+        public void GiveTicket() => TryGiveTicket();
+        public bool TryGiveTicket()
+        {
+            if (State != CustomerState.TicketQueue) return false;
+            if (Expired())
+            {
+                Mood.ForceOneStar(MoodReason.QueueTooLong);
+                Leave(true);
+                return false;
+            }
+            if (spawner.TicketQueue.Front != this || !Mover.Arrived ||
+                !spawner.Seats.TryReserve(this, out Seat seat)) return false;
+
+            Seat = seat;
+            HasTicket = true;
+            if (patience.Elapsed <= game.Config.FastTicketSeconds) Mood.Apply(MoodReason.FastTicket);
+            spawner.TicketQueue.Remove(this);
+            if (WantsPopcorn)
+            {
+                State = CustomerState.PopcornQueue;
+                Show(popcornIcon);
+                StartPatience();
+                spawner.PopcornQueue.TryJoin(this);
+            }
+            else WaitInFoyer();
+            return true;
+        }
+
+        private void WaitInFoyer()
+        {
+            if (State == CustomerState.PopcornQueue)
+            {
+                spawner.PopcornQueue.Remove(this);
+                if (!HasPopcorn) Mood.Apply(MoodReason.NoPopcorn);
+            }
+            State = CustomerState.WaitingDoor;
+            Show(null);
+            int index = System.Array.IndexOf(spawner.Layout.Seats, Seat);
+            Mover.MoveTo(spawner.Layout.FoyerSpots[index].position);
+        }
+
+        public void EnterHall()
+        {
+            if (State != CustomerState.WaitingDoor) return;
+            State = CustomerState.GoingToSeat;
+            Mover.MoveTo(Seat.StandPoint.position);
+        }
+
+        public void Leave(bool writeReview)
+        {
+            if (State == CustomerState.Leaving) return;
+            if (State == CustomerState.Seated) Mover.Stand(Seat);
+            if (State == CustomerState.TicketQueue || waitingForSlot) spawner.TicketQueue.Remove(this);
+            if (State == CustomerState.PopcornQueue) spawner.PopcornQueue.Remove(this);
+            spawner.Seats.Release(this);
+            Seat = null;
+            State = CustomerState.Leaving;
+            Show(null);
+            if (writeReview) game.Review.Add(Id, Mood.Stars, Mood.StrongestReason);
+            Mover.MoveTo(spawner.Layout.Exit.position);
+        }
+
+        private void OnDestroy()
+        {
+            if (spawner != null) spawner.Forget(this);
+        }
+
+        private void Show(GameObject icon)
+        {
+            if (currentIcon == icon) return;
+            if (currentIcon != null) currentIcon.SetActive(false);
+            currentIcon = icon;
+            if (icon != null) icon.SetActive(true);
+        }
+
+        private void LateUpdate()
+        {
+            if (currentIcon != null) icons.rotation = spawner.View.rotation;
+        }
+
+        private bool AtDesk => State == CustomerState.TicketQueue && spawner.TicketQueue.Front == this;
+        public string PromptKey(Interactor who) => AtDesk ? spawner.Desk.PromptKey(who) : "";
+        public void Interact(Interactor who)
+        {
+            if (AtDesk) spawner.Desk.Interact(who);
+        }
+        public string AltPromptKey(Interactor who) => "";
+        public void AltInteract(Interactor who) { }
+    }
+}

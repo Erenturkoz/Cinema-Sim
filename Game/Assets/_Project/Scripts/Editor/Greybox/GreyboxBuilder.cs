@@ -38,6 +38,7 @@ namespace Cinema.Editor
             GreyboxScenery.BuildShell();
             GreyboxScenery.BuildLights();
             var layout = PlaceObjects(prefabs);
+            GreyboxKit.SetField(game, "spawner", layout.GetComponent<CustomerSpawner>());
             BakeNavMesh();
 
             EditorSceneManager.SaveScene(scene, GreyboxProject.ScenePath);
@@ -52,7 +53,7 @@ namespace Cinema.Editor
             Transform tools = new GameObject("Tools").transform;
             Transform seatRoot = new GameObject("Seats").transform;
 
-            Instance(prefabs.TicketDesk, stations, new Vector3(L.TicketDeskX, 0, L.DeskZ), 0);
+            GameObject desk = Instance(prefabs.TicketDesk, stations, new Vector3(L.TicketDeskX, 0, L.DeskZ), 0);
             Instance(prefabs.PopcornMachine, stations, new Vector3(L.PopcornX, 0, L.DeskZ), 0);
             GameObject stack = Instance(prefabs.BucketStack, stations, new Vector3(L.PopcornX + 2.3f, 0, L.DeskZ), 0);
             Instance(prefabs.HallDoor, stations, new Vector3(L.HallDoorX - L.DoorWidth * 0.5f, 0, L.FoyerDepth), 0);
@@ -83,6 +84,10 @@ namespace Cinema.Editor
             GreyboxKit.SetField(layout, "CustomerPrefab", prefabs.Customer);
             GameObject player = Instance(prefabs.Player, null, layout.BoxOfficeStand.position, 180);
             player.name = "Player";
+            layout.gameObject.AddComponent<SeatMap>();
+            var spawner = layout.gameObject.AddComponent<CustomerSpawner>();
+            GreyboxKit.SetField(spawner, "desk", desk.GetComponent<TicketDesk>());
+            GreyboxKit.SetField(spawner, "view", player.GetComponentInChildren<Camera>().transform);
             return layout;
         }
 

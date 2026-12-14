@@ -184,7 +184,8 @@ namespace Cinema.Tests.PlayMode
             Assert.AreEqual(0.3f, agent.radius, 0.001f);
             Assert.AreEqual(1.7f, agent.height, 0.001f);
             Assert.IsNotNull(prefab.transform.Find("Visual"), "Customer needs a Visual child");
-            Assert.AreEqual(2, prefab.GetComponents<Component>().Length - 1, "Only collider and agent: " + string.Join(",", prefab.GetComponents<Component>().Select(c => c.GetType().Name)));
+            Assert.IsNotNull(prefab.GetComponent<Customer>());
+            Assert.IsNotNull(prefab.GetComponent<CustomerMover>());
         }
 
         [UnityTest]
