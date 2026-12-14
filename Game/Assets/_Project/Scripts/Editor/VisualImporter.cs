@@ -110,9 +110,10 @@ namespace Cinema.Editor
         /// Copies every known FBX and PNG found under the folder into the project and checks each model, unchanged ones too.
         /// A model that fails validation never reaches the game: an update is rolled back to the previous file, a first delivery is removed.
         /// Returns the report lines it also logs: one per asset, starting with imported, unchanged, unknown or failed.
-        /// The target root and table are parameters only so tests can use a scratch folder.
+        /// The target root, table and import callback let tests use a scratch folder and simulate import exceptions.
         /// </summary>
-        public static List<string> ImportFolder(string sourceFolder, string targetRoot = Root, IReadOnlyList<AssetSpec> table = null)
+        public static List<string> ImportFolder(string sourceFolder, string targetRoot = Root, IReadOnlyList<AssetSpec> table = null,
+            Action<string> importAsset = null)
         {
             table = table ?? Table;
             var report = new List<string>();
@@ -140,7 +141,7 @@ namespace Cinema.Editor
                 }
                 try
                 {
-                    report.Add(ImportOne(file, spec, targetRoot));
+                    report.Add(ImportOne(file, spec, targetRoot, importAsset));
                 }
                 catch (Exception e)
                 {
@@ -152,45 +153,46 @@ namespace Cinema.Editor
             return report;
         }
 
-        private static string ImportOne(string file, AssetSpec spec, string targetRoot)
+        private static string ImportOne(string file, AssetSpec spec, string targetRoot, Action<string> importAsset)
         {
             string target = ProjectPath(spec, targetRoot);
             bool existed = File.Exists(target);
             bool same = existed && SameContent(file, target);
 
-            if (spec.Kind == AssetKind.Texture)
+            byte[] previous = existed && !same ? File.ReadAllBytes(target) : null;
+            try
             {
-                if (same) return $"unchanged: {spec.Name}";
-                Directory.CreateDirectory(Path.GetDirectoryName(target));
-                File.Copy(file, target, true);
-                AssetDatabase.ImportAsset(target, ImportAssetOptions.ForceUpdate);
-                return $"imported: {spec.Name}{(existed ? " (updated)" : "")}";
-            }
+                if (!same)
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(target));
+                    File.Copy(file, target, true);                                 // overwrite in place keeps the .meta and GUID
+                    if (importAsset != null) importAsset(target);
+                    else AssetDatabase.ImportAsset(target, ImportAssetOptions.ForceUpdate);
+                }
 
-            byte[] previous = null;
-            if (!same)
+                var warnings = new List<string>();
+                if (spec.Kind == AssetKind.Model)
+                {
+                    List<string> problems = CheckImported(target, spec, warnings);
+                    if (problems.Count > 0) throw new InvalidDataException(string.Join("; ", problems));
+                }
+                string warning = warnings.Count > 0 ? $" (warning: {string.Join("; ", warnings)})" : "";
+                return same ? $"unchanged: {spec.Name}{warning}" : $"imported: {spec.Name}{(existed ? " (updated)" : "")}{warning}";
+            }
+            catch (Exception e)
             {
-                if (existed) previous = File.ReadAllBytes(target);
-                Directory.CreateDirectory(Path.GetDirectoryName(target));
-                File.Copy(file, target, true);                                     // overwrite in place keeps the .meta and GUID
-                AssetDatabase.ImportAsset(target, ImportAssetOptions.ForceUpdate);
+                if (same) return $"failed: {spec.Name}: {e.Message} (the game keeps the box until fixed)";
+                if (previous != null)
+                {
+                    File.WriteAllBytes(target, previous);
+                    AssetDatabase.ImportAsset(target, ImportAssetOptions.ForceUpdate);
+                    return $"failed: {spec.Name}: {e.Message} (previous version restored)";
+                }
+                AssetDatabase.DeleteAsset(target);
+                // Import may have thrown before Unity registered the copied file.
+                if (File.Exists(target)) File.Delete(target);
+                return $"failed: {spec.Name}: {e.Message} (first delivery removed, the game keeps the box)";
             }
-
-            var warnings = new List<string>();
-            List<string> problems = CheckImported(target, spec, warnings);
-            string warning = warnings.Count > 0 ? $" (warning: {string.Join("; ", warnings)})" : "";
-            if (problems.Count == 0) return same ? $"unchanged: {spec.Name}{warning}" : $"imported: {spec.Name}{(existed ? " (updated)" : "")}{warning}";
-
-            string reason = string.Join("; ", problems);
-            if (same) return $"failed: {spec.Name}: {reason} (the game keeps the box until fixed)";
-            if (previous != null)
-            {
-                File.WriteAllBytes(target, previous);
-                AssetDatabase.ImportAsset(target, ImportAssetOptions.ForceUpdate);
-                return $"failed: {spec.Name}: {reason} (previous version restored)";
-            }
-            AssetDatabase.DeleteAsset(target);
-            return $"failed: {spec.Name}: {reason} (first delivery removed, the game keeps the box)";
         }
 
         private static List<string> CheckImported(string path, AssetSpec spec, List<string> warnings)

@@ -11,6 +11,8 @@ namespace Cinema.Core
         public float AudioRoomEaseSeconds = .3f;
         public float ProjectorReelDegreesPerSecond = 120;
         public float FilmLightIntensity = 10f;
+        public float HallWallLightIntensity = 2.2f;
+        public float HallWallLightRange = 7f;
         public float FilmLightRange = 24;
         public float FilmLightAudienceOffset = 5f;
         public float FilmLightColorSpeed = .2f;

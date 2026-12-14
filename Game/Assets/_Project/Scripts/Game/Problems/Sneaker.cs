@@ -39,9 +39,9 @@ namespace Cinema.Game
 
         private void LateUpdate()
         {
-            if (customer.State != CustomerState.Seated || CinemaGame.Instance.Paused) return;
+            if (CinemaGame.Instance.Paused) return;
             Vector3 target = head != null ? head.position : GetComponent<CapsuleCollider>().bounds.center;
-            if (Illuminated(target)) hideUntil = Time.time + config.SneakerHideSeconds;
+            if (customer.State == CustomerState.Seated && Illuminated(target)) hideUntil = Time.time + config.SneakerHideSeconds;
             blend = Mathf.MoveTowards(blend, HidesFace ? 1 : 0, Time.deltaTime / config.SneakerBlendSeconds);
             if (head == null || blend <= 0) return;
             left.Cover(transform, target, blend);

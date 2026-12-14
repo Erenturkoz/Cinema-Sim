@@ -51,6 +51,44 @@ namespace Cinema.Tests.EditMode
 
         private static string ScratchSeat => VisualImporter.ProjectPath(VisualImporter.Find("Seat"), Scratch);
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ExceptionAfterCopy_RollsBackDelivery(bool update)
+        {
+            string source = NewSource("Seat");
+            byte[] original = null;
+            string guid = null;
+            if (update)
+            {
+                VisualImporter.ImportFolder(source, Scratch);
+                original = File.ReadAllBytes(ScratchSeat);
+                guid = AssetDatabase.AssetPathToGUID(ScratchSeat);
+                File.Copy(RealFile("TicketDesk"), Path.Combine(source, "Seat.fbx"), true);
+            }
+            byte[] delivery = File.ReadAllBytes(Path.Combine(source, "Seat.fbx"));
+            bool copied = false;
+            var report = VisualImporter.ImportFolder(source, Scratch, importAsset: path =>
+            {
+                CollectionAssert.AreEqual(delivery, File.ReadAllBytes(path), "exception occurs after copy");
+                copied = true;
+                throw new System.InvalidOperationException("injected import failure");
+            });
+            Assert.IsTrue(copied);
+            StringAssert.StartsWith("failed: Seat", report.Single());
+            StringAssert.Contains("injected import failure", report.Single());
+            if (update)
+            {
+                CollectionAssert.AreEqual(original, File.ReadAllBytes(ScratchSeat));
+                Assert.AreEqual(guid, AssetDatabase.AssetPathToGUID(ScratchSeat));
+                StringAssert.Contains("previous version restored", report.Single());
+            }
+            else
+            {
+                Assert.IsFalse(File.Exists(ScratchSeat));
+                StringAssert.Contains("first delivery removed", report.Single());
+            }
+        }
+
         /// <summary>A table where "Seat" has no size, so any base-centred model passes: TicketDesk.fbx then counts as a valid update.</summary>
         private static AssetSpec[] RelaxedSeatTable() => new[]
         {

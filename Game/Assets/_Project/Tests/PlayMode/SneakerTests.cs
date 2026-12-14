@@ -45,7 +45,7 @@ namespace Cinema.Tests.PlayMode
             Assert.IsNotNull(sneaker);
         }
 
-        private IEnumerator SeatPair(bool sell = false)
+        private IEnumerator SeatPair(bool sell = false, bool startFilm = true)
         {
             yield return Open();
             Assert.IsTrue(Spawner.TicketQueue.TryJoin(normal));
@@ -57,7 +57,92 @@ namespace Cinema.Tests.PlayMode
             foreach (var c in new[] { normal, guest })
                 Assert.IsTrue(c.GetComponent<NavMeshAgent>().Warp(c.Seat.StandPoint.position));
             yield return WaitUntil(() => Spawner.Seats.Seated.Count() == 2, 5, "both seated");
-            Assert.IsTrue(game.Flow.TryStartFilm());
+            if (startFilm) Assert.IsTrue(game.Flow.TryStartFilm());
+        }
+
+        [UnityTest]
+        public IEnumerator SeatedSneaker_BoxOffice_CanEjectImmediatelyButCannotWarn()
+        {
+            yield return SeatPair(startFilm: false);
+            Assert.AreEqual(DayPhase.BoxOffice, game.Flow.Phase);
+            Assert.AreEqual("", guest.PromptKey(null));
+            Assert.AreEqual("prompt.eject", guest.AltPromptKey(null));
+            Assert.AreEqual("", normal.PromptKey(null));
+            Assert.AreEqual("", normal.AltPromptKey(null));
+            string message = "";
+            game.MessageShown += key => message = key;
+            guest.Warn();
+            normal.Warn();
+            normal.Eject();
+            Assert.AreEqual("", message);
+            Assert.AreEqual(CustomerState.Seated, normal.State);
+            var seat = guest.Seat;
+            guest.AltInteract(null);
+            Assert.AreEqual("msg.sneaker_caught", message);
+            Assert.AreEqual(CustomerState.Leaving, guest.State);
+            Assert.IsTrue(guest.GetComponent<NavMeshAgent>().enabled, "no random stand-up delay");
+            Assert.IsFalse(seat.Occupied);
+            Assert.Zero(game.Review.Count);
+            Assert.AreEqual(10, game.Ledger.TicketIncome);
+        }
+
+        [UnityTest]
+        public IEnumerator EjectedSneaker_CoveringArmsFadeDuringStandUp()
+        {
+            yield return SeatPair();
+            yield return WaitUntil(() => guest.GetComponent<CustomerVisual>().Playing == "SitIdle", 6, "seated pose");
+            game.Config.SneakerBlendSeconds = 1;
+            Aim();
+            var weight = typeof(Sneaker).GetField("blend", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            yield return WaitUntil(() => (float)weight.GetValue(sneaker) >= .99f, 2, "fully covering face");
+            guest.Eject();
+            Assert.IsTrue(guest.GetComponent<NavMeshAgent>().enabled);
+            Assert.IsFalse(sneaker.HidesFace);
+            yield return null;
+            float fading = (float)weight.GetValue(sneaker);
+            Assert.That(fading, Is.GreaterThan(0).And.LessThan(1), "cover pose fades while standing up");
+            yield return WaitUntil(() => (float)weight.GetValue(sneaker) == 0, 2, "arms fully released");
+        }
+
+        [UnityTest]
+        public IEnumerator Sneaker_WalksFromEntranceThroughOpenDoorToSeat_WithoutWarp()
+        {
+            yield return Open();
+            // Disable the fallback beyond this test's deadline; keep real walking speed and route.
+            game.Config.CustomerWarpSeconds = 101;
+            Admit();
+            Assert.That(Vector3.Distance(guest.transform.position, Spawner.Layout.Entrance.position), Is.LessThan(.1f));
+            Assert.IsTrue(Door.IsOpen);
+            var agent = guest.GetComponent<NavMeshAgent>();
+            Vector3 previous = guest.transform.position;
+            float doorZ = Door.transform.position.z;
+            var box = Door.GetComponent<BoxCollider>();
+            float doorMinX = Door.transform.position.x;
+            float doorWidth = box.size.x * Door.transform.lossyScale.x;
+            bool crossed = false;
+            float end = Time.realtimeSinceStartup + 100;
+            while (guest.State != CustomerState.Seated)
+            {
+                Assert.Less(Time.realtimeSinceStartup, end, "entrance-to-seat route timed out");
+                yield return null;
+                Vector3 current = guest.transform.position;
+                if (guest.State == CustomerState.GoingToSeat)
+                {
+                    // Agents spawned on the same entrance point push each other apart (about .3 m) in their first frame.
+                    if (Vector3.Distance(previous, Spawner.Layout.Entrance.position) > .5f)
+                        Assert.LessOrEqual(Vector3.Distance(previous, current), agent.speed * Time.deltaTime + .1f, "route must not teleport");
+                    if (previous.z < doorZ && current.z >= doorZ)
+                    {
+                        float x = Mathf.Lerp(previous.x, current.x, (doorZ - previous.z) / (current.z - previous.z));
+                        Assert.That(x, Is.InRange(doorMinX, doorMinX + doorWidth), "cross through the doorway");
+                        crossed = true;
+                    }
+                }
+                previous = current;
+            }
+            Assert.IsTrue(crossed, "walked through the open hall door");
+            Assert.IsTrue(guest.Seat.Occupied);
+            Assert.AreEqual(DayPhase.BoxOffice, game.Flow.Phase);
         }
 
         [UnityTest]

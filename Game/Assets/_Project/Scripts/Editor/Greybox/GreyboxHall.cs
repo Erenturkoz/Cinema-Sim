@@ -15,8 +15,6 @@ namespace Cinema.Editor
         private const float Bottom = -1.0f;      // the pit floor; lower parts are hidden in the floor slabs anyway
         private const float PanelY = 1.0f;
         private const float LightY = 2.2f;
-        private const float WallLightIntensity = 2.2f;
-        private const float WallLightRange = 7f;
 
         public static void Build(Transform env)
         {
@@ -70,8 +68,9 @@ namespace Cinema.Editor
             var light = go.AddComponent<Light>();
             light.type = LightType.Point;
             light.color = new Color(1f, 0.95f, 0.88f);
-            light.intensity = WallLightIntensity;
-            light.range = WallLightRange;
+            var config = new Cinema.Core.GameConfig();
+            light.intensity = config.HallWallLightIntensity;
+            light.range = config.HallWallLightRange;
             light.shadows = LightShadows.None;
         }
 

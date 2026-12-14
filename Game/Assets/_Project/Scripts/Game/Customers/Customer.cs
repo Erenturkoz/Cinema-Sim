@@ -18,6 +18,7 @@ namespace Cinema.Game
         private Patience patience;
         private bool waitingForSlot;
         private bool dirtyHallChecked;
+        private bool ejected;
 
         public int Id { get; private set; }
         public CustomerState State { get; private set; }
@@ -226,8 +227,8 @@ namespace Cinema.Game
 
         private IEnumerator StandAndLeave(Seat occupiedSeat)
         {
-            // Spreads out the crowd after a film; someone ejected during it gets up at once.
-            float delay = game.Flow.Phase == DayPhase.Film ? 0 : (float)game.Random.NextDouble() * game.Config.CustomerStandDelayMaxSeconds;
+            // Spreads out the crowd after a film; an ejected customer gets up at once in any phase.
+            float delay = ejected || game.Flow.Phase == DayPhase.Film ? 0 : (float)game.Random.NextDouble() * game.Config.CustomerStandDelayMaxSeconds;
             if (delay > 0) yield return new WaitForSeconds(delay);
             var look = GetComponent<CustomerVisual>();
             Mover.Stand(occupiedSeat, look != null ? look.StandUpSeconds : 0);
@@ -255,6 +256,7 @@ namespace Cinema.Game
         private bool AtDesk => State == CustomerState.TicketQueue && spawner.TicketQueue.Front == this;
         private bool AtPopcorn => State == CustomerState.PopcornQueue && spawner.PopcornQueue.Front == this;
         private bool CanModerate => State == CustomerState.Seated && game.Flow.Phase == DayPhase.Film;
+        private bool CanEject => CanModerate || (IsSneaker && State == CustomerState.Seated);
 
         public void Warn()
         {
@@ -263,9 +265,10 @@ namespace Cinema.Game
 
         public void Eject()
         {
-            if (!CanModerate) return;
+            if (!CanEject) return;
             if (IsSneaker) game.ShowMessage("msg.sneaker_caught");
             else FilmSession.Instance.Problems.Eject(this);
+            ejected = true;
             Leave(true);
         }
 
@@ -288,7 +291,7 @@ namespace Cinema.Game
             else if (AtDesk) spawner.Desk.Interact(who);
             else if (AtPopcorn) FilmSession.Instance.Machine.Interact(who);
         }
-        public string AltPromptKey(Interactor who) => CanModerate ? "prompt.eject" : "";
+        public string AltPromptKey(Interactor who) => CanEject ? "prompt.eject" : "";
         public void AltInteract(Interactor who) => Eject();
     }
 }
