@@ -43,3 +43,7 @@ Thumbs.db
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# .NET test runner output
+/tools/core-tests/bin/
+/tools/core-tests/obj/
