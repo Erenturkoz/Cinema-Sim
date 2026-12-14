@@ -45,5 +45,11 @@ namespace Cinema.Core
         public int RepairRequiredHits = 3;
         public float PopcornFillSeconds = 3;
         public float PopcornOverflowFill = 1.25f;
+        public float WalkSpeed = 3.5f;
+        public float RunSpeed = 5.5f;
+        public float EyeHeight = 1.6f;
+        public float InteractDistance = 2.2f;
+        public float ToolFloorY = -2f;
+        public float ToolReachMeters = 1.5f;
     }
 }

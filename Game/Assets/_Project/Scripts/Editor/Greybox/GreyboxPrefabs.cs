@@ -1,0 +1,229 @@
+using System.IO;
+using Cinema.Game;
+using Unity.AI.Navigation;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Cinema.Editor
+{
+    /// <summary>Every prefab is a root (behaviour, collider) plus a child named Visual (looks only).</summary>
+    internal class GreyboxPrefabs
+    {
+        public const string Folder = "Assets/_Project/Prefabs";
+
+        public GameObject TicketDesk, PopcornMachine, BucketStack, HallDoor, Projector, LightSwitch, FilmScreen, Seat;
+        public GameObject Flashlight, Mop, Bucket, RepairKit, Player;
+
+        public static GreyboxPrefabs CreateAll()
+        {
+            Directory.CreateDirectory(Folder);
+            var set = new GreyboxPrefabs();
+            set.TicketDesk = set.MakeTicketDesk();
+            set.PopcornMachine = set.MakePopcornMachine();
+            set.BucketStack = set.MakeBucketStack();
+            set.HallDoor = set.MakeHallDoor();
+            set.Projector = set.MakeProjector();
+            set.LightSwitch = set.MakeLightSwitch();
+            set.FilmScreen = set.MakeFilmScreen();
+            set.Seat = set.MakeSeat();
+            set.Flashlight = set.MakeFlashlight();
+            set.Mop = set.MakeMop();
+            set.Bucket = set.MakeBucket();
+            set.RepairKit = set.MakeRepairKit();
+            set.Player = set.MakePlayer();
+            return set;
+        }
+
+        private static GameObject Root(string name, Vector3 colliderCenter, Vector3 colliderSize, out Transform visual)
+        {
+            var root = new GameObject(name);
+            visual = GreyboxKit.Empty("Visual", root.transform, Vector3.zero).transform;
+            var box = root.AddComponent<BoxCollider>();
+            box.center = colliderCenter;
+            box.size = colliderSize;
+            return root;
+        }
+
+        private static GameObject Save(GameObject root)
+        {
+            string path = $"{Folder}/{root.name}.prefab";
+            GameObject asset = PrefabUtility.SaveAsPrefabAsset(root, path);
+            Object.DestroyImmediate(root);
+            return asset;
+        }
+
+        private GameObject MakeTicketDesk()
+        {
+            GameObject root = Root("TicketDesk", new Vector3(0, 0.5f, 0), new Vector3(3.2f, 1f, 0.8f), out Transform v);
+            GreyboxKit.Box("Counter", v, new Vector3(0, 0.5f, 0), new Vector3(3.2f, 1f, 0.8f), GreyboxMaterials.Desk, false);
+            GreyboxKit.Box("Top", v, new Vector3(0, 1.02f, 0), new Vector3(3.3f, 0.06f, 0.9f), GreyboxMaterials.DeskTop, false);
+            GreyboxKit.Box("TicketPrinter", v, new Vector3(-0.8f, 1.2f, 0.05f), new Vector3(0.4f, 0.3f, 0.3f), GreyboxMaterials.Switch, false);
+            return Save(root);
+        }
+
+        private GameObject MakePopcornMachine()
+        {
+            GameObject root = Root("PopcornMachine", new Vector3(0, 0.95f, 0), new Vector3(2f, 1.9f, 0.8f), out Transform v);
+            GreyboxKit.Box("Counter", v, new Vector3(0, 0.5f, 0), new Vector3(2f, 1f, 0.8f), GreyboxMaterials.Desk, false);
+            GreyboxKit.Box("Cabinet", v, new Vector3(0, 1.3f, 0), new Vector3(1.0f, 0.6f, 0.7f), GreyboxMaterials.Machine, false);
+            GreyboxKit.Box("Glass", v, new Vector3(0, 1.65f, 0), new Vector3(0.9f, 0.3f, 0.65f), GreyboxMaterials.Glass, false);
+            return Save(root);
+        }
+
+        private GameObject MakeBucketStack()
+        {
+            GameObject root = Root("BucketStack", new Vector3(0, 0.45f, 0), new Vector3(0.5f, 0.9f, 0.5f), out Transform v);
+            GreyboxKit.Box("Stand", v, new Vector3(0, 0.3f, 0), new Vector3(0.5f, 0.6f, 0.5f), GreyboxMaterials.Desk, false);
+            GreyboxKit.Cylinder("Buckets", v, new Vector3(0, 0.75f, 0), new Vector3(0.4f, 0.15f, 0.4f), GreyboxMaterials.StackWhite);
+            return Save(root);
+        }
+
+        private GameObject MakeHallDoor()
+        {
+            GameObject root = Root("HallDoor", new Vector3(0.6f, 1.1f, 0), new Vector3(1.2f, 2.2f, 0.1f), out Transform v);
+            GreyboxKit.Box("Leaf", v, new Vector3(0.6f, 1.1f, 0), new Vector3(1.2f, 2.2f, 0.1f), GreyboxMaterials.Door, false);
+            GreyboxKit.Box("Handle", v, new Vector3(1.05f, 1.05f, 0.08f), new Vector3(0.1f, 0.05f, 0.08f), GreyboxMaterials.Switch, false);
+            root.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+            return Save(root);
+        }
+
+        private GameObject MakeProjector()
+        {
+            GameObject root = Root("Projector", new Vector3(0, 0.65f, 0), new Vector3(0.9f, 1.3f, 0.6f), out Transform v);
+            GreyboxKit.Box("Pedestal", v, new Vector3(0, 0.45f, 0), new Vector3(0.5f, 0.9f, 0.5f), GreyboxMaterials.Concrete, false);
+            GreyboxKit.Box("Body", v, new Vector3(0, 1.1f, 0), new Vector3(0.9f, 0.4f, 0.6f), GreyboxMaterials.Projector, false);
+            GreyboxKit.Box("Lens", v, new Vector3(0, 1.1f, 0.35f), new Vector3(0.25f, 0.25f, 0.15f), GreyboxMaterials.Switch, false);
+            return Save(root);
+        }
+
+        private GameObject MakeLightSwitch()
+        {
+            GameObject root = Root("LightSwitch", new Vector3(0, 0.1f, 0), new Vector3(0.2f, 0.3f, 0.1f), out Transform v);
+            GreyboxKit.Box("Plate", v, new Vector3(0, 0.1f, 0), new Vector3(0.15f, 0.25f, 0.04f), GreyboxMaterials.Switch, false);
+            GreyboxKit.Box("Toggle", v, new Vector3(0, 0.12f, 0.03f), new Vector3(0.05f, 0.1f, 0.04f), GreyboxMaterials.Projector, false);
+            return Save(root);
+        }
+
+        private GameObject MakeFilmScreen()
+        {
+            GameObject root = Root("FilmScreen", new Vector3(0, 2f, 0), new Vector3(8f, 4f, 0.1f), out Transform v);
+            GreyboxKit.Box("Surface", v, new Vector3(0, 2f, 0), new Vector3(8f, 4f, 0.1f), GreyboxMaterials.Screen, false);
+            GreyboxKit.Box("Frame", v, new Vector3(0, 2f, 0.07f), new Vector3(8.3f, 4.3f, 0.04f), GreyboxMaterials.Projector, false);
+            return Save(root);
+        }
+
+        private GameObject MakeSeat()
+        {
+            GameObject root = Root("Seat", new Vector3(0, 0.45f, 0), new Vector3(0.6f, 0.9f, 0.6f), out Transform v);
+            GreyboxKit.Box("Cushion", v, new Vector3(0, 0.4f, 0), new Vector3(0.6f, 0.15f, 0.55f), GreyboxMaterials.Seat, false);
+            GreyboxKit.Box("Back", v, new Vector3(0, 0.7f, -0.25f), new Vector3(0.6f, 0.6f, 0.1f), GreyboxMaterials.SeatBack, false);
+            GreyboxKit.Box("Base", v, new Vector3(0, 0.15f, 0), new Vector3(0.4f, 0.3f, 0.4f), GreyboxMaterials.Concrete, false);
+            Transform stand = GreyboxKit.Empty("StandPoint", root.transform, new Vector3(0, 0, GreyboxLayout.SeatLaneOffset - 0.5f)).transform;
+            Transform sit = GreyboxKit.Empty("SitPoint", root.transform, new Vector3(0, 0.45f, 0)).transform;
+            var seat = root.AddComponent<Seat>();
+            GreyboxKit.SetField(seat, "StandPoint", stand);
+            GreyboxKit.SetField(seat, "SitPoint", sit);
+            var modifier = root.AddComponent<NavMeshModifier>();
+            modifier.overrideArea = true;
+            modifier.area = 1;
+            return Save(root);
+        }
+
+        private GameObject MakeTool(string name, ToolType type, Vector3 colliderCenter, Vector3 colliderSize, out Transform visual)
+        {
+            GameObject root = Root(name, colliderCenter, colliderSize, out visual);
+            var tool = root.AddComponent<HeldTool>();
+            GreyboxKit.SetEnum(tool, "type", (int)type);
+            return root;
+        }
+
+        private GameObject FinishTool(GameObject root)
+        {
+            GreyboxKit.SetLayerRecursive(root, LayerMask.NameToLayer(GameLayers.Tool));
+            return Save(root);
+        }
+
+        private GameObject MakeFlashlight()
+        {
+            GameObject root = MakeTool("Flashlight", ToolType.Flashlight, new Vector3(0, 0.05f, 0), new Vector3(0.1f, 0.1f, 0.3f), out Transform v);
+            GreyboxKit.Box("Body", v, new Vector3(0, 0.04f, 0), new Vector3(0.06f, 0.06f, 0.24f), GreyboxMaterials.Flashlight, false);
+            GreyboxKit.Box("Head", v, new Vector3(0, 0.04f, 0.13f), new Vector3(0.09f, 0.09f, 0.05f), GreyboxMaterials.Projector, false);
+            var beam = GreyboxKit.Empty("Beam", root.transform, new Vector3(0, 0.04f, 0.16f));
+            var light = beam.AddComponent<Light>();
+            light.type = LightType.Spot;
+            light.range = 8f;
+            light.spotAngle = 30f;
+            light.innerSpotAngle = 20f;
+            light.intensity = 25f;
+            light.color = new Color(1f, 0.95f, 0.8f);
+            light.shadows = LightShadows.Soft;
+            light.enabled = false;
+            return FinishTool(root);
+        }
+
+        private GameObject MakeMop()
+        {
+            GameObject root = MakeTool("Mop", ToolType.Mop, new Vector3(0, 0.06f, 0.05f), new Vector3(0.3f, 0.12f, 1.25f), out Transform v);
+            GreyboxKit.Box("Handle", v, new Vector3(0, 0.04f, -0.1f), new Vector3(0.04f, 0.04f, 1.0f), GreyboxMaterials.Shelf, false);
+            GreyboxKit.Box("Head", v, new Vector3(0, 0.04f, 0.5f), new Vector3(0.3f, 0.08f, 0.2f), GreyboxMaterials.Mop, false);
+            return FinishTool(root);
+        }
+
+        private GameObject MakeBucket()
+        {
+            GameObject root = MakeTool("Bucket", ToolType.Bucket, new Vector3(0, 0.14f, 0), new Vector3(0.3f, 0.28f, 0.3f), out Transform v);
+            GreyboxKit.Cylinder("Cup", v, new Vector3(0, 0.14f, 0), new Vector3(0.3f, 0.14f, 0.3f), GreyboxMaterials.Bucket);
+            return FinishTool(root);
+        }
+
+        private GameObject MakeRepairKit()
+        {
+            GameObject root = MakeTool("RepairKit", ToolType.RepairKit, new Vector3(0, 0.1f, 0), new Vector3(0.35f, 0.2f, 0.15f), out Transform v);
+            GreyboxKit.Box("Case", v, new Vector3(0, 0.1f, 0), new Vector3(0.35f, 0.2f, 0.15f), GreyboxMaterials.RepairKit, false);
+            GreyboxKit.Box("Handle", v, new Vector3(0, 0.22f, 0), new Vector3(0.15f, 0.04f, 0.04f), GreyboxMaterials.Projector, false);
+            return FinishTool(root);
+        }
+
+        private GameObject MakePlayer()
+        {
+            var root = new GameObject("Player");
+            var body = root.AddComponent<CharacterController>();
+            body.height = 1.8f;
+            body.radius = 0.3f;
+            body.center = new Vector3(0, 0.9f, 0);
+            body.stepOffset = 0.3f;
+            body.slopeLimit = 45f;
+            body.skinWidth = 0.03f;
+
+            Transform visual = GreyboxKit.Empty("Visual", root.transform, Vector3.zero).transform;
+            GameObject capsule = GreyboxKit.Cylinder("Body", visual, new Vector3(0, 0.9f, 0), new Vector3(0.6f, 0.9f, 0.6f), GreyboxMaterials.PlayerBody);
+            capsule.GetComponent<MeshRenderer>().enabled = false;
+
+            GameObject eye = GreyboxKit.Empty("Eye", root.transform, new Vector3(0, 1.6f, 0));
+            eye.tag = "MainCamera";
+            var camera = eye.AddComponent<Camera>();
+            camera.fieldOfView = 75f;
+            camera.nearClipPlane = 0.05f;
+            camera.farClipPlane = 120f;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.03f, 0.03f, 0.04f);
+            eye.AddComponent<AudioListener>();
+
+            GameObject anchor = GreyboxKit.Empty("HandAnchor", eye.transform, new Vector3(0.3f, -0.3f, 0.6f));
+
+            var hand = root.AddComponent<Hand>();
+            GreyboxKit.SetField(hand, "anchor", anchor.transform);
+            GreyboxKit.SetField(hand, "eye", eye.transform);
+            var interactor = eye.AddComponent<Interactor>();
+            GreyboxKit.SetField(interactor, "view", camera);
+            GreyboxKit.SetField(interactor, "hand", hand);
+            var controller = root.AddComponent<PlayerController>();
+            GreyboxKit.SetField(controller, "eye", eye.transform);
+            GreyboxKit.SetField(controller, "hand", hand);
+
+            root.layer = LayerMask.NameToLayer(GameLayers.Player);
+            return Save(root);
+        }
+    }
+}

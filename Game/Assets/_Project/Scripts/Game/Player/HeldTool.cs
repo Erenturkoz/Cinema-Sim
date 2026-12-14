@@ -1,0 +1,109 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace Cinema.Game
+{
+    public enum ToolType { None, Flashlight, Mop, Bucket, RepairKit }
+
+    /// <summary>A pick-up tool. Sits at its home until taken; dropped tools go home when lost or unreachable.</summary>
+    public class HeldTool : MonoBehaviour, IInteractable
+    {
+        public static readonly List<HeldTool> All = new List<HeldTool>();
+
+        [SerializeField] private ToolType type;
+        [SerializeField] private Vector3 heldLocalPosition;
+        [SerializeField] private Vector3 heldLocalEuler;
+
+        private Vector3 homePosition;
+        private Quaternion homeRotation;
+        private Transform homeParent;
+        private Collider[] colliders;
+        private Light heldLight;
+
+        public ToolType Type => type;
+        public bool IsHeld { get; private set; }
+        public Hand Holder { get; private set; }
+        public Vector3 HomePosition => homePosition;
+
+        private void Awake()
+        {
+            homeParent = transform.parent;
+            homePosition = transform.position;
+            homeRotation = transform.rotation;
+            colliders = GetComponentsInChildren<Collider>(true);
+            heldLight = GetComponentInChildren<Light>(true);
+            if (heldLight != null) heldLight.enabled = false;
+        }
+
+        private void OnEnable() { if (!All.Contains(this)) All.Add(this); }
+        private void OnDisable() { All.Remove(this); }
+
+        private void Update()
+        {
+            if (IsHeld) return;
+            float floor = CinemaGame.Instance != null ? CinemaGame.Instance.Config.ToolFloorY : -2f;
+            if (transform.position.y < floor) ReturnHome();
+        }
+
+        public virtual void Use(bool pressed) { }
+
+        internal void SetHeld(Hand hand, Transform anchor)
+        {
+            IsHeld = true;
+            Holder = hand;
+            SetCollidersEnabled(false);
+            transform.SetParent(anchor, false);
+            transform.localPosition = heldLocalPosition;
+            transform.localRotation = Quaternion.Euler(heldLocalEuler);
+            if (heldLight != null) heldLight.enabled = true;
+        }
+
+        private void SetCollidersEnabled(bool on)
+        {
+            foreach (var c in colliders) c.enabled = on;
+        }
+
+        private void Release()
+        {
+            if (!IsHeld) return;
+            IsHeld = false;
+            Hand hand = Holder;
+            Holder = null;
+            if (hand != null) hand.Forget(this);
+            if (heldLight != null) heldLight.enabled = false;
+            transform.SetParent(null, true);
+            SetCollidersEnabled(true);
+        }
+
+        public void DropAt(Vector3 position, float yaw)
+        {
+            Release();
+            transform.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
+        }
+
+        public void ReturnHome()
+        {
+            Release();
+            transform.SetParent(homeParent, true);
+            transform.SetPositionAndRotation(homePosition, homeRotation);
+        }
+
+        /// <summary>Called on every phase change: a tool nobody can walk up to goes back to its shelf.</summary>
+        public void ReturnHomeIfUnreachable(float reachMeters)
+        {
+            if (IsHeld) return;
+            if (!NavMesh.SamplePosition(transform.position, out _, reachMeters, NavMesh.AllAreas)) ReturnHome();
+        }
+
+        public string PromptKey(Interactor who)
+        {
+            if (IsHeld) return "";
+            return who.Hand.Held == ToolType.None ? "prompt.take_tool" : "prompt.hands_full";
+        }
+
+        public void Interact(Interactor who) { who.Hand.TryTake(this); }
+        public string AltPromptKey(Interactor who) => "";
+        public void AltInteract(Interactor who) { }
+    }
+}
