@@ -85,3 +85,18 @@ comment.Happy.1,"Her şey harikaydı, yine geleceğim.","Everything was great. I
 comment.Happy.2,"Keyfim yerinde. Jeneriği bile izlerim.","In such a good mood I might even stay for the credits."
 comment.Happy.3,"Arkadaşlarıma tavsiye ettim bile.","Already told my friends about this place."
 prompt.need_repair_kit,Tamir çantası gerekli,Repair kit required
+prompt.repair,Tamir et,Repair
+prompt.warn,Uyar,Warn
+prompt.eject,Dışarı çıkar,Eject
+msg.warned_innocent,Bu müşteri telefonda değildi,This customer wasn't on the phone
+hud.trouble.projector,Perde karardı,The screen is black
+hud.trouble.spill,Biri mısır döktü,Someone spilled popcorn
+hud.trouble.phone,Salonda biri telefonda,Someone is on the phone
+hint.projector,Tamir çantasıyla projektöre git ve E’ye bas,Take the repair kit to the projector and press E
+hint.spill,Paspasla kire bak ve sol tıkı basılı tut,Aim the mop at the spill and hold left click
+hint.phone,Konuşanı bul ve E ile uyar veya F ile çıkar,Find the caller and press E to warn or F to eject
+repair.title,Projektör tamiri,Projector repair
+repair.instructions,İbre yeşildeyken E’ye bas veya sol tıkla · Esc ile çık,Press E or left click in the green zone · Esc to exit
+repair.progress,İsabet {0}/{1},Hits {0}/{1}
+repair.hit,İsabet!  {0}/{1},Hit!  {0}/{1}
+repair.miss,Iskaladın  {0}/{1},Miss  {0}/{1}

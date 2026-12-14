@@ -12,7 +12,7 @@ namespace Cinema.Editor
         public const string Folder = "Assets/_Project/UI";
         public const string PanelSettingsPath = Folder + "/CinemaPanel.asset";
 
-        public static void Build()
+        public static RepairPanel Build()
         {
             PanelSettings settings = CreatePanelSettings();
             // UI Toolkit receives the mouse through an event system; the Input System module wires up its default UI actions.
@@ -23,11 +23,12 @@ namespace Cinema.Editor
             Document<Hud>(root, "Hud", settings, "Hud.uxml", 0);
             Document<DayEndPanel>(root, "DayEnd", settings, "DayEnd.uxml", 10);
             Document<PausePanel>(root, "Pause", settings, "Pause.uxml", 20);
+            return Document<RepairPanel>(root, "Repair", settings, "Repair.uxml", 5);
         }
 
         public static PanelSettings CreatePanelSettings()
         {
-            foreach (string file in new[] { "CinemaTheme.tss", "Cinema.uss", "Hud.uxml", "DayEnd.uxml", "Pause.uxml" })
+            foreach (string file in new[] { "CinemaTheme.tss", "Cinema.uss", "Hud.uxml", "DayEnd.uxml", "Pause.uxml", "Repair.uxml" })
                 AssetDatabase.ImportAsset(Folder + "/" + file, ImportAssetOptions.ForceUpdate);
 
             var settings = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelSettingsPath);

@@ -245,8 +245,31 @@ namespace Cinema.Editor
             GreyboxKit.SetField(customer, "ticketIcon", ticket);
             GreyboxKit.SetField(customer, "popcornIcon", popcorn);
             GreyboxKit.SetField(customer, "angryIcon", angry);
+            MakePhone(root, visual, icons);
             GreyboxKit.SetLayerRecursive(root, LayerMask.NameToLayer(GameLayers.Customer));
             return Save(root);
+        }
+
+        private static void MakePhone(GameObject root, Transform visual, Transform icons)
+        {
+            var phone = root.AddComponent<PhoneTalk>();
+            var screen = GreyboxKit.Empty("Phone", visual, new Vector3(.31f, 1.35f, .13f));
+            GreyboxKit.Box("Case", screen.transform, Vector3.zero, new Vector3(.04f, .21f, .12f), GreyboxMaterials.SignDark, false);
+            GreyboxKit.Box("Screen", screen.transform, Vector3.right * .022f, new Vector3(.01f, .18f, .1f), GreyboxMaterials.SignGlow, false);
+            var glow = GreyboxKit.Empty("Glow", screen.transform, new Vector3(.04f, 0, .09f)).AddComponent<Light>();
+            glow.type = LightType.Point;
+            glow.color = new Color(.45f, .8f, 1f);
+            glow.shadows = LightShadows.None;
+            var icon = GreyboxKit.Empty("Talking", icons, Vector3.zero);
+            GreyboxKit.Sphere("Bubble", icon.transform, Vector3.zero, new Vector3(.42f, .28f, .05f), GreyboxMaterials.SignGlow);
+            GreyboxKit.Box("Tail", icon.transform, new Vector3(-.09f, -.11f, 0), new Vector3(.065f, .1f, .02f), GreyboxMaterials.SignGlow, false);
+            for (int i = -1; i <= 1; i++)
+                GreyboxKit.Sphere("Dot", icon.transform, new Vector3(i * .09f, 0, -.03f), Vector3.one * .045f, GreyboxMaterials.SignDark);
+            screen.SetActive(false);
+            icon.SetActive(false);
+            GreyboxKit.SetField(phone, "screen", screen);
+            GreyboxKit.SetField(phone, "glow", glow);
+            GreyboxKit.SetField(phone, "talkingIcon", icon);
         }
 
         private GameObject MakePlayer()

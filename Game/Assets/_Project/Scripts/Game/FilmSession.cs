@@ -14,6 +14,7 @@ namespace Cinema.Game
         [SerializeField] private Bounds hallBounds;
         private CinemaGame game;
         public static FilmSession Instance { get; private set; }
+        public ProblemRunner Problems { get; private set; }
         public GameObject DirtPrefab => dirtPrefab;
         public Bounds HallBounds => hallBounds;
         public HallDoor Door => door;
@@ -23,6 +24,7 @@ namespace Cinema.Game
         private void Awake()
         {
             Instance = this;
+            Problems = GetComponent<ProblemRunner>();
             game = CinemaGame.Instance;
             game.Flow.PhaseChanged += PhaseChanged;
             game.Flow.FilmLateTick += LateTick;
@@ -52,6 +54,7 @@ namespace Cinema.Game
             {
                 lights.SetOn(false);
                 screen.Show(true);
+                Problems.BeginFilm();
                 game.Spawner.Desk.DiscardPrinted();
                 // Removing a customer promotes overflow: every original entrant must resolve once.
                 foreach (var customer in Snapshot())
@@ -71,6 +74,7 @@ namespace Cinema.Game
             }
             else if (phase == DayPhase.Cleanup)
             {
+                Problems.EndAll();
                 screen.Show(false);
                 int popcorn = 0;
                 foreach (var customer in Snapshot())

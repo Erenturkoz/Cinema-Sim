@@ -178,6 +178,7 @@ namespace Cinema.Game
         public void Leave(bool writeReview)
         {
             if (State == CustomerState.Leaving) return;
+            if (CanModerate) FilmSession.Instance.Problems.Departing(this);
             if (State == CustomerState.Seated) Mover.Stand(Seat);
             if (State == CustomerState.TicketQueue || State == CustomerState.Entering) spawner.TicketQueue.Remove(this);
             if (State == CustomerState.PopcornQueue) spawner.PopcornQueue.Remove(this);
@@ -209,8 +210,23 @@ namespace Cinema.Game
 
         private bool AtDesk => State == CustomerState.TicketQueue && spawner.TicketQueue.Front == this;
         private bool AtPopcorn => State == CustomerState.PopcornQueue && spawner.PopcornQueue.Front == this;
+        private bool CanModerate => State == CustomerState.Seated && game.Flow.Phase == DayPhase.Film;
+
+        public void Warn()
+        {
+            if (CanModerate) FilmSession.Instance.Problems.Warn(this);
+        }
+
+        public void Eject()
+        {
+            if (!CanModerate) return;
+            FilmSession.Instance.Problems.Eject(this);
+            Leave(true);
+        }
+
         public string PromptKey(Interactor who)
         {
+            if (CanModerate) return "prompt.warn";
             if (AtDesk) return spawner.Desk.PromptKey(who);
             if (!AtPopcorn) return "";
             string key = FilmSession.Instance.Machine.PromptKey(who);
@@ -221,10 +237,11 @@ namespace Cinema.Game
         }
         public void Interact(Interactor who)
         {
-            if (AtDesk) spawner.Desk.Interact(who);
+            if (CanModerate) Warn();
+            else if (AtDesk) spawner.Desk.Interact(who);
             else if (AtPopcorn) FilmSession.Instance.Machine.Interact(who);
         }
-        public string AltPromptKey(Interactor who) => "";
-        public void AltInteract(Interactor who) { }
+        public string AltPromptKey(Interactor who) => CanModerate ? "prompt.eject" : "";
+        public void AltInteract(Interactor who) => Eject();
     }
 }

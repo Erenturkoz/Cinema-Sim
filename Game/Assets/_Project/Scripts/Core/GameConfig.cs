@@ -28,6 +28,10 @@ namespace Cinema.Core
         public float ProblemGap = 15;
         public float FilmEdge = 15;
         public float NearMeters = 2;
+        public float PhoneIconMeters = 6;
+        public float PhoneLightRange = 1.2f;
+        public float PhoneLightIntensity = .18f;
+        public float SpillSampleMeters = .35f;
         public float DemandPerStar = .15f;
         public float MoodMinimum = 0;
         public float MoodMaximum = 100;

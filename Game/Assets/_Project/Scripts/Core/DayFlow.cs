@@ -18,6 +18,7 @@ namespace Cinema.Core
         public float Elapsed => (float)elapsed;
         public event Action<DayPhase> PhaseChanged;
         public event Action FilmLateTick;
+        public event Action<float> FilmAdvanced;
 
         public void Tick(float dt)
         {
@@ -46,6 +47,7 @@ namespace Cinema.Core
                 double step = Math.Min(remaining, duration - elapsed);
                 elapsed += step;
                 remaining -= step;
+                if (Phase == DayPhase.Film && step > 0) FilmAdvanced?.Invoke((float)step);
                 if (elapsed < duration) return;
 
                 if (Phase == DayPhase.Film) ChangePhase(DayPhase.Cleanup);

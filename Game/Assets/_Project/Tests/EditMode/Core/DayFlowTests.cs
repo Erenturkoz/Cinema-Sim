@@ -7,6 +7,23 @@ namespace Cinema.Tests.EditMode
     public class DayFlowTests
     {
         [Test]
+        public void FilmAdvanced_IncludesLastSliceBeforeCleanupOnly()
+        {
+            var flow = new DayFlow(new GameConfig());
+            var slices = new List<float>();
+            flow.FilmAdvanced += dt =>
+            {
+                Assert.AreEqual(DayPhase.Film, flow.Phase);
+                slices.Add(dt);
+            };
+            flow.Tick(5);
+            flow.TryStartFilm();
+            flow.Tick(149);
+            flow.Tick(10);
+            CollectionAssert.AreEqual(new[] { 149f, 1f }, slices);
+        }
+
+        [Test]
         public void NewDay_StartsAtDay1Session0BoxOffice()
         {
             var flow = new DayFlow(new GameConfig());

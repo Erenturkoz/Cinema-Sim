@@ -69,7 +69,7 @@ namespace Cinema.Tests.EditMode
         public void EveryKeyUsedInCode_ExistsInTable()
         {
             var table = Load();
-            var pattern = new Regex("\"((?:prompt|msg|hud|day|pause|hint|comment)\\.[A-Za-z0-9_.]*)\"");
+            var pattern = new Regex("\"((?:prompt|msg|hud|day|pause|hint|repair|comment)\\.[A-Za-z0-9_.]*)\"");
             var missing = new System.Collections.Generic.List<string>();
             int found = 0;
             foreach (string file in Directory.GetFiles(Path.Combine(Root(), "Scripts"), "*.cs", SearchOption.AllDirectories))

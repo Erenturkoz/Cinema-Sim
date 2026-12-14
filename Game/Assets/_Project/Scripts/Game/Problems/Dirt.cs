@@ -11,17 +11,18 @@ namespace Cinema.Game
         private bool removed;
         private Transform visual;
         public bool InHall { get; private set; }
+        public event System.Action<Dirt> Cleaned;
         internal static void ResetRegistry() => all.Clear();
         private void Awake() => visual = transform.Find("Visual");
         private void OnEnable() { if (!all.Contains(this)) all.Add(this); }
         private void OnDisable() => all.Remove(this);
-        public static Dirt Spawn(Vector3 position)
+        public static Dirt Spawn(Vector3 position, bool jitter = true)
         {
             var session = FilmSession.Instance;
             var game = CinemaGame.Instance;
             // A random yaw and a small offset keep patches that land on the same spot from stacking invisibly.
             float angle = (float)game.Random.NextDouble() * Mathf.PI * 2f;
-            float radius = (float)game.Random.NextDouble() * game.Config.DirtSpawnJitter;
+            float radius = jitter ? (float)game.Random.NextDouble() * game.Config.DirtSpawnJitter : 0;
             Vector3 spot = position + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * radius + Vector3.up * .02f;
             Quaternion yaw = Quaternion.Euler(0, (float)game.Random.NextDouble() * 360f, 0);
             var dirt = Instantiate(session.DirtPrefab, spot, yaw, null).GetComponent<Dirt>();
@@ -44,6 +45,7 @@ namespace Cinema.Game
             visual.localScale = new Vector3(remaining, 1, remaining);
             if (remaining > 0) return;
             removed = true;
+            Cleaned?.Invoke(this);
             gameObject.SetActive(false);
             Destroy(gameObject);
         }

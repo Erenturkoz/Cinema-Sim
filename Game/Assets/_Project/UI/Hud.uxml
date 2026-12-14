@@ -14,6 +14,7 @@
             <ui:Label name="clock-time" class="clock" picking-mode="Ignore" />
         </ui:VisualElement>
 
+        <ui:VisualElement name="trouble" class="card trouble hidden" picking-mode="Ignore" />
         <ui:VisualElement name="money-card" class="card top-right" picking-mode="Ignore">
             <ui:Label name="money-label" class="small muted" picking-mode="Ignore" />
             <ui:Label name="money" class="money" picking-mode="Ignore" />

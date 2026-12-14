@@ -34,6 +34,37 @@ namespace Cinema.Game
         private readonly VisualElement screen;
         private HudState last;
         private bool hasState;
+        private int troubleRevision = -1;
+        private static readonly string[] Symptoms = { "hud.trouble.projector", "hud.trouble.spill", "hud.trouble.phone" };
+        private static readonly string[] Guides = { "hint.projector", "hint.spill", "hint.phone" };
+
+        public void ShowTrouble(ProblemRunner runner, bool refresh = false)
+        {
+            if (!refresh && troubleRevision == runner.Revision) return;
+            troubleRevision = runner.Revision;
+            var card = root.Q("trouble");
+            card.EnableInClassList("hidden", runner.ActiveCount == 0);
+            for (int i = 0; i < runner.ActiveCount; i++)
+            {
+                if (card.childCount <= i * 2)
+                {
+                    var symptom = new Label { name = "trouble-" + i, pickingMode = PickingMode.Ignore };
+                    var guide = new Label { name = "trouble-hint-" + i, pickingMode = PickingMode.Ignore };
+                    symptom.AddToClassList("trouble-symptom");
+                    guide.AddToClassList("trouble-guide");
+                    card.Add(symptom);
+                    card.Add(guide);
+                }
+                int type = (int)runner.TypeAt(i);
+                var title = (Label)card[i * 2];
+                var hint = (Label)card[i * 2 + 1];
+                title.text = Loc.T(Symptoms[type]);
+                title.RemoveFromClassList("hidden");
+                hint.text = Loc.T(Guides[type]);
+                hint.EnableInClassList("hidden", !runner.ShowHintAt(i));
+            }
+            for (int i = runner.ActiveCount * 2; i < card.childCount; i++) card[i].AddToClassList("hidden");
+        }
 
         public HudView(VisualElement root)
         {
@@ -124,7 +155,11 @@ namespace Cinema.Game
             Loc.Changed -= OnLanguageChanged;
         }
 
-        private void OnLanguageChanged() => view?.Refresh();
+        private void OnLanguageChanged()
+        {
+            view?.Refresh();
+            if (FilmSession.Instance != null) view?.ShowTrouble(FilmSession.Instance.Problems, true);
+        }
 
         private void OnMessage(string key)
         {
@@ -137,6 +172,7 @@ namespace Cinema.Game
             if (view == null || game == null) return;
             if (interactor == null) interactor = FindFirstObjectByType<Interactor>();
             HudState state = Gather();
+            view.ShowTrouble(FilmSession.Instance.Problems);
             if (!state.Same(current)) { current = state; view.Apply(state); }
         }
 

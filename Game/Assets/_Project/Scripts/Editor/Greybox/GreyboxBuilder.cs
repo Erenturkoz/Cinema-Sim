@@ -39,7 +39,8 @@ namespace Cinema.Editor
             Light[] hallLights = GreyboxScenery.BuildLights();
             var layout = PlaceObjects(prefabs, game, hallLights);
             GreyboxKit.SetField(game, "spawner", layout.GetComponent<CustomerSpawner>());
-            GreyboxUi.Build();
+            var panel = GreyboxUi.Build();
+            GreyboxKit.SetField(game.GetComponent<ProblemRunner>(), "panel", panel);
             BakeNavMesh();
 
             EditorSceneManager.SaveScene(scene, GreyboxProject.ScenePath);
@@ -65,6 +66,7 @@ namespace Cinema.Editor
             GreyboxKit.SetField(projector, "screen", screen);
             GreyboxKit.SetObjectArray(lights, "hallLights", hallLights);
             var session = game.gameObject.AddComponent<FilmSession>();
+            GreyboxKit.SetField(game.gameObject.AddComponent<ProblemRunner>(), "projector", projector);
             GreyboxKit.SetField(session, "door", door);
             GreyboxKit.SetField(session, "lights", lights);
             GreyboxKit.SetField(session, "screen", screen);

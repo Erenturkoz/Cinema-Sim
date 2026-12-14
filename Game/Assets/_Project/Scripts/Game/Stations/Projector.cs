@@ -19,9 +19,32 @@ namespace Cinema.Game
             }
             return game.Flow.TryStartFilm();
         }
-        public void Break() { IsBroken = true; screen.SetBroken(true); }
-        public string PromptKey(Interactor who) => CinemaGame.Instance.Flow.Phase == DayPhase.BoxOffice ? "prompt.start_film" : "";
-        public void Interact(Interactor who) => TryStart();
+        public void Break() => FilmSession.Instance.Problems.Start(ProblemType.Projector);
+
+        internal void SetBroken(bool broken)
+        {
+            IsBroken = broken;
+            screen.SetBroken(broken);
+        }
+
+        public void Repair()
+        {
+            FilmSession.Instance.Problems.Solve(ProblemType.Projector, this);
+        }
+
+        public string PromptKey(Interactor who)
+        {
+            var phase = CinemaGame.Instance.Flow.Phase;
+            if (phase == DayPhase.BoxOffice) return "prompt.start_film";
+            if (phase != DayPhase.Film || !IsBroken) return "";
+            return who != null && who.Hand.Held == ToolType.RepairKit ? "prompt.repair" : "prompt.need_repair_kit";
+        }
+
+        public void Interact(Interactor who)
+        {
+            if (PromptKey(who) == "prompt.repair") FilmSession.Instance.Problems.Panel.Open(this);
+            else TryStart();
+        }
         public string AltPromptKey(Interactor who) => "";
         public void AltInteract(Interactor who) { }
     }
