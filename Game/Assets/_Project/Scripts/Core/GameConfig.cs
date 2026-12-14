@@ -1,0 +1,49 @@
+namespace Cinema.Core
+{
+    public class GameConfig
+    {
+        public float BoxOfficeSeconds = 90;
+        public float FilmSeconds = 150;
+        public float CleanupSeconds = 60;
+        public int[] BaseCustomers = { 6, 10, 14 };
+        public int Seats = 24;
+        public int TicketPrice = 10;
+        public int PopcornPrice = 6;
+        public int DailyCost = 120;
+        public int BucketCost = 1;
+        public float PatienceSeconds = 40;
+        public float FastTicketSeconds = 15;
+        public float FilmLateStep = 10;
+        public float FilmLatePenalty = 3;
+        public float StartMood = 70;
+        public int[] ProblemsPerFilm = { 2, 3, 4 };
+        public int MaxActiveProblems = 2;
+        public float ProblemGap = 15;
+        public float FilmEdge = 15;
+        public float NearMeters = 2;
+        public float DemandPerStar = .15f;
+        public float MoodMinimum = 0;
+        public float MoodMaximum = 100;
+        public float FastTicketBonus = 10;
+        public float GotPopcornBonus = 10;
+        public float NoPopcornPenalty = 15;
+        public float DirtyHallPenalty = 10;
+        public float FastFixBonus = 5;
+        public float FastFixSeconds = 15;
+        public float NeighbourEjectedPenalty = 10;
+        public float SufferPerSecond = .5f;
+        public float[] StarThresholds = { 20, 40, 60, 80 };
+        public int MinimumStars = 1;
+        public int MaximumStars = 5;
+        public float NeutralStars = 3;
+        public float WarnSuccessProbability = .7f;
+        public float PhoneResumeMinSeconds = 10;
+        public float PhoneResumeMaxSeconds = 20;
+        public double RepairNeedleSpeed = 1.2;
+        public float RepairGreenMin = .40f;
+        public float RepairGreenMax = .60f;
+        public int RepairRequiredHits = 3;
+        public float PopcornFillSeconds = 3;
+        public float PopcornOverflowFill = 1.25f;
+    }
+}
