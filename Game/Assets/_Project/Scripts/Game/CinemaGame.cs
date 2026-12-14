@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Cinema.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -6,9 +7,12 @@ using UnityEngine.InputSystem;
 namespace Cinema.Game
 {
     /// <summary>Owns the rule objects, ticks the day and reacts to phase changes.</summary>
+    [DefaultExecutionOrder(-100)]
     public class CinemaGame : MonoBehaviour
     {
         [SerializeField] private InputActionAsset controls;
+
+        private readonly HashSet<object> inputLocks = new HashSet<object>();
 
         public static CinemaGame Instance { get; private set; }
 
@@ -16,10 +20,14 @@ namespace Cinema.Game
         public DayFlow Flow { get; private set; }
         public DayLedger Ledger { get; private set; }
         public DayReview Review { get; private set; }
-        public bool InputLocked { get; set; }
         public bool Paused { get; private set; }
+        public bool InputLocked => inputLocks.Count > 0;
+        /// <summary>True while the mouse cursor is free: paused or a panel holds the input lock.</summary>
+        public bool CursorFree => Paused || InputLocked;
         public InputActionAsset Controls => controls;
         public event Action<bool> PauseChanged;
+        /// <summary>Raised instead of toggling pause when Esc is pressed while input is locked (a panel is open).</summary>
+        public event Action EscapePressed;
 
         private void Awake()
         {
@@ -31,6 +39,7 @@ namespace Cinema.Game
             Flow.PhaseChanged += OnPhaseChanged;
             GameLayers.ApplyCollisionRules();
             controls.FindActionMap("Gameplay").Enable();
+            ApplyCursor();
         }
 
         private void OnDestroy()
@@ -43,8 +52,23 @@ namespace Cinema.Game
 
         private void Update()
         {
-            if (controls.FindActionMap("Gameplay")["Pause"].WasPressedThisFrame()) SetPaused(!Paused);
+            if (controls.FindActionMap("Gameplay")["Pause"].WasPressedThisFrame())
+            {
+                if (InputLocked) EscapePressed?.Invoke();
+                else SetPaused(!Paused);
+            }
             if (!Paused) Flow.Tick(Time.deltaTime);
+        }
+
+        public void LockInput(object owner)
+        {
+            if (owner == null) throw new ArgumentNullException(nameof(owner));
+            if (inputLocks.Add(owner)) ApplyCursor();
+        }
+
+        public void UnlockInput(object owner)
+        {
+            if (owner != null && inputLocks.Remove(owner)) ApplyCursor();
         }
 
         public void SetPaused(bool paused)
@@ -52,9 +76,16 @@ namespace Cinema.Game
             if (Paused == paused) return;
             Paused = paused;
             Time.timeScale = paused ? 0f : 1f;
-            Cursor.lockState = paused ? CursorLockMode.None : CursorLockMode.Locked;
-            Cursor.visible = paused;
+            ApplyCursor();
             PauseChanged?.Invoke(paused);
+        }
+
+        /// <summary>The only place that touches the cursor: free while paused or input is locked.</summary>
+        private void ApplyCursor()
+        {
+            bool free = CursorFree;
+            Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked;
+            Cursor.visible = free;
         }
 
         private void OnPhaseChanged(DayPhase phase)

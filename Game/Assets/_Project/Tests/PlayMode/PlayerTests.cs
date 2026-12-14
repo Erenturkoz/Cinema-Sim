@@ -12,62 +12,8 @@ using Object = UnityEngine.Object;
 
 namespace Cinema.Tests.PlayMode
 {
-    public class PlayerTests : InputTestFixture
+    public class PlayerTests : PlayTestBase
     {
-        private Keyboard keyboard;
-
-        [SetUp]
-        public override void Setup()
-        {
-            base.Setup();
-            keyboard = InputSystem.AddDevice<Keyboard>();
-            InputSystem.AddDevice<Mouse>();
-        }
-
-        [TearDown]
-        public override void TearDown()
-        {
-            base.TearDown();
-        }
-
-        private static IEnumerator LoadCinema()
-        {
-            AsyncOperation load = SceneManager.LoadSceneAsync("Cinema", LoadSceneMode.Single);
-            Assert.IsNotNull(load, "Scene 'Cinema' is not in the build list. Run GreyboxBuilder.Build.");
-            float end = Time.realtimeSinceStartup + 20f;
-            while (!load.isDone)
-            {
-                if (Time.realtimeSinceStartup > end) Assert.Fail("Scene did not load in 20 s");
-                yield return null;
-            }
-            yield return null;
-            yield return null;
-        }
-
-        private static IEnumerator WaitUntil(Func<bool> condition, float seconds, string what)
-        {
-            float end = Time.realtimeSinceStartup + seconds;
-            while (!condition())
-            {
-                if (Time.realtimeSinceStartup > end) Assert.Fail($"Timed out after {seconds} s waiting for: {what}");
-                yield return null;
-            }
-        }
-
-        private static HeldTool Tool(ToolType type) => HeldTool.All.First(t => t.Type == type);
-
-        private static float PathLength(Vector3 from, Vector3 to, out NavMeshPathStatus status)
-        {
-            Assert.IsTrue(NavMesh.SamplePosition(from, out NavMeshHit a, 1f, NavMesh.AllAreas), $"Start {from} is off the NavMesh");
-            Assert.IsTrue(NavMesh.SamplePosition(to, out NavMeshHit b, 1f, NavMesh.AllAreas), $"End {to} is off the NavMesh");
-            var path = new NavMeshPath();
-            NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas, path);
-            status = path.status;
-            float length = 0;
-            for (int i = 1; i < path.corners.Length; i++) length += Vector3.Distance(path.corners[i - 1], path.corners[i]);
-            return length;
-        }
-
         [UnityTest]
         public IEnumerator Player_WalksForward_ChangesPosition()
         {
@@ -207,12 +153,62 @@ namespace Cinema.Tests.PlayMode
                 PathLength(layout.Entrance.position, marker.position, out NavMeshPathStatus status);
                 Assert.AreEqual(NavMeshPathStatus.PathComplete, status, $"{marker.name} unreachable from the entrance");
             }
+            foreach (Transform slot in layout.TicketQueue.Concat(layout.PopcornQueue).Concat(layout.FoyerSpots))
+            {
+                PathLength(slot.position, layout.Exit.position, out NavMeshPathStatus status);
+                Assert.AreEqual(NavMeshPathStatus.PathComplete, status, $"Exit unreachable from {slot.name}");
+                Assert.IsFalse(Physics.CheckCapsule(slot.position + Vector3.up * 0.4f, slot.position + Vector3.up * 1.4f, 0.3f,
+                    ~(1 << GameLayers.PlayerIndex), QueryTriggerInteraction.Ignore), $"{slot.name} is blocked by dressing");
+            }
             foreach (Seat seat in layout.Seats)
             {
                 PathLength(layout.Entrance.position, seat.StandPoint.position, out NavMeshPathStatus status);
                 Assert.AreEqual(NavMeshPathStatus.PathComplete, status, $"{seat.name} unreachable from the entrance");
                 PathLength(seat.StandPoint.position, layout.Exit.position, out status);
                 Assert.AreEqual(NavMeshPathStatus.PathComplete, status, $"Exit unreachable from {seat.name}");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CustomerPrefab_IsReadyForTask6()
+        {
+            yield return LoadCinema();
+            var layout = Object.FindFirstObjectByType<SceneLayout>();
+            GameObject prefab = layout.CustomerPrefab;
+            Assert.IsNotNull(prefab, "SceneLayout.CustomerPrefab is not set");
+            Assert.AreEqual(GameLayers.CustomerIndex, prefab.layer);
+            var capsule = prefab.GetComponent<CapsuleCollider>();
+            Assert.AreEqual(1.7f, capsule.height, 0.001f);
+            Assert.AreEqual(0.3f, capsule.radius, 0.001f);
+            var agent = prefab.GetComponent<NavMeshAgent>();
+            Assert.AreEqual(0.3f, agent.radius, 0.001f);
+            Assert.AreEqual(1.7f, agent.height, 0.001f);
+            Assert.IsNotNull(prefab.transform.Find("Visual"), "Customer needs a Visual child");
+            Assert.AreEqual(2, prefab.GetComponents<Component>().Length - 1, "Only collider and agent: " + string.Join(",", prefab.GetComponents<Component>().Select(c => c.GetType().Name)));
+        }
+
+        [UnityTest]
+        public IEnumerator Stands_CanServeCustomerAtQueueSlotZero()
+        {
+            yield return LoadCinema();
+            var layout = Object.FindFirstObjectByType<SceneLayout>();
+            float reach = CinemaGame.Instance.Config.InteractDistance;
+            float eyeHeight = CinemaGame.Instance.Config.EyeHeight;
+            var pairs = new[] { (layout.BoxOfficeStand, layout.TicketQueue[0]), (layout.PopcornStand, layout.PopcornQueue[0]) };
+            foreach (var (stand, slot) in pairs)
+            {
+                var customer = new GameObject("QueueCustomer") { layer = GameLayers.CustomerIndex };
+                customer.transform.position = slot.position;
+                var capsule = customer.AddComponent<CapsuleCollider>();
+                capsule.radius = 0.3f; capsule.height = 1.7f; capsule.center = new Vector3(0, 0.85f, 0);
+
+                Vector3 eye = stand.position + Vector3.up * eyeHeight;
+                Vector3 aim = slot.position + Vector3.up * 1.2f;
+                bool hit = Physics.Raycast(eye, (aim - eye).normalized, out RaycastHit info, reach,
+                    ~(1 << GameLayers.PlayerIndex), QueryTriggerInteraction.Ignore);
+                Assert.IsTrue(hit, $"{stand.name}: nothing within {reach} m");
+                Assert.AreEqual(capsule, info.collider, $"{stand.name}: {info.collider.name} is in the way");
+                Object.Destroy(customer);
             }
         }
     }

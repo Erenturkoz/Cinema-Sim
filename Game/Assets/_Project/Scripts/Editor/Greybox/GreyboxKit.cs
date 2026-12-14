@@ -16,6 +16,16 @@ namespace Cinema.Editor
             return Primitive(PrimitiveType.Cylinder, name, parent, center, size, material, false);
         }
 
+        public static GameObject Capsule(string name, Transform parent, Vector3 center, Vector3 size, Material material)
+        {
+            return Primitive(PrimitiveType.Capsule, name, parent, center, size, material, false);
+        }
+
+        public static GameObject Sphere(string name, Transform parent, Vector3 center, Vector3 size, Material material)
+        {
+            return Primitive(PrimitiveType.Sphere, name, parent, center, size, material, false);
+        }
+
         private static GameObject Primitive(PrimitiveType type, string name, Transform parent, Vector3 center, Vector3 size, Material material, bool collider)
         {
             GameObject go = GameObject.CreatePrimitive(type);

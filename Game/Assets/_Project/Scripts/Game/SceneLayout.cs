@@ -15,5 +15,6 @@ namespace Cinema.Game
         public Transform[] FoyerSpots;
         public Transform HallDoorWait;
         public Seat[] Seats;
+        public GameObject CustomerPrefab;
     }
 }

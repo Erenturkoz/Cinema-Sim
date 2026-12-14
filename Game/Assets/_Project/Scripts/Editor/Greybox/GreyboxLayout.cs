@@ -5,7 +5,7 @@ namespace Cinema.Editor
     {
         public const float FoyerWidth = 32f;
         public const float FoyerDepth = 16f;
-        public const float WallHeight = 4f;
+        public const float WallHeight = 4.5f;
         public const float WallThickness = 0.3f;
         public const float WallBottom = -1.5f;
 
@@ -34,11 +34,15 @@ namespace Cinema.Editor
         public const float SeatPitch = 1.1f;
         public const float SeatLaneOffset = 1.3f;
 
+        public const float CeilingThickness = 0.2f;
+        /// <summary>Looks-only objects (ceiling, carpet, posters) live here so the NavMesh bake and ray casts skip them.</summary>
+        public const int VisualOnlyLayer = 2;
+
         public const float TicketDeskX = 5f;
         public const float PopcornX = 18f;
         public const float DeskZ = 9f;
-        public const float StandZ = 10.3f;
-        public const float QueueFirstZ = 7.6f;
+        public const float StandZ = 9.85f;
+        public const float QueueFirstZ = 8.2f;
         public const float QueueSpacing = 0.9f;
 
         /// <summary>Row 0 is nearest to the screen. Higher rows are further back and higher up.</summary>

@@ -1,6 +1,7 @@
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.Rendering.Universal;
 
 namespace Cinema.Editor
 {
@@ -16,12 +17,28 @@ namespace Cinema.Editor
         {
             EnsureLayers();
             EnsureAgentSettings();
+            EnsureRenderer();
             AssetDatabase.SaveAssets();
         }
 
         public static void RegisterScene()
         {
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        }
+
+        /// <summary>Forward+ so no light drops out per object, and shadows for additional lights (only the flashlight casts them).</summary>
+        private static void EnsureRenderer()
+        {
+            var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>("Assets/_Project/Settings/CinemaRenderer.asset");
+            renderer.renderingMode = RenderingMode.ForwardPlus;
+            EditorUtility.SetDirty(renderer);
+
+            var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/_Project/Settings/CinemaPipeline.asset");
+            var so = new SerializedObject(pipeline);
+            so.FindProperty("m_AdditionalLightShadowsSupported").boolValue = true;
+            so.FindProperty("m_AnyShadowsSupported").boolValue = true;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(pipeline);
         }
 
         private static void EnsureLayers()

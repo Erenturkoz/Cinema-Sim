@@ -13,7 +13,7 @@ namespace Cinema.Editor
         public const string Folder = "Assets/_Project/Prefabs";
 
         public GameObject TicketDesk, PopcornMachine, BucketStack, HallDoor, Projector, LightSwitch, FilmScreen, Seat;
-        public GameObject Flashlight, Mop, Bucket, RepairKit, Player;
+        public GameObject Flashlight, Mop, Bucket, RepairKit, Player, Customer;
 
         public static GreyboxPrefabs CreateAll()
         {
@@ -32,6 +32,7 @@ namespace Cinema.Editor
             set.Bucket = set.MakeBucket();
             set.RepairKit = set.MakeRepairKit();
             set.Player = set.MakePlayer();
+            set.Customer = set.MakeCustomer();
             return set;
         }
 
@@ -64,10 +65,14 @@ namespace Cinema.Editor
 
         private GameObject MakePopcornMachine()
         {
-            GameObject root = Root("PopcornMachine", new Vector3(0, 0.95f, 0), new Vector3(2f, 1.9f, 0.8f), out Transform v);
+            // Counter-height collider across the whole width, cabinet collider only on the right so the serving spot stays clear.
+            GameObject root = Root("PopcornMachine", new Vector3(0, 0.5f, 0), new Vector3(2f, 1f, 0.8f), out Transform v);
+            var cabinet = root.AddComponent<BoxCollider>();
+            cabinet.center = new Vector3(0.65f, 1.45f, 0);
+            cabinet.size = new Vector3(0.6f, 0.9f, 0.7f);
             GreyboxKit.Box("Counter", v, new Vector3(0, 0.5f, 0), new Vector3(2f, 1f, 0.8f), GreyboxMaterials.Desk, false);
-            GreyboxKit.Box("Cabinet", v, new Vector3(0, 1.3f, 0), new Vector3(1.0f, 0.6f, 0.7f), GreyboxMaterials.Machine, false);
-            GreyboxKit.Box("Glass", v, new Vector3(0, 1.65f, 0), new Vector3(0.9f, 0.3f, 0.65f), GreyboxMaterials.Glass, false);
+            GreyboxKit.Box("Cabinet", v, new Vector3(0.65f, 1.3f, 0), new Vector3(0.6f, 0.6f, 0.7f), GreyboxMaterials.Machine, false);
+            GreyboxKit.Box("Glass", v, new Vector3(0.65f, 1.75f, 0), new Vector3(0.55f, 0.3f, 0.65f), GreyboxMaterials.Glass, false);
             return Save(root);
         }
 
@@ -185,6 +190,22 @@ namespace Cinema.Editor
             return FinishTool(root);
         }
 
+        private GameObject MakeCustomer()
+        {
+            var root = new GameObject("Customer");
+            var capsule = root.AddComponent<CapsuleCollider>();
+            capsule.height = 1.7f;
+            capsule.radius = 0.3f;
+            capsule.center = new Vector3(0, 0.85f, 0);
+            var agent = root.AddComponent<UnityEngine.AI.NavMeshAgent>();
+            agent.radius = 0.3f;
+            agent.height = 1.7f;
+            Transform visual = GreyboxKit.Empty("Visual", root.transform, Vector3.zero).transform;
+            GreyboxKit.Capsule("Body", visual, new Vector3(0, 0.85f, 0), new Vector3(0.6f, 0.85f, 0.6f), GreyboxMaterials.Customer);
+            GreyboxKit.SetLayerRecursive(root, LayerMask.NameToLayer(GameLayers.Customer));
+            return Save(root);
+        }
+
         private GameObject MakePlayer()
         {
             var root = new GameObject("Player");
@@ -222,7 +243,7 @@ namespace Cinema.Editor
             GreyboxKit.SetField(controller, "eye", eye.transform);
             GreyboxKit.SetField(controller, "hand", hand);
 
-            root.layer = LayerMask.NameToLayer(GameLayers.Player);
+            GreyboxKit.SetLayerRecursive(root, LayerMask.NameToLayer(GameLayers.Player));
             return Save(root);
         }
     }

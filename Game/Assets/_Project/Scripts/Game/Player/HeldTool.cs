@@ -25,6 +25,8 @@ namespace Cinema.Game
         public bool IsHeld { get; private set; }
         public Hand Holder { get; private set; }
         public Vector3 HomePosition => homePosition;
+        /// <summary>The root box collider, used to check that a dropped tool fits.</summary>
+        public BoxCollider Box { get; private set; }
 
         private void Awake()
         {
@@ -32,6 +34,7 @@ namespace Cinema.Game
             homePosition = transform.position;
             homeRotation = transform.rotation;
             colliders = GetComponentsInChildren<Collider>(true);
+            Box = GetComponent<BoxCollider>();
             heldLight = GetComponentInChildren<Light>(true);
             if (heldLight != null) heldLight.enabled = false;
         }
@@ -41,9 +44,8 @@ namespace Cinema.Game
 
         private void Update()
         {
-            if (IsHeld) return;
-            float floor = CinemaGame.Instance != null ? CinemaGame.Instance.Config.ToolFloorY : -2f;
-            if (transform.position.y < floor) ReturnHome();
+            if (IsHeld || CinemaGame.Instance == null) return;
+            if (transform.position.y < CinemaGame.Instance.Config.ToolFloorY) ReturnHome();
         }
 
         public virtual void Use(bool pressed) { }
@@ -67,8 +69,9 @@ namespace Cinema.Game
         private void Release()
         {
             if (!IsHeld) return;
-            IsHeld = false;
             Hand hand = Holder;
+            if (hand != null) hand.CancelUse(); // the tool must never miss its "released" signal
+            IsHeld = false;
             Holder = null;
             if (hand != null) hand.Forget(this);
             if (heldLight != null) heldLight.enabled = false;

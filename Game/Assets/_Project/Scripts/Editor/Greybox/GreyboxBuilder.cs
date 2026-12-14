@@ -80,6 +80,7 @@ namespace Cinema.Editor
             }
 
             SceneLayout layout = BuildMarkers(seats);
+            GreyboxKit.SetField(layout, "CustomerPrefab", prefabs.Customer);
             GameObject player = Instance(prefabs.Player, null, layout.BoxOfficeStand.position, 180);
             player.name = "Player";
             return layout;

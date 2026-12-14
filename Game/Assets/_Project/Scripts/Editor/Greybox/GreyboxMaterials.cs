@@ -12,7 +12,8 @@ namespace Cinema.Editor
         public static Material FoyerFloor, HallFloor, Concrete, Wall, Sidewalk, Shelf;
         public static Material Desk, DeskTop, Machine, Glass, Bucket, StackWhite;
         public static Material Door, Projector, Switch, Screen, Seat, SeatBack;
-        public static Material Flashlight, Mop, RepairKit, PlayerBody;
+        public static Material Flashlight, Mop, RepairKit, PlayerBody, Customer;
+        public static Material Ceiling, Carpet, PosterRed, PosterBlue, PosterGreen, PosterYellow, Wood, Leaf, Pot, Barrier, SignDark, SignGlow;
 
         public static void CreateAll()
         {
@@ -39,6 +40,19 @@ namespace Cinema.Editor
             Mop = Make("Mop", new Color(0.15f, 0.45f, 0.9f));
             RepairKit = Make("RepairKit", new Color(1f, 0.5f, 0.05f));
             PlayerBody = Make("PlayerBody", new Color(0.2f, 0.6f, 0.3f));
+            Customer = Make("Customer", new Color(0.25f, 0.55f, 0.95f));
+            Ceiling = Make("Ceiling", new Color(0.16f, 0.16f, 0.18f));
+            Carpet = Make("Carpet", new Color(0.55f, 0.1f, 0.12f));
+            PosterRed = Make("PosterRed", new Color(0.85f, 0.2f, 0.2f));
+            PosterBlue = Make("PosterBlue", new Color(0.2f, 0.4f, 0.85f));
+            PosterGreen = Make("PosterGreen", new Color(0.2f, 0.7f, 0.4f));
+            PosterYellow = Make("PosterYellow", new Color(0.95f, 0.8f, 0.2f));
+            Wood = Make("Wood", new Color(0.4f, 0.26f, 0.15f));
+            Leaf = Make("Leaf", new Color(0.15f, 0.55f, 0.2f));
+            Pot = Make("Pot", new Color(0.6f, 0.3f, 0.2f));
+            Barrier = Make("Barrier", new Color(0.8f, 0.7f, 0.25f));
+            SignDark = Make("SignDark", new Color(0.08f, 0.08f, 0.1f));
+            SignGlow = Make("SignGlow", new Color(0.5f, 0.8f, 1f), new Color(0.25f, 0.5f, 0.8f));
             AssetDatabase.SaveAssets();
         }
 

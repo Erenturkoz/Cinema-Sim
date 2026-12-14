@@ -51,5 +51,9 @@ namespace Cinema.Core
         public float InteractDistance = 2.2f;
         public float ToolFloorY = -2f;
         public float ToolReachMeters = 1.5f;
+        public float Gravity = 20f;
+        public float DropDistance = 1f;
+        public float MouseSensitivity = 0.1f;
+        public float PlayerFloorY = -5f;
     }
 }

@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6302841577072782751}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: Visual
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -43,7 +43,7 @@ GameObject:
   - component: {fileID: 7276762294450866517}
   - component: {fileID: 6938557036255494421}
   - component: {fileID: 4735362850328900590}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: Body
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -134,7 +134,7 @@ GameObject:
   - component: {fileID: 5638281571439055934}
   - component: {fileID: 113118907942301499}
   - component: {fileID: 1357490245001232431}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: Eye
   m_TagString: MainCamera
   m_Icon: {fileID: 0}
@@ -305,9 +305,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Cinema.Game::Cinema.Game.Hand
   anchor: {fileID: 5740687168319553394}
   eye: {fileID: 3943694578889073769}
-  groundMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
 --- !u!114 &1587077306367986012
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -322,7 +319,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Cinema.Game::Cinema.Game.PlayerController
   eye: {fileID: 3943694578889073769}
   hand: {fileID: 6044549658055893697}
-  lookDegreesPerPixel: 0.1
 --- !u!1 &8200024994389446780
 GameObject:
   m_ObjectHideFlags: 0
@@ -332,7 +328,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5740687168319553394}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: HandAnchor
   m_TagString: Untagged
   m_Icon: {fileID: 0}

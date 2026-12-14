@@ -56,8 +56,59 @@ namespace Cinema.Editor
             WallZ("HallWestB", L.HallLeft, 23f, L.HallTop);
             WallX("HallNorth", L.HallLeft, L.HallRight, L.HallTop);
 
+            // Lintels above every doorway, so the openings are exactly DoorHeight tall.
+            Lintel("EntranceLintel", L.EntranceX, L.EntranceWidth, 0f);
+            Lintel("DepotLintel", L.DepotDoorX, L.DoorWidth, z);
+            Lintel("ProjectionLintel", L.ProjectionDoorX, L.DoorWidth, z);
+            Lintel("HallLintel", L.HallDoorX, L.DoorWidth, z);
+
+            BuildCeilings();
+            GreyboxDressing.Build();
+            BuildInvisibleWalls();
+
             // Tool shelf in the depot.
             GreyboxKit.Box("ToolShelf", env, new Vector3(3.5f, 0.5f, 23.55f), new Vector3(5.2f, 1f, 0.6f), M.Shelf, true);
+        }
+
+        private static void Lintel(string name, float centerX, float width, float z)
+        {
+            WallX(name, centerX - width * 0.5f, centerX + width * 0.5f, z, L.DoorHeight, L.WallHeight);
+        }
+
+        /// <summary>Ceilings are looks only: no collider, and on the Ignore Raycast layer so the NavMesh bake skips them.</summary>
+        private static void BuildCeilings()
+        {
+            Transform root = GreyboxKit.Empty("Ceilings", env, Vector3.zero).transform;
+            float y = L.WallHeight + L.CeilingThickness * 0.5f;
+            Ceiling(root, "FoyerCeiling", 0, 0, L.FoyerWidth, L.FoyerDepth, y);
+            Ceiling(root, "DepotCeiling", 0, L.FoyerDepth, L.DepotRight, L.DepotTop, y);
+            Ceiling(root, "ProjectionCeiling", L.DepotRight, L.FoyerDepth, L.ProjectionRight, L.ProjectionTop, y);
+            Ceiling(root, "HallCeiling", L.HallLeft, L.FoyerDepth, L.HallRight, L.HallTop, y);
+            GreyboxKit.SetLayerRecursive(root.gameObject, L.VisualOnlyLayer);
+        }
+
+        private static void Ceiling(Transform root, string name, float x0, float z0, float x1, float z1, float y)
+        {
+            GreyboxKit.Box(name, root, new Vector3((x0 + x1) * 0.5f, y, (z0 + z1) * 0.5f),
+                new Vector3(x1 - x0 + L.WallThickness, L.CeilingThickness, z1 - z0 + L.WallThickness), M.Ceiling, false);
+        }
+
+        /// <summary>Colliders only: keep the player on the sidewalk and out of the void around the building.</summary>
+        private static void BuildInvisibleWalls()
+        {
+            Transform root = GreyboxKit.Empty("InvisibleWalls", env, Vector3.zero).transform;
+            Barrier(root, "SidewalkWest", new Vector3(-4.5f, 1f, -6f), new Vector3(1f, 6f, 12f));
+            Barrier(root, "SidewalkEast", new Vector3(36.5f, 1f, -6f), new Vector3(1f, 6f, 12f));
+            Barrier(root, "SidewalkSouth", new Vector3(16f, 1f, -12.5f), new Vector3(42f, 6f, 1f));
+            Barrier(root, "SidewalkNorthWest", new Vector3(-2f, 1f, 0.5f), new Vector3(4f, 6f, 1f));
+            Barrier(root, "SidewalkNorthEast", new Vector3(34f, 1f, 0.5f), new Vector3(4f, 6f, 1f));
+        }
+
+        private static void Barrier(Transform root, string name, Vector3 center, Vector3 size)
+        {
+            GameObject go = GreyboxKit.Box(name, root, center, size, M.Concrete, true);
+            Object.DestroyImmediate(go.GetComponent<MeshRenderer>());
+            Object.DestroyImmediate(go.GetComponent<MeshFilter>());
         }
 
         public static void BuildLights()
