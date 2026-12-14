@@ -53,6 +53,12 @@ namespace Cinema.Game
                     if (Expired()) TryGiveTicket();
                     break;
                 case CustomerState.PopcornQueue:
+                    if (waitingForSlot) break;
+                    if (patience == null)
+                    {
+                        if (!Mover.Arrived) break;
+                        StartPatience();
+                    }
                     if (Expired()) WaitInFoyer();
                     break;
                 case CustomerState.GoingToSeat:
@@ -69,9 +75,9 @@ namespace Cinema.Game
 
         internal void TakeSlot(QueueLine queue, Vector3 position)
         {
+            waitingForSlot = false;
             if (queue == spawner.TicketQueue)
             {
-                waitingForSlot = false;
                 State = CustomerState.TicketQueue;
                 StartPatience();
             }
@@ -92,7 +98,6 @@ namespace Cinema.Game
             return patience.IsExpired;
         }
 
-        public void GiveTicket() => TryGiveTicket();
         public bool TryGiveTicket()
         {
             if (State != CustomerState.TicketQueue) return false;
@@ -113,8 +118,9 @@ namespace Cinema.Game
             {
                 State = CustomerState.PopcornQueue;
                 Show(popcornIcon);
-                StartPatience();
-                spawner.PopcornQueue.TryJoin(this);
+                patience = null;
+                JoinedAt = 0;
+                waitingForSlot = !spawner.PopcornQueue.TryJoin(this);
             }
             else WaitInFoyer();
             return true;
@@ -144,7 +150,7 @@ namespace Cinema.Game
         {
             if (State == CustomerState.Leaving) return;
             if (State == CustomerState.Seated) Mover.Stand(Seat);
-            if (State == CustomerState.TicketQueue || waitingForSlot) spawner.TicketQueue.Remove(this);
+            if (State == CustomerState.TicketQueue || State == CustomerState.Entering) spawner.TicketQueue.Remove(this);
             if (State == CustomerState.PopcornQueue) spawner.PopcornQueue.Remove(this);
             spawner.Seats.Release(this);
             Seat = null;

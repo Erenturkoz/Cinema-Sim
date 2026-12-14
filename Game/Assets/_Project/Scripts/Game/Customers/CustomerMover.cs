@@ -8,11 +8,10 @@ namespace Cinema.Game
     public class CustomerMover : MonoBehaviour
     {
         private const float ArrivalRadius = .22f;
-        private const float ProgressStep = .05f;
         private NavMeshAgent agent;
         private GameConfig config;
         private Vector3 target;
-        private float bestRemaining;
+        private Vector3 progressAnchor;
         private float lastProgress;
         private bool moving;
 
@@ -30,44 +29,32 @@ namespace Cinema.Game
         {
             target = destination;
             moving = true;
-            bestRemaining = float.PositiveInfinity;
+            RecordProgress();
+            return agent.isOnNavMesh && agent.SetDestination(target);
+        }
+
+        private void RecordProgress()
+        {
+            progressAnchor = transform.position;
             lastProgress = Time.time;
             Repathed = false;
-            return agent.isOnNavMesh && agent.SetDestination(target);
         }
 
         private void Update()
         {
             if (!moving || Time.deltaTime <= 0) return;
-            if (Arrived)
+            // Net displacement ignores jitter and works before the full path distance is known.
+            if (Arrived || Vector3.Distance(transform.position, progressAnchor) >= config.CustomerProgressMeters)
             {
-                lastProgress = Time.time;
-                bestRemaining = float.PositiveInfinity;
-                Repathed = false;
+                RecordProgress();
                 return;
-            }
-
-            // Path distance also decreases while walking around walls away from the goal.
-            if (agent.isOnNavMesh && !agent.pathPending && agent.pathStatus == NavMeshPathStatus.PathComplete)
-            {
-                float remaining = agent.remainingDistance;
-                // Receiving the initial path is not progress for a stationary agent.
-                if (remaining > 0 && float.IsPositiveInfinity(bestRemaining))
-                    bestRemaining = remaining;
-                else if (remaining > 0 && remaining + ProgressStep < bestRemaining)
-                {
-                    bestRemaining = remaining;
-                    lastProgress = Time.time;
-                    Repathed = false;
-                }
             }
 
             float stalled = Time.time - lastProgress;
             if (stalled >= config.CustomerWarpSeconds)
             {
                 if (agent.Warp(target)) agent.SetDestination(target);
-                lastProgress = Time.time;
-                Repathed = false;
+                RecordProgress();
             }
             else if (!Repathed && stalled >= config.CustomerRepathSeconds)
             {

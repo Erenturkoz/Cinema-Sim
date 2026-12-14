@@ -56,6 +56,7 @@ namespace Cinema.Tests.PlayMode
             desk.Interact(null);
             desk.Interact(null);
             Assert.IsFalse(desk.Printed);
+            Assert.AreEqual("", desk.PromptKey(null));
             yield return WaitUntil(() => desk.Printed, 5, "printed ticket");
         }
 
@@ -82,13 +83,24 @@ namespace Cinema.Tests.PlayMode
             Assert.IsFalse(customer.TryGiveTicket());
             Assert.AreEqual(CustomerState.WaitingDoor, customer.State);
             var seat = customer.Seat;
+            var buffer = new List<Customer>(game.Config.Seats) { customer };
+            spawner.Seats.CollectSeated(buffer);
+            Assert.IsEmpty(buffer);
             Assert.IsFalse(seat.Occupied);
             Assert.IsFalse(spawner.Seats.Seated.Any());
             customer.EnterHall();
             yield return WaitUntil(() => seat.Occupied, 45, "customer sits");
             Assert.AreSame(customer, spawner.Seats.Near(seat.SitPoint.position, 1).Single());
+            spawner.Seats.CollectSeated(buffer);
+            Assert.AreSame(customer, buffer.Single());
+            spawner.Seats.CollectNear(spawner.Layout.Exit.position, 1, buffer);
+            Assert.IsEmpty(buffer);
+            spawner.Seats.CollectNear(seat.SitPoint.position, 1, buffer);
+            Assert.AreSame(customer, buffer.Single());
             customer.Leave(true);
             customer.Leave(true);
+            spawner.Seats.CollectSeated(buffer);
+            Assert.IsEmpty(buffer);
             Assert.AreEqual(1, game.Review.Count);
             Assert.IsFalse(seat.Occupied);
             Assert.IsFalse(spawner.Seats.Seated.Any());
@@ -124,22 +136,87 @@ namespace Cinema.Tests.PlayMode
         [UnityTest]
         public IEnumerator TicketAtSameFrameAsExpiry_NeverBothSellsAndLeaves()
         {
+            yield return AttemptAtExpiry(0);
+        }
+
+        [UnityTest]
+        public IEnumerator TicketPastExpiry_AlwaysLeavesWithoutSale()
+        {
+            yield return AttemptAtExpiry(1);
+        }
+
+        private IEnumerator AttemptAtExpiry(float delay)
+        {
             yield return Open();
             yield return Ready();
             var customer = Front;
             yield return Print();
             // Force the desk to resolve expiry first, before the customer's next Update.
             customer.enabled = false;
-            yield return WaitUntil(() => Time.time - customer.JoinedAt >= game.Config.PatienceSeconds,
-                30, "first frame at patience limit");
+            yield return WaitUntil(() => Time.time - customer.JoinedAt >= game.Config.PatienceSeconds + delay,
+                30, "ticket offer at or after expiry");
+            float elapsed = Time.time - customer.JoinedAt;
             desk.Interact(null);
             customer.enabled = true;
             int sales = game.Ledger.TicketIncome / game.Config.TicketPrice;
             int departures = customer.State == CustomerState.Leaving ? 1 : 0;
-            Assert.AreEqual(1, sales + departures);
+            if (elapsed == game.Config.PatienceSeconds)
+                Assert.AreEqual(1, sales + departures);
+            else
+            {
+                Assert.AreEqual(1, departures);
+                Assert.AreEqual(0, sales);
+            }
             Assert.AreEqual(sales == 1, customer.HasTicket);
             Assert.AreEqual(departures, game.Review.Count);
             Assert.AreEqual(departures == 1, desk.Printed);
+        }
+
+        [UnityTest]
+        public IEnumerator LongWalk_NeverRepathsOrWarps()
+        {
+            yield return Open();
+            yield return Ready();
+            var customer = Front;
+            var mover = customer.GetComponent<CustomerMover>();
+            // Drive the two walking legs directly to exclude the sit and stand snaps.
+            customer.enabled = false;
+            Vector3 slot = spawner.Layout.TicketQueue[0].position;
+            Vector3 farthest = slot;
+            float longest = 0;
+            foreach (var seat in spawner.Layout.Seats)
+            {
+                float length = PathLength(slot, seat.StandPoint.position, out var status);
+                Assert.AreEqual(NavMeshPathStatus.PathComplete, status);
+                if (length <= longest) continue;
+                longest = length;
+                farthest = seat.StandPoint.position;
+            }
+            Assert.Greater(longest, game.Config.CustomerWalkSpeed * game.Config.CustomerWarpSeconds);
+            yield return WalkWithoutRecovery(mover, farthest);
+            yield return WalkWithoutRecovery(mover, spawner.Layout.Exit.position);
+        }
+
+        private IEnumerator WalkWithoutRecovery(CustomerMover mover, Vector3 target)
+        {
+            Vector3 previous = mover.transform.position;
+            float length = PathLength(previous, target, out var status);
+            Assert.AreEqual(NavMeshPathStatus.PathComplete, status);
+            float speed = game.Config.CustomerWalkSpeed;
+            float budget = 2 * length / speed;
+            float deadline = Time.time + budget;
+            float realDeadline = Time.realtimeSinceStartup + budget;
+            Assert.IsTrue(mover.MoveTo(target));
+            do
+            {
+                yield return null;
+                Vector3 current = mover.transform.position;
+                Assert.IsFalse(mover.Repathed);
+                Assert.Less(Vector3.Distance(previous, current), speed * Time.deltaTime * 2 + .05f);
+                Assert.Less(Time.time, deadline, "walk exceeded path-based time limit");
+                Assert.Less(Time.realtimeSinceStartup, realDeadline, "walk timed out");
+                previous = current;
+            } while (!mover.Arrived);
         }
 
         [UnityTest]
@@ -159,6 +236,28 @@ namespace Cinema.Tests.PlayMode
             yield return WaitUntil(() => mover.Arrived, 10, "warp");
             Assert.That(Time.time - start, Is.InRange(9.6f, 10.5f));
             Assert.Less(Vector3.Distance(customer.transform.position, goal), .35f);
+        }
+
+        [UnityTest]
+        public IEnumerator JitterWithinHalfMeter_DoesNotPostponeRecovery()
+        {
+            yield return Open();
+            var customer = spawner.Customers[0];
+            customer.enabled = false;
+            var mover = customer.GetComponent<CustomerMover>();
+            var agent = customer.GetComponent<NavMeshAgent>();
+            agent.speed = 0;
+            Vector3 origin = customer.transform.position;
+            Assert.IsTrue(mover.MoveTo(spawner.Layout.TicketQueue[0].position));
+            float start = Time.time;
+            for (int i = 1; i <= 9; i++)
+            {
+                yield return WaitUntil(() => Time.time - start >= i, 5, "jitter interval");
+                Assert.IsTrue(agent.Warp(origin + Vector3.right * (i % 2 == 0 ? .2f : -.2f)));
+            }
+            Assert.IsTrue(mover.Repathed);
+            yield return WaitUntil(() => mover.Arrived, 5, "jitter recovery");
+            Assert.That(Time.time - start, Is.InRange(9.6f, 10.5f));
         }
 
         [UnityTest]
@@ -205,13 +304,42 @@ namespace Cinema.Tests.PlayMode
             yield return Open(1, 1);
             yield return Ready();
             var customer = Front;
-            customer.GiveTicket();
+            Assert.IsTrue(customer.TryGiveTicket());
             Assert.AreEqual(CustomerState.PopcornQueue, customer.State);
+            Assert.AreEqual(0, customer.JoinedAt);
+            yield return WaitUntil(() => spawner.PopcornQueue.FrontReady && customer.JoinedAt > 0,
+                30, "patience starts at popcorn slot");
+            float joined = customer.JoinedAt;
             float mood = customer.Mood.Value;
             yield return WaitUntil(() => customer.State == CustomerState.WaitingDoor, 30, "popcorn timeout");
+            Assert.GreaterOrEqual(Time.time - joined, game.Config.PatienceSeconds);
             Assert.AreEqual(mood - game.Config.NoPopcornPenalty, customer.Mood.Value);
             Assert.IsFalse(customer.HasPopcorn);
             Assert.AreEqual(0, spawner.PopcornQueue.Count);
+        }
+
+        [UnityTest]
+        public IEnumerator PopcornOverflow_WaitsForPhysicalSlotBeforeStartingPatience()
+        {
+            yield return Open(9, 1, 600);
+            Customer extra = null;
+            for (int i = 0; i < 9; i++)
+            {
+                yield return Ready();
+                extra = Front;
+                Assert.IsTrue(extra.TryGiveTicket());
+            }
+            var mover = extra.GetComponent<CustomerMover>();
+            Assert.AreEqual(1, spawner.PopcornQueue.WaitingCount);
+            yield return WaitUntil(() => mover.Arrived, 30, "overflow position");
+            yield return null;
+            Assert.AreEqual(0, extra.JoinedAt);
+            spawner.PopcornQueue.Front.Leave(false);
+            Assert.AreEqual(0, spawner.PopcornQueue.WaitingCount);
+            Assert.IsFalse(mover.Arrived);
+            Assert.AreEqual(0, extra.JoinedAt);
+            yield return WaitUntil(() => extra.JoinedAt > 0, 30, "promoted customer reaches slot");
+            Assert.IsTrue(mover.Arrived);
         }
 
         [UnityTest]

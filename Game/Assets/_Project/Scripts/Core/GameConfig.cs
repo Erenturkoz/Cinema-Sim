@@ -11,6 +11,7 @@ namespace Cinema.Core
         public int PopcornPrice = 6;
         public int DailyCost = 120;
         public int BucketCost = 1;
+        public float CustomerProgressMeters = .5f;
         public float CustomerRepathSeconds = 5;
         public float CustomerWarpSeconds = 10;
         public float SpawnWindowSeconds = 60;

@@ -14,7 +14,8 @@ namespace Cinema.Game
 
         public string PromptKey(Interactor who)
         {
-            if (!Printed) return "prompt.print_ticket";
+            if (!printing) return "prompt.print_ticket";
+            if (!Printed) return "";
             return Queue.FrontReady ? "prompt.give_ticket" : "prompt.no_customer";
         }
 

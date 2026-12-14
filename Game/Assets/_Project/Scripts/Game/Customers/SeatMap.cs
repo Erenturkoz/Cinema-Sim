@@ -45,6 +45,25 @@ namespace Cinema.Game
             }
         }
 
+        // Reuse a buffer with capacity for all seats to avoid List growth in per-frame callers.
+        public void CollectSeated(List<Customer> into)
+        {
+            into.Clear();
+            for (int i = 0; i < seats.Length; i++)
+                if (seats[i].Occupied && owners[i] != null) into.Add(owners[i]);
+        }
+
+        public void CollectNear(Vector3 point, float meters, List<Customer> into)
+        {
+            into.Clear();
+            for (int i = 0; i < seats.Length; i++)
+            {
+                Customer customer = owners[i];
+                if (seats[i].Occupied && customer != null && Vector3.Distance(point, customer.transform.position) <= meters)
+                    into.Add(customer);
+            }
+        }
+
         public IEnumerable<Customer> Seated
         {
             get
