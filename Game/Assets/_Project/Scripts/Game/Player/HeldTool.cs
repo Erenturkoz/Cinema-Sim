@@ -20,6 +20,7 @@ namespace Cinema.Game
         private Transform homeParent;
         private Collider[] colliders;
         private Light heldLight;
+        internal Light Beam => type == ToolType.Flashlight && IsHeld ? heldLight : null;
 
         public ToolType Type => type;
         public bool IsHeld { get; private set; }
@@ -58,7 +59,13 @@ namespace Cinema.Game
             transform.SetParent(anchor, false);
             transform.localPosition = heldLocalPosition;
             transform.localRotation = Quaternion.Euler(heldLocalEuler);
-            if (heldLight != null) heldLight.enabled = true;
+            if (heldLight != null)
+            {
+                var config = CinemaGame.Instance.Config;
+                heldLight.range = config.FlashlightMeters;
+                heldLight.spotAngle = 2 * config.FlashlightHalfAngle;
+                heldLight.enabled = true;
+            }
         }
 
         private void SetCollidersEnabled(bool on)

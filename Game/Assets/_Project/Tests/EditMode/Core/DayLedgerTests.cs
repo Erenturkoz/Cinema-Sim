@@ -6,6 +6,19 @@ namespace Cinema.Tests.EditMode
     public class DayLedgerTests
     {
         [Test]
+        public void SneakedIn_CountsOnlyForThisDayWithoutChangingMoney()
+        {
+            var config = new GameConfig();
+            var ledger = new DayLedger(config);
+            int profit = ledger.Profit;
+            ledger.RecordSneaker();
+            ledger.RecordSneaker();
+            Assert.AreEqual(2, ledger.Sneakers);
+            Assert.AreEqual(profit, ledger.Profit);
+            Assert.Zero(new DayLedger(config).Sneakers);
+        }
+
+        [Test]
         public void SalesAndBuckets_ProduceExpectedDayTotals()
         {
             var ledger = new DayLedger(new GameConfig());

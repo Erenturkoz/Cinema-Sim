@@ -30,6 +30,14 @@ namespace Cinema.Core
         public float CustomerWarpSeconds = 10;
         public float SpawnWindowSeconds = 60;
         public float CustomerWalkSpeed = 1.6f;
+        public double SneakerChance = .60;
+        public float SneakerSpeedFactor = .5f;
+        public float SneakClipSpeed = .41f;
+        public float FlashlightMeters = 8f;
+        public float FlashlightHalfAngle = 15f;
+        public float SneakerHideSeconds = .65f;
+        public float SneakerBlendSeconds = .2f;
+        public float SneakerHintSeconds = 7f;
         public float PopcornShare = .5f;
         public float TicketPrintSeconds = .4f;
         public float PatienceSeconds = 40;

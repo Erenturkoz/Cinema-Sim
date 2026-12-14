@@ -9,6 +9,8 @@ namespace Cinema.Core
             Expenses = config.DailyCost;
         }
 
+        public int Sneakers { get; private set; }
+        public void RecordSneaker() => Sneakers++;
         public int TicketIncome { get; private set; }
         public int PopcornIncome { get; private set; }
         public int Expenses { get; private set; }

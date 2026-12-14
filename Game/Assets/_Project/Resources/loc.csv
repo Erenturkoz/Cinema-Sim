@@ -13,6 +13,10 @@ msg.film_running,Film sürerken ışıklar değiştirilemez,Lights cannot be cha
 prompt.take_tool,Aleti al,Take tool
 prompt.hands_full,Elin dolu,Your hand is full
 prompt.print_ticket,Bilet bas,Print ticket
+prompt.sell_at_door,{0} ₺ bilet kes,Sell ticket (${0})
+msg.sneaker_caught,Biletsizmiş! İyi yakaladın.,No ticket! Nice catch.
+dayend.sneakers,Kaçak izleyen,Sneaked in
+hint.sneaker,Salonda biletsiz biri olabilir. Fenerle yüzlere bak.,Someone may have sneaked in. Check faces with the flashlight.
 prompt.give_ticket,Bilet ver,Give ticket
 prompt.no_customer,Müşteri bekleniyor,Waiting for a customer
 hud.day,{0}. Gün,Day {0}

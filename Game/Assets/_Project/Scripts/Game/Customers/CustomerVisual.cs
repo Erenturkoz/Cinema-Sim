@@ -202,11 +202,13 @@ namespace Cinema.Game
         private void UpdateFloor()
         {
             // Different speeds to start and to stop walking, so a speed hovering near the limit does not flicker between clips.
-            bool walking = speed > (playing == "Walk" ? WalkStopSpeed : WalkStartSpeed);
-            if (walking) Play("Walk");
+            bool moving = playing == "Walk" || playing == "Sneak";
+            bool walking = speed > (moving ? WalkStopSpeed : WalkStartSpeed);
+            if (walking) Play(customer.IsSneaker && customer.State == CustomerState.GoingToSeat ? "Sneak" : "Walk");
             else if (customer.IsAngry) Play("Angry");
             else Play("Idle");
-            animator.speed = playing == "Walk" ? Mathf.Clamp(speed / WalkClipSpeed, .4f, 3f) : 1f;
+            animator.speed = playing == "Sneak" ? speed / CinemaGame.Instance.Config.SneakClipSpeed :
+                playing == "Walk" ? Mathf.Clamp(speed / WalkClipSpeed, .4f, 3f) : 1f;
         }
 
         private void UpdateSeated()

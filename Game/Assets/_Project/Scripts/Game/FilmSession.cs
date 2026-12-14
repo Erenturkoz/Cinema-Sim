@@ -40,7 +40,8 @@ namespace Cinema.Game
         }
         private void LateTick()
         {
-            foreach (var customer in game.Spawner.Seats.Seated) customer.Mood.Apply(MoodReason.FilmLate);
+            foreach (var customer in game.Spawner.Seats.Seated)
+                if (!customer.IsSneaker) customer.Mood.Apply(MoodReason.FilmLate);
         }
         private void PhaseChanged(DayPhase phase)
         {
@@ -76,7 +77,12 @@ namespace Cinema.Game
             {
                 float total = 0;
                 int seated = 0;
-                foreach (var customer in game.Spawner.Seats.Seated) { total += customer.Mood.Value; seated++; }
+                foreach (var customer in game.Spawner.Seats.Seated)
+                {
+                    if (customer.IsSneaker) continue;
+                    total += customer.Mood.Value;
+                    seated++;
+                }
                 if (FilmPresentation.ShouldApplaud(total, seated, game.Config))
                     AudioHub.Instance?.Play(Sfx.Applause, hallBounds.center);
                 Problems.EndAll();
@@ -85,6 +91,7 @@ namespace Cinema.Game
                 foreach (var customer in Snapshot())
                 {
                     if (customer.Seat == null) continue;
+                    if (customer.IsSneaker && customer.State == CustomerState.Seated) game.Ledger.RecordSneaker();
                     if (customer.State == CustomerState.Seated && customer.HasPopcorn && ++popcorn % game.Config.PopcornDirtEvery == 0)
                         Dirt.Spawn(customer.Seat.StandPoint.position);
                     customer.Leave(true);

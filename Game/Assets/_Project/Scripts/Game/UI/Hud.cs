@@ -12,7 +12,7 @@ namespace Cinema.Game
         public string ClockKey;
         public int ClockSeconds;
         public bool Late;
-        public int Money;
+        public int Money, TicketPrice;
         public string HeldKey;
         public int BucketPercent; // -1 when the hand holds no bucket
         public string PromptKey, AltPromptKey, UsePromptKey;
@@ -22,6 +22,7 @@ namespace Cinema.Game
         public bool Same(in HudState o) =>
             Visible == o.Visible && Day == o.Day && Session == o.Session && Sessions == o.Sessions &&
             ClockKey == o.ClockKey && ClockSeconds == o.ClockSeconds && Late == o.Late && Money == o.Money &&
+            TicketPrice == o.TicketPrice &&
             HeldKey == o.HeldKey && BucketPercent == o.BucketPercent && PromptKey == o.PromptKey &&
             AltPromptKey == o.AltPromptKey && UsePromptKey == o.UsePromptKey && HintKey == o.HintKey &&
             MessageKey == o.MessageKey && Aiming == o.Aiming;
@@ -122,7 +123,7 @@ namespace Cinema.Game
             var text = root.Q<Label>(label);
             text.EnableInClassList("muted", refusal);
             if (row == "row-use") root.Q("text-hold").EnableInClassList("hidden", refusal);
-            if (shown) text.text = Loc.T(key);
+            if (shown) text.text = key == "prompt.sell_at_door" ? Loc.T(key, last.TicketPrice) : Loc.T(key);
         }
     }
 
@@ -185,6 +186,7 @@ namespace Cinema.Game
                 Visible = flow.Phase != DayPhase.Summary,
                 Day = flow.Day, Session = flow.Session, Sessions = config.BaseCustomers.Length,
                 Money = game.Ledger.TicketIncome + game.Ledger.PopcornIncome,
+                TicketPrice = config.TicketPrice,
                 HeldKey = "hud.held.None", BucketPercent = -1,
                 PromptKey = "", AltPromptKey = "", UsePromptKey = "",
                 HintKey = HintFor(game),
@@ -239,7 +241,9 @@ namespace Cinema.Game
         /// <summary>The one-line tip for the very first session of the first day; each tip goes away once its job is done.</summary>
         public static string HintFor(CinemaGame game)
         {
-            if (game == null || game.Flow.Day != 1 || game.Flow.Session != 0) return "";
+            if (game == null) return "";
+            if (game.Spawner.ShowSneakerHint) return "hint.sneaker";
+            if (game.Flow.Day != 1 || game.Flow.Session != 0) return "";
             FilmSession session = FilmSession.Instance;
             if (game.Flow.Phase == DayPhase.BoxOffice)
             {

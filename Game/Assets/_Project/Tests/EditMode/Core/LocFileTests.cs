@@ -17,6 +17,14 @@ namespace Cinema.Tests.EditMode
         private static LocTable Load() => LocTable.Parse(File.ReadAllText(Path.Combine(Root(), "Resources", "loc.csv")));
 
         [Test]
+        public void DoorSale_ShowsConfiguredPriceInBothLanguages()
+        {
+            var table = Load();
+            Assert.AreEqual("12 ₺ bilet kes", string.Format(table.Get("prompt.sell_at_door", "tr"), 12));
+            Assert.AreEqual("Sell ticket ($12)", string.Format(table.Get("prompt.sell_at_door", "en"), 12));
+        }
+
+        [Test]
         public void EveryKey_HasTurkishAndEnglish()
         {
             var table = Load();

@@ -14,6 +14,14 @@ namespace Cinema.Game
             owners = new Customer[seats.Length];
         }
 
+        internal int FreeCount()
+        {
+            int free = 0;
+            for (int i = 0; i < seats.Length; i++)
+                if (owners[i] == null && !seats[i].Occupied) free++;
+            return free;
+        }
+
         public bool TryReserve(Customer customer, out Seat seat)
         {
             seat = null;

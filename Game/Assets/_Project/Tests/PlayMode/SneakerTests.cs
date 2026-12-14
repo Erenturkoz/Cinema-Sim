@@ -1,0 +1,269 @@
+using System.Collections;
+using System.Linq;
+using Cinema.Core;
+using Cinema.Game;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace Cinema.Tests.PlayMode
+{
+    public class SneakerTests : PlayTestBase
+    {
+        private CinemaGame game;
+        private Customer normal, guest;
+        private Sneaker sneaker;
+        private CustomerSpawner Spawner => game.Spawner;
+        private HallDoor Door => FilmSession.Instance.Door;
+
+        private IEnumerator Open(int expected = 1)
+        {
+            yield return LoadCinema();
+            game = CinemaGame.Instance;
+            game.Seed = 17;
+            game.Config.SneakerChance = 1;
+            game.Config.PopcornShare = 0;
+            game.Config.BaseCustomers[1] = expected;
+            game.Config.ProblemsPerFilm[1] = 0;
+            Door.Interact(null);
+            Assert.IsFalse(Spawner.Customers.Any(c => c.IsSneaker));
+            Assert.AreEqual(new System.Random(17).Next(), game.Random.Next(), "tutorial should not consume a roll");
+            foreach (var c in Spawner.Customers.ToArray()) c.Leave(false);
+            Assert.IsTrue(game.Flow.TryStartFilm());
+            game.Flow.Tick(game.Config.FilmSeconds + game.Config.CleanupSeconds);
+            Assert.IsFalse(Door.IsOpen);
+            normal = Spawner.Customers.Single();
+        }
+
+        private void Admit()
+        {
+            Door.Interact(null);
+            guest = Spawner.Customers.Single(c => c.IsSneaker);
+            sneaker = guest.GetComponent<Sneaker>();
+            Assert.IsNotNull(sneaker);
+        }
+
+        private IEnumerator SeatPair(bool sell = false)
+        {
+            yield return Open();
+            Assert.IsTrue(Spawner.TicketQueue.TryJoin(normal));
+            Assert.IsTrue(normal.GetComponent<NavMeshAgent>().Warp(Spawner.Layout.TicketQueue[0].position));
+            Assert.IsTrue(normal.TryGiveTicket());
+            game.Ledger.SellTicket();
+            Admit();
+            if (sell) sneaker.SellTicketAtDoor();
+            foreach (var c in new[] { normal, guest })
+                Assert.IsTrue(c.GetComponent<NavMeshAgent>().Warp(c.Seat.StandPoint.position));
+            yield return WaitUntil(() => Spawner.Seats.Seated.Count() == 2, 5, "both seated");
+            Assert.IsTrue(game.Flow.TryStartFilm());
+        }
+
+        [UnityTest]
+        public IEnumerator AtMostOnePerSession_AndNoneOnDay1Session0()
+        {
+            yield return Open();
+            Admit();
+            Door.Close();
+            Door.Interact(null);
+            Assert.AreEqual(1, Spawner.Customers.Count(c => c.IsSneaker));
+            Assert.AreEqual(1, Spawner.SessionCount);
+            Assert.Zero(Spawner.RemainingToSpawn);
+            Assert.IsFalse(guest.transform.Find("Icons/Ticket").gameObject.activeSelf);
+            Assert.AreEqual(CustomerState.GoingToSeat, guest.State);
+            Assert.AreEqual(game.Config.CustomerWalkSpeed / 2, guest.GetComponent<NavMeshAgent>().speed);
+            yield return WaitUntil(() => guest.GetComponent<CustomerVisual>().Playing == "Sneak", 6, "sneaking");
+        }
+
+        [UnityTest]
+        public IEnumerator FullHouse_NoSneaker()
+        {
+            yield return Open(24);
+            Assert.AreEqual(23, Spawner.RemainingToSpawn);
+            Door.Interact(null);
+            Assert.IsFalse(Spawner.Customers.Any(c => c.IsSneaker));
+        }
+
+        [UnityTest]
+        public IEnumerator CaughtBeforeSeat_PaysTenAndActsNormal()
+        {
+            yield return Open();
+            Admit();
+            var seat = guest.Seat;
+            Assert.AreEqual("prompt.sell_at_door", guest.PromptKey(null));
+            guest.Interact(null);
+            sneaker.SellTicketAtDoor();
+            Assert.AreEqual(10, game.Ledger.TicketIncome);
+            Assert.IsFalse(guest.IsSneaker);
+            Assert.IsTrue(guest.HasTicket);
+            Assert.AreSame(seat, guest.Seat);
+            Assert.AreEqual("", guest.PromptKey(null));
+            Assert.AreEqual(game.Config.CustomerWalkSpeed, guest.GetComponent<NavMeshAgent>().speed);
+            Assert.Zero(Spawner.TicketQueue.Count + Spawner.PopcornQueue.Count);
+        }
+
+        private static Transform Bone(Customer c, string name) =>
+            c.GetComponentsInChildren<Transform>(true).Single(t => t.name == name);
+
+        private Light Aim()
+        {
+            var tool = Tool(ToolType.Flashlight);
+            Assert.IsTrue(Object.FindFirstObjectByType<Hand>().TryTake(tool));
+            var beam = tool.GetComponentInChildren<Light>();
+            var head = Bone(guest, "Head").position;
+            beam.transform.position = head + guest.transform.forward * 2 + Vector3.up * .5f;
+            beam.transform.LookAt(head);
+            Physics.SyncTransforms();
+            return beam;
+        }
+
+        [UnityTest]
+        public IEnumerator FlashlightOnSneaker_HidesFace_NormalCustomerDoesNot()
+        {
+            yield return SeatPair();
+            Assert.AreEqual("hint.sneaker", Hud.HintFor(game));
+            Assert.IsFalse(sneaker.HidesFace);
+            yield return WaitUntil(() => guest.GetComponent<CustomerVisual>().Playing == "SitIdle", 6, "seated pose");
+            var beam = Aim();
+            yield return WaitUntil(() => sneaker.HidesFace, 2, "covering face");
+            var head = Bone(guest, "Head");
+            var hand = Bone(guest, "LeftHand");
+            yield return WaitUntil(() => Vector3.Distance(hand.position, head.position) < .25f, 2, "hand at face");
+            Assert.IsNull(normal.GetComponent<Sneaker>());
+            Assert.IsFalse(guest.GetComponent<PhoneTalk>().IsTalking);
+            beam.enabled = false;
+            Assert.IsTrue(sneaker.HidesFace);
+            yield return WaitUntil(() => !sneaker.HidesFace, 3, "lowering hands");
+        }
+
+        [UnityTest]
+        public IEnumerator FlashlightBlockedByWall_DoesNotReveal()
+        {
+            yield return SeatPair();
+            yield return WaitUntil(() => guest.GetComponent<CustomerVisual>().Playing == "SitIdle", 6, "seated pose");
+            var beam = Aim();
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.transform.position = Vector3.Lerp(beam.transform.position, Bone(guest, "Head").position, .5f);
+            wall.transform.localScale = new Vector3(2, 3, .1f);
+            Physics.SyncTransforms();
+            yield return null;
+            yield return null;
+            Assert.IsFalse(sneaker.HidesFace);
+            Object.Destroy(wall);
+            yield return WaitUntil(() => sneaker.HidesFace, 2, "clear beam");
+        }
+
+        [UnityTest]
+        public IEnumerator Flashlight_OutsideRangeOrCone_DoesNotReveal()
+        {
+            yield return SeatPair();
+            yield return WaitUntil(() => guest.GetComponent<CustomerVisual>().Playing == "SitIdle", 6, "seated pose");
+            var beam = Aim();
+            var origin = beam.transform.position;
+            beam.transform.position -= beam.transform.forward * 7;
+            yield return null;
+            yield return null;
+            Assert.IsFalse(sneaker.HidesFace);
+            beam.transform.position = origin;
+            beam.transform.Rotate(0, 20, 0);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(sneaker.HidesFace);
+            beam.transform.LookAt(Bone(guest, "Head").position);
+            yield return WaitUntil(() => sneaker.HidesFace, 2, "back inside beam");
+        }
+
+        [UnityTest]
+        public IEnumerator EjectSneaker_NoReviewNoRefund()
+        {
+            yield return SeatPair();
+            float mood = normal.Mood.Value;
+            string message = "";
+            game.MessageShown += key => message = key;
+            Assert.AreEqual("prompt.warn", guest.PromptKey(null));
+            Assert.AreEqual("prompt.eject", guest.AltPromptKey(null));
+            guest.Interact(null);
+            Assert.AreEqual("msg.warned_innocent", message);
+            guest.AltInteract(null);
+            Assert.AreEqual("msg.sneaker_caught", message);
+            Assert.AreEqual("", Hud.HintFor(game));
+            Assert.AreEqual(CustomerState.Leaving, guest.State);
+            Assert.AreEqual(10, game.Ledger.TicketIncome);
+            Assert.AreEqual(mood, normal.Mood.Value);
+            Assert.Zero(game.Review.Count);
+            game.Flow.Tick(game.Config.FilmSeconds);
+            Assert.Zero(game.Ledger.Sneakers);
+        }
+
+        [UnityTest]
+        public IEnumerator Sneaker_NotCountedInActiveProblems()
+        {
+            yield return SeatPair();
+            var problems = FilmSession.Instance.Problems;
+            Assert.Zero(problems.ActiveCount);
+            problems.Start(ProblemType.Spill);
+            Assert.AreEqual(1, problems.ActiveCount);
+            normal.Leave(false);
+            problems.Start(ProblemType.Phone);
+            problems.Start(ProblemType.Spill);
+            Assert.Zero(problems.ActiveCount);
+            Assert.IsFalse(guest.GetComponent<PhoneTalk>().IsTalking);
+        }
+
+        [UnityTest]
+        public IEnumerator Sneaker_NeverInReviewsOrAverages()
+        {
+            yield return SeatPair();
+            guest.Mood.ForceOneStar(MoodReason.QueueTooLong);
+            sneaker.SellTicketAtDoor();
+            game.Flow.Tick(game.Config.FilmSeconds);
+            Assert.AreEqual(10, game.Ledger.TicketIncome);
+            Assert.AreEqual(1, game.Review.Count);
+            Assert.AreEqual(normal.Mood.Stars, game.Review.Average);
+            Assert.AreEqual(1, game.Review.PickComments(3, game.Random).Count);
+        }
+
+        [UnityTest]
+        public IEnumerator SneakerLeavesWithOthersAtFilmEnd()
+        {
+            yield return SeatPair();
+            var seat = guest.Seat;
+            game.Flow.Tick(game.Config.FilmSeconds);
+            Assert.AreEqual(CustomerState.Leaving, normal.State);
+            Assert.AreEqual(CustomerState.Leaving, guest.State);
+            Assert.IsFalse(seat.Occupied);
+            Assert.AreEqual(1, game.Ledger.Sneakers);
+            var panel = Object.FindFirstObjectByType<DayEndPanel>();
+            var root = panel.GetComponent<UIDocument>().rootVisualElement;
+            panel.View.Apply(new DayEndData { Sneakers = game.Ledger.Sneakers });
+            Assert.AreEqual("1", root.Q<Label>("v-sneakers").text);
+            Assert.IsFalse(root.Q("row-sneakers").ClassListContains("hidden"));
+            panel.View.Apply(new DayEndData());
+            Assert.IsTrue(root.Q("row-sneakers").ClassListContains("hidden"));
+        }
+
+        [UnityTest]
+        public IEnumerator SneakerHint_OnlyOnFirstUnpaidSeating()
+        {
+            yield return SeatPair();
+            Assert.AreEqual("hint.sneaker", Hud.HintFor(game));
+            game.Flow.Tick(game.Config.FilmSeconds + game.Config.CleanupSeconds);
+            Admit();
+            Assert.IsTrue(guest.GetComponent<NavMeshAgent>().Warp(guest.Seat.StandPoint.position));
+            yield return WaitUntil(() => guest.State == CustomerState.Seated, 5, "next guest seated");
+            Assert.AreEqual("", Hud.HintFor(game));
+        }
+
+        [UnityTest]
+        public IEnumerator SoldAtDoor_ReviewsNormally()
+        {
+            yield return SeatPair(true);
+            Assert.AreEqual("", Hud.HintFor(game));
+            game.Flow.Tick(game.Config.FilmSeconds);
+            Assert.AreEqual(2, game.Review.Count);
+            Assert.AreEqual(20, game.Ledger.TicketIncome);
+            Assert.Zero(game.Ledger.Sneakers);
+        }
+    }
+}

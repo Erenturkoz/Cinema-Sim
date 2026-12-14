@@ -17,6 +17,16 @@ namespace Cinema.Tests.EditMode
             Assert.AreEqual(expected, Demand.CustomersFor(baseCount, stars, new GameConfig()));
         }
 
+        [TestCase(1, 0, 24, 0, 0, false)]
+        [TestCase(1, 1, 10, 10, 0, false)]
+        [TestCase(1, 1, 11, 10, .599, true)]
+        [TestCase(1, 1, 11, 10, .60, false)]
+        [TestCase(2, 0, 1, 0, .5, true)]
+        public void Sneaker_RespectsTutorialCapacityAndChance(int day, int session, int free, int expected, double roll, bool allowed)
+        {
+            Assert.AreEqual(allowed, Demand.AllowSneaker(day, session, free, expected, () => roll, new GameConfig()));
+        }
+
         [Test]
         public void CustomersFor_UsesConfiguration()
         {

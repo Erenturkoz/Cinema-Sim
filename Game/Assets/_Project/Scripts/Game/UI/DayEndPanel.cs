@@ -7,7 +7,7 @@ namespace Cinema.Game
     /// <summary>What the day-end screen shows. Comment keys are loc keys, so a language switch can redraw them.</summary>
     public class DayEndData
     {
-        public int Day, TicketIncome, PopcornIncome, Expenses, Profit;
+        public int Day, TicketIncome, PopcornIncome, Expenses, Profit, Sneakers;
         public float Average;
         public string[] CommentKeys = new string[0];
     }
@@ -64,6 +64,9 @@ namespace Cinema.Game
             root.Q<Label>("l-profit").text = Loc.T("day.profit");
             root.Q<Label>("v-profit").text = Money(data.Profit);
             root.Q("row-profit").EnableInClassList("loss", data.Profit < 0);
+            root.Q("row-sneakers").EnableInClassList("hidden", data.Sneakers == 0);
+            root.Q<Label>("l-sneakers").text = Loc.T("dayend.sneakers");
+            root.Q<Label>("v-sneakers").text = data.Sneakers.ToString();
             root.Q<Label>("l-score").text = Loc.T("day.score");
             root.Q<Label>("v-score").text = Score(data.Average);
             filledStars = Mathf.Clamp(Mathf.RoundToInt(data.Average), 0, config.MaximumStars);
@@ -127,6 +130,7 @@ namespace Cinema.Game
             {
                 Day = game.Flow.Day,
                 TicketIncome = game.Ledger.TicketIncome,
+                Sneakers = game.Ledger.Sneakers,
                 PopcornIncome = game.Ledger.PopcornIncome,
                 Expenses = game.Ledger.Expenses,
                 Profit = game.Ledger.Profit,

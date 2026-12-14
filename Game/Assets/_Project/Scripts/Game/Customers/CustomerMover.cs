@@ -28,6 +28,9 @@ namespace Cinema.Game
             look = GetComponent<CustomerVisual>();
         }
 
+        internal void SetSneaking(bool sneaking) =>
+            agent.speed = config.CustomerWalkSpeed * (sneaking ? config.SneakerSpeedFactor : 1f);
+
         public bool MoveTo(Vector3 destination)
         {
             target = destination;

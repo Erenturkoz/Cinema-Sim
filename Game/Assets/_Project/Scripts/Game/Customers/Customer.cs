@@ -23,6 +23,7 @@ namespace Cinema.Game
         public CustomerState State { get; private set; }
         public CustomerMood Mood { get; private set; }
         public bool HasTicket { get; private set; }
+        public bool IsSneaker { get; private set; }
         public bool WantsPopcorn { get; private set; }
         public bool HasPopcorn { get; private set; }
         public Seat Seat { get; private set; }
@@ -31,7 +32,7 @@ namespace Cinema.Game
         /// <summary>True while the angry icon shows, i.e. in a queue past half the patience.</summary>
         public bool IsAngry => currentIcon != null && currentIcon == angryIcon;
 
-        internal void Initialize(CustomerSpawner owner, int id, bool wantsPopcorn)
+        internal void Initialize(CustomerSpawner owner, int id, bool wantsPopcorn, bool sneaker = false)
         {
             spawner = owner;
             game = CinemaGame.Instance;
@@ -41,6 +42,16 @@ namespace Cinema.Game
             Mover = GetComponent<CustomerMover>();
             var look = GetComponent<CustomerVisual>();
             if (look != null) look.Initialize(game.Random);
+            if (sneaker)
+            {
+                if (!owner.Seats.TryReserve(this, out Seat seat)) { Destroy(gameObject); return; }
+                Seat = seat;
+                IsSneaker = true;
+                gameObject.AddComponent<Sneaker>();
+                Mover.SetSneaking(true);
+                WaitInFoyer();
+                return;
+            }
             var slots = owner.Layout.TicketQueue;
             Mover.MoveTo(slots[slots.Length - 1].position);
             Show(ticketIcon);
@@ -72,7 +83,8 @@ namespace Cinema.Game
                     Mover.Sit(Seat);
                     Seat.Occupied = true;
                     State = CustomerState.Seated;
-                    if (!dirtyHallChecked)
+                    if (IsSneaker) spawner.SneakerSat();
+                    else if (!dirtyHallChecked)
                     {
                         dirtyHallChecked = true;
                         foreach (var dirt in Dirt.All)
@@ -180,10 +192,26 @@ namespace Cinema.Game
             Mover.MoveTo(Seat.StandPoint.position);
         }
 
+        internal bool AcceptDoorTicket()
+        {
+            if (!IsSneaker || State != CustomerState.GoingToSeat) return false;
+            IsSneaker = false;
+            HasTicket = true;
+            Mover.SetSneaking(false);
+            game.Ledger.SellTicket();
+            AudioHub.Instance?.Play(Sfx.Cash, transform.position);
+            return true;
+        }
+
         public void Leave(bool writeReview)
         {
             if (State == CustomerState.Leaving) return;
-            if (CanModerate) FilmSession.Instance.Problems.Departing(this);
+            if (IsSneaker)
+            {
+                spawner.SneakerLeft();
+                Mover.SetSneaking(false);
+            }
+            else if (CanModerate) FilmSession.Instance.Problems.Departing(this);
             Seat occupiedSeat = State == CustomerState.Seated ? Seat : null;
             if (State == CustomerState.TicketQueue || State == CustomerState.Entering) spawner.TicketQueue.Remove(this);
             if (State == CustomerState.PopcornQueue) spawner.PopcornQueue.Remove(this);
@@ -191,7 +219,7 @@ namespace Cinema.Game
             Seat = null;
             State = CustomerState.Leaving;
             Show(null);
-            if (writeReview) game.Review.Add(Id, Mood.Stars, Mood.StrongestReason);
+            if (writeReview && !IsSneaker) game.Review.Add(Id, Mood.Stars, Mood.StrongestReason);
             if (occupiedSeat != null) StartCoroutine(StandAndLeave(occupiedSeat));
             else Mover.MoveTo(spawner.Layout.Exit.position);
         }
@@ -236,12 +264,14 @@ namespace Cinema.Game
         public void Eject()
         {
             if (!CanModerate) return;
-            FilmSession.Instance.Problems.Eject(this);
+            if (IsSneaker) game.ShowMessage("msg.sneaker_caught");
+            else FilmSession.Instance.Problems.Eject(this);
             Leave(true);
         }
 
         public string PromptKey(Interactor who)
         {
+            if (IsSneaker && State == CustomerState.GoingToSeat) return "prompt.sell_at_door";
             if (CanModerate) return "prompt.warn";
             if (AtDesk) return spawner.Desk.PromptKey(who);
             if (!AtPopcorn) return "";
@@ -253,7 +283,8 @@ namespace Cinema.Game
         }
         public void Interact(Interactor who)
         {
-            if (CanModerate) Warn();
+            if (IsSneaker && State == CustomerState.GoingToSeat) GetComponent<Sneaker>().SellTicketAtDoor();
+            else if (CanModerate) Warn();
             else if (AtDesk) spawner.Desk.Interact(who);
             else if (AtPopcorn) FilmSession.Instance.Machine.Interact(who);
         }

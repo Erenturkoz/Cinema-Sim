@@ -29,6 +29,10 @@
                     <ui:Label name="v-score" class="score-value" />
                 </ui:VisualElement>
             </ui:VisualElement>
+            <ui:VisualElement name="row-sneakers" class="row hidden">
+                <ui:Label name="l-sneakers" class="row-label" />
+                <ui:Label name="v-sneakers" class="row-value" />
+            </ui:VisualElement>
             <ui:Label name="comments-title" class="comments-title" />
             <ui:VisualElement name="comments" />
             <ui:Button name="next" class="btn btn-wide" />

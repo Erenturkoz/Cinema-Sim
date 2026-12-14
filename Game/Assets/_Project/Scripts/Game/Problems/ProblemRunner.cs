@@ -77,6 +77,12 @@ namespace Cinema.Game
             }
         }
 
+        private void CollectAudience()
+        {
+            Seats.CollectSeated(buffer);
+            buffer.RemoveAll(c => c.IsSneaker);
+        }
+
         public void Start(ProblemType type)
         {
             if (game == null || game.Flow.Phase != DayPhase.Film || ActiveCount >= Config.MaxActiveProblems) return;
@@ -96,7 +102,7 @@ namespace Cinema.Game
                     source = dirt;
                     break;
                 case ProblemType.Phone:
-                    Seats.CollectSeated(buffer);
+                    CollectAudience();
                     for (int i = buffer.Count - 1; i >= 0; i--)
                         if (filmCallers.Contains(buffer[i])) buffer.RemoveAt(i);
                     if (buffer.Count == 0) return;
@@ -110,7 +116,7 @@ namespace Cinema.Game
 
         private Dirt Spill()
         {
-            Seats.CollectSeated(buffer);
+            CollectAudience();
             Vector3? fallback = null;
             var path = new NavMeshPath();
             while (buffer.Count > 0)
@@ -155,7 +161,7 @@ namespace Cinema.Game
             MoodReason reason;
             if (incident.Type == ProblemType.Projector)
             {
-                Seats.CollectSeated(buffer);
+                CollectAudience();
                 reason = MoodReason.ProjectorBroken;
             }
             else
@@ -165,7 +171,7 @@ namespace Cinema.Game
             }
             foreach (var customer in buffer)
             {
-                if (customer == incident.Source) continue;
+                if (customer.IsSneaker || customer == incident.Source) continue;
                 incident.Affected.Add(customer);
                 customer.Mood.Suffer(reason, dt);
             }
@@ -208,7 +214,7 @@ namespace Cinema.Game
             game.Ledger.RefundTicket();
             Seats.CollectNear(customer.transform.position, Config.NearMeters, buffer);
             foreach (var other in buffer)
-                if (other != customer) other.Mood.Apply(MoodReason.NeighbourEjected);
+                if (!other.IsSneaker && other != customer) other.Mood.Apply(MoodReason.NeighbourEjected);
         }
 
         internal void Departing(Customer customer)
@@ -217,7 +223,7 @@ namespace Cinema.Game
             foreach (var incident in silent) incident.Affected.Remove(customer);
             var call = FindCall(customer);
             if (call != null) Finish(call, false);
-            Seats.CollectSeated(buffer);
+            CollectAudience();
             if (buffer.Count > 1) return;
             for (int i = active.Count - 1; i >= 0; i--)
                 if (active[i].Type == ProblemType.Spill) Finish(active[i], false);

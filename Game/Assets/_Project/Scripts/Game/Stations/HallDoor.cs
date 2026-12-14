@@ -43,7 +43,9 @@ namespace Cinema.Game
             AudioHub.Instance?.Play(Sfx.DoorOpen, transform.position);
             solidifyWhenClear = false;
             GetComponent<Collider>().enabled = false;
-            foreach (var customer in CinemaGame.Instance.Spawner.Customers) customer.EnterHall();
+            var spawner = CinemaGame.Instance.Spawner;
+            foreach (var customer in spawner.Customers) customer.EnterHall();
+            spawner.DoorOpened();
         }
         public string AltPromptKey(Interactor who) => "";
         public void AltInteract(Interactor who) { }
