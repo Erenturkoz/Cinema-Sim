@@ -69,6 +69,7 @@ namespace Cinema.Game
             if (map["Interact"].WasPressedThisFrame() || map["Use"].WasPressedThisFrame())
             {
                 bool hit = repair.Press();
+                AudioHub.Instance?.PlayUI(hit ? Sfx.RepairHit : Sfx.RepairMiss);
                 if (repair.IsDone) { projector.Repair(); return; }
                 progress.text = Loc.T(hit ? "repair.hit" : "repair.miss", Hits, game.Config.RepairRequiredHits);
                 progress.EnableInClassList("miss", !hit);

@@ -100,3 +100,6 @@ repair.instructions,İbre yeşildeyken E’ye bas veya sol tıkla · Esc ile ç�
 repair.progress,İsabet {0}/{1},Hits {0}/{1}
 repair.hit,İsabet!  {0}/{1},Hit!  {0}/{1}
 repair.miss,Iskaladın  {0}/{1},Miss  {0}/{1}
+
+msg.phone_already_quiet,"Şu an sessiz, ama gözün üstünde olsun","Quiet for now, but keep an eye on them"
+pause.volume,Ses,Volume

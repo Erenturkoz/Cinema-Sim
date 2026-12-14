@@ -10,12 +10,22 @@ namespace Cinema.Game
         private float cleaned;
         private bool removed;
         private Transform visual;
+        private AudioHub.LoopHandle mopping;
+        private int cleanedFrame = -1;
         public bool InHall { get; private set; }
         public event System.Action<Dirt> Cleaned;
         internal static void ResetRegistry() => all.Clear();
         private void Awake() => visual = transform.Find("Visual");
         private void OnEnable() { if (!all.Contains(this)) all.Add(this); }
-        private void OnDisable() => all.Remove(this);
+        private void OnDisable() { all.Remove(this); mopping?.Stop(); mopping = null; }
+        private void LateUpdate()
+        {
+            var game = CinemaGame.Instance;
+            if (game.Paused) return;
+            if (cleanedFrame == Time.frameCount && !game.Paused && !game.InputLocked) return;
+            mopping?.Stop();
+            mopping = null;
+        }
         public static Dirt Spawn(Vector3 position, bool jitter = true)
         {
             var session = FilmSession.Instance;
@@ -40,6 +50,8 @@ namespace Cinema.Game
         public void Clean(float dt)
         {
             if (removed || dt <= 0) return;
+            cleanedFrame = Time.frameCount;
+            mopping ??= AudioHub.Instance?.Loop(Sfx.Mop, transform);
             cleaned += dt;
             float remaining = Mathf.Clamp01(1 - cleaned / CinemaGame.Instance.Config.DirtCleanSeconds);
             visual.localScale = new Vector3(remaining, 1, remaining);

@@ -6,6 +6,16 @@ namespace Cinema.Game
     public class PopcornMachine : MonoBehaviour, IInteractable, IHoldUsable
     {
         [SerializeField] private Transform spillPoint;
+        private AudioHub.LoopHandle pouring;
+        private int pouredFrame = -1;
+        private void LateUpdate()
+        {
+            if (Game.Paused) return;
+            if (pouredFrame == Time.frameCount && !Game.Paused && !Game.InputLocked) return;
+            pouring?.Stop();
+            pouring = null;
+        }
+        private void OnDisable() { pouring?.Stop(); pouring = null; }
         private CinemaGame Game => CinemaGame.Instance;
         private Bucket HeldBucket(Interactor who) => who.Hand.Current == null ? null : who.Hand.Current.GetComponent<Bucket>();
         public string UseKey(Interactor who)
@@ -18,7 +28,14 @@ namespace Cinema.Game
         {
             if (Game.Paused || Game.InputLocked || dt <= 0) return;
             var bucket = HeldBucket(who);
-            if (bucket != null && bucket.Pour(dt)) Dirt.Spawn(spillPoint.position);
+            if (bucket == null) return;
+            pouredFrame = Time.frameCount;
+            pouring ??= AudioHub.Instance?.Loop(Sfx.PopcornPour, transform);
+            if (bucket.Pour(dt))
+            {
+                Dirt.Spawn(spillPoint.position);
+                AudioHub.Instance?.Play(Sfx.Overflow, spillPoint.position);
+            }
         }
         public string PromptKey(Interactor who)
         {
@@ -32,6 +49,7 @@ namespace Cinema.Game
             var bucket = HeldBucket(who);
             if (bucket == null || !bucket.Fill.IsFull || !Game.Spawner.PopcornQueue.Front.TryGivePopcorn()) return;
             Game.Ledger.SellPopcorn();
+            AudioHub.Instance?.Play(Sfx.Cash, transform.position);
             bucket.Consume();
         }
         public string AltPromptKey(Interactor who) => "";

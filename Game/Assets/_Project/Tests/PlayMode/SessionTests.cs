@@ -71,7 +71,6 @@ namespace Cinema.Tests.PlayMode
             Object.FindFirstObjectByType<FilmScreen>().transform.Find("Visual/Surface").GetComponent<Renderer>().material.GetColor("_BaseColor");
         private static void AssertColor(Color expected, Color actual) =>
             Assert.That(actual, Is.EqualTo(expected).Using(new ColorEqualityComparer(.01f)));
-        private static readonly Color PlayingColor = new Color(.85f, .92f, 1f);
         private static readonly Color IdleColor = new Color(.12f, .12f, .14f);
 
         [UnityTest]
@@ -284,15 +283,25 @@ namespace Cinema.Tests.PlayMode
             Assert.IsFalse(lights.On);
             Assert.IsTrue(HallLights().All(l => !l.enabled), "hall lights go out when the film starts");
             Assert.IsTrue(FoyerLights().Length > 0 && FoyerLights().All(l => l.enabled), "foyer lights stay on");
-            AssertColor(PlayingColor, ScreenColor());
+            var surface = Object.FindFirstObjectByType<FilmScreen>().transform.Find("Visual/Surface").GetComponent<Renderer>();
+            var material = surface.material;
+            AssertColor(Color.white, ScreenColor());
+            AssertColor(Color.white, material.GetColor("_EmissionColor"));
+            var film = material.GetTexture("_BaseMap") as Texture2D;
+            Assert.IsNotNull(film, "working screen must display a film texture");
+            Assert.AreSame(film, material.GetTexture("_EmissionMap"));
+            Assert.IsTrue(film.GetPixels32().Any(p => p.r > 0 || p.g > 0 || p.b > 0),
+                "working screen must contain lit pixels, not just a white material tint");
             lights.Interact(who);
             Assert.IsFalse(lights.On);
             Assert.IsTrue(HallLights().All(l => !l.enabled));
             Assert.AreEqual("msg.film_running", message);
             projector.Break();
             Assert.IsTrue(projector.IsBroken);
-            var surface = Object.FindFirstObjectByType<FilmScreen>().transform.Find("Visual/Surface").GetComponent<Renderer>();
             AssertColor(Color.black, surface.material.GetColor("_BaseColor"));
+            AssertColor(Color.black, material.GetColor("_EmissionColor"));
+            Assert.IsTrue(film.GetPixels32().All(p => p.r == 0 && p.g == 0 && p.b == 0),
+                "broken screen must also black out the film texture");
             game.Flow.Tick(game.Config.FilmSeconds);
             Assert.AreEqual(DayPhase.Cleanup, game.Flow.Phase);
             Assert.IsTrue(FoyerLights().All(l => l.enabled));

@@ -55,6 +55,9 @@ namespace Cinema.Tests.PlayMode
                 yield return WaitUntil(() => c.State == CustomerState.Seated, 5, "customer seated");
             }
             Assert.IsTrue(projector.TryStart());
+            // Sit moves the capsule Transform with autoSyncTransforms disabled.
+            // Two render frames need not include a physics step in batch mode.
+            Physics.SyncTransforms();
         }
 
         [UnityTest]
@@ -126,6 +129,17 @@ namespace Cinema.Tests.PlayMode
             Assert.IsTrue(who.Hand.TryTake(Tool(ToolType.RepairKit)));
             projector.Interact(who);
             Assert.IsTrue(panel.IsOpen && game.InputLocked);
+        }
+
+        private void AssertSeatedTarget(Customer expected)
+        {
+            var view = who.GetComponent<Camera>().transform;
+            Assert.IsTrue(Physics.Raycast(view.position, view.forward, out var hit, game.Config.InteractDistance,
+                ~(1 << GameLayers.PlayerIndex), QueryTriggerInteraction.Ignore),
+                $"No hit from {view.position} toward {view.forward}; customer bounds: {expected.GetComponent<Collider>().bounds}");
+            Assert.AreSame(expected, hit.collider.GetComponentInParent<Customer>(),
+                $"First collider was {hit.collider.name} at {hit.distance} m");
+            Assert.AreSame(expected, who.Target);
         }
 
         [UnityTest]
@@ -299,7 +313,7 @@ namespace Cinema.Tests.PlayMode
                 player.TeleportTo(c.Seat.transform.position + offset, 0);
                 player.LookAt(c.transform.position + Vector3.up * .85f);
                 yield return null; yield return null;
-                Assert.AreSame(c, who.Target);
+                AssertSeatedTarget(c);
                 Assert.AreEqual("prompt.warn", who.PromptKey);
                 Assert.AreEqual("prompt.eject", who.AltPromptKey);
                 message = null;
@@ -410,6 +424,178 @@ namespace Cinema.Tests.PlayMode
             runner.Start(ProblemType.Spill);
             yield return null; yield return null;
             Assert.IsTrue(root.Q("trouble-hint-0").ClassListContains("hidden"));
+        }
+
+        [UnityTest]
+        public IEnumerator Repair_DefaultZone_RealPressAtStartMisses_ThenGreenHits()
+        {
+            yield return Film();
+            projector.Break();
+            OpenPanel();
+            Press(keyboard.eKey); yield return null; yield return null;
+            Release(keyboard.eKey); yield return null;
+            Assert.AreEqual(0, panel.Hits, "a press at the starting position must miss");
+            var needle = panel.GetComponent<UIDocument>().rootVisualElement.Q("needle");
+            yield return WaitUntil(() => needle.style.left.value.value >= 45 && needle.style.left.value.value <= 55,
+                4, "default needle enters the middle of the green zone");
+            Press(keyboard.eKey); yield return null; yield return null;
+            Release(keyboard.eKey); yield return null;
+            Assert.AreEqual(1, panel.Hits);
+        }
+
+        [UnityTest]
+        public IEnumerator SilentTalker_AfterEitherWarning_RemainsResponsible()
+        {
+            foreach (float chance in new[] { 0f, 1f })
+            {
+                yield return Film(2);
+                game.Config.WarnSuccessProbability = chance;
+                runner.Start(ProblemType.Phone);
+                var caller = Talker;
+                caller.Warn();
+                string message = null;
+                game.MessageShown += key => message = key;
+                caller.Warn();
+                Assert.AreEqual("msg.phone_already_quiet", message);
+                var neighbour = audience.Single(c => c != caller);
+                float before = neighbour.Mood.Value;
+                caller.Eject();
+                Assert.AreEqual(20, game.Ledger.TicketIncome);
+                Assert.AreEqual(MoodReason.EjectedPhone, caller.Mood.StrongestReason);
+                Assert.AreEqual(before + (chance == 0 ? game.Config.FastFixBonus : 0), neighbour.Mood.Value);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator SolvedCaller_IsNotSelectedAgain()
+        {
+            yield return Film();
+            game.Config.WarnSuccessProbability = 1;
+            runner.Start(ProblemType.Phone);
+            Talker.Warn();
+            runner.Start(ProblemType.Phone);
+            Assert.AreEqual(0, runner.ActiveCount);
+        }
+
+        [UnityTest]
+        public IEnumerator DepartedAffectedCustomer_DoesNotReceiveFastFix()
+        {
+            yield return Film(2);
+            projector.Break();
+            var c = audience[0];
+            c.Leave(true);
+            float mood = c.Mood.Value;
+            projector.Repair();
+            Assert.AreEqual(mood, c.Mood.Value);
+        }
+
+        [UnityTest]
+        public IEnumerator Repair_DefaultNeedleMoves_PauseFreezes_ClockAndTroubleRemainVisible()
+        {
+            yield return Film(2);
+            projector.Break();
+            runner.Start(ProblemType.Phone);
+            OpenPanel();
+            yield return null; yield return null;
+            var hud = Object.FindFirstObjectByType<Hud>().GetComponent<UIDocument>().rootVisualElement;
+            Assert.IsFalse(hud.Q("hud").ClassListContains("hidden"));
+            Assert.AreNotEqual(DisplayStyle.None, hud.Q("hud").resolvedStyle.display);
+            Assert.IsFalse(hud.Q("trouble").ClassListContains("hidden"));
+            Assert.AreNotEqual(DisplayStyle.None, hud.Q("clock-card").resolvedStyle.display);
+            Assert.AreEqual(Loc.T("hud.trouble.projector"), hud.Q<Label>("trouble-0").text);
+            Assert.AreEqual(Loc.T("hud.trouble.phone"), hud.Q<Label>("trouble-1").text);
+            var root = panel.GetComponent<UIDocument>().rootVisualElement;
+            var needle = root.Q("needle");
+            float start = needle.style.left.value.value;
+            yield return new WaitForSeconds(.1f);
+            Assert.AreNotEqual(start, needle.style.left.value.value);
+            game.SetPaused(true);
+            float frozen = needle.style.left.value.value, clock = game.Flow.Elapsed;
+            Press(keyboard.eKey); yield return null; yield return null;
+            Release(keyboard.eKey); yield return null;
+            Assert.AreEqual(frozen, needle.style.left.value.value);
+            Assert.AreEqual(clock, game.Flow.Elapsed);
+            Assert.AreEqual(0, panel.Hits);
+            game.SetPaused(false);
+            yield return null;
+            Assert.IsTrue(panel.IsOpen);
+        }
+
+        [UnityTest]
+        public IEnumerator SeatedCustomer_RealFKey_WalksOutAndIsDestroyed()
+        {
+            yield return Film();
+            var c = audience[0];
+            var player = who.GetComponentInParent<PlayerController>();
+            player.TeleportTo(c.Seat.transform.position + Vector3.left * 1.3f, 0);
+            player.LookAt(c.transform.position + Vector3.up * .85f);
+            yield return null; yield return null;
+            AssertSeatedTarget(c);
+            Press(keyboard.fKey); yield return null; yield return null;
+            Release(keyboard.fKey); yield return null;
+            Assert.AreEqual(CustomerState.Leaving, c.State);
+            var start = c.transform.position;
+            yield return new WaitForSeconds(.5f);
+            Assert.Greater(Vector3.Distance(start, c.transform.position), .1f);
+            yield return WaitUntil(() => c == null, 60, "ejected customer destroyed at exit");
+        }
+
+        [UnityTest]
+        public IEnumerator MiddleSeat_WithNeighboursAndFullFrontRow_RayFromBehindAndAisle()
+        {
+            yield return Film(12);
+            var c = audience.Single(x => x.Seat.Row == 1 && x.Seat.Column == 2);
+            var player = who.GetComponentInParent<PlayerController>();
+            Assert.AreEqual(6, audience.Count(x => x.Seat.Row == 0));
+            Assert.IsTrue(audience.Any(x => x.Seat.Row == 1 && x.Seat.Column == 1));
+            Assert.IsTrue(audience.Any(x => x.Seat.Row == 1 && x.Seat.Column == 3));
+            // The row passage in front is the aisle; behind is the next row's passage.
+            foreach (var offset in new[] { Vector3.back * 1.1f, Vector3.forward * 1.1f })
+            {
+                player.TeleportTo(c.Seat.transform.position + offset, 0);
+                player.LookAt(c.transform.position + Vector3.up * .85f);
+                yield return null; yield return null;
+                AssertSeatedTarget(c);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator PhoneAndSpill_LoopsFollowSources_StopOnFixAndFilmEnd()
+        {
+            yield return Film(2);
+            var hub = game.GetComponent<AudioHub>();
+            runner.Start(ProblemType.Phone);
+            var caller = Talker;
+            Assert.AreEqual(1, hub.ActiveLoops(Sfx.PhoneChatter));
+            var phone = hub.GetComponentsInChildren<AudioSource>().Single(s => s.clip == hub.Clip(Sfx.PhoneChatter));
+            Assert.AreEqual(caller.transform.position, phone.transform.position);
+            game.Config.WarnSuccessProbability = 0;
+            caller.Warn();
+            Assert.AreEqual(0, hub.ActiveLoops(Sfx.PhoneChatter));
+            game.Flow.Tick(3);
+            Assert.AreEqual(1, hub.ActiveLoops(Sfx.PhoneChatter));
+            runner.Start(ProblemType.Spill);
+            Assert.AreEqual(1, hub.ActiveLoops(Sfx.Grumble));
+            Dirt.All.Single().Clean(2);
+            Assert.AreEqual(0, hub.ActiveLoops(Sfx.Grumble));
+            game.Flow.Tick(game.Config.FilmSeconds);
+            Assert.AreEqual(0, hub.ActiveLoops(Sfx.PhoneChatter));
+            Assert.AreEqual(0, hub.ActiveLoops(Sfx.ProjectorHum));
+        }
+
+        [UnityTest]
+        public IEnumerator FilmEnd_ApplaudsOnlyWhenSeatedAverageReachesThreshold()
+        {
+            foreach (float mood in new[] { 59f, 60f })
+            {
+                yield return Film(2);
+                // Suppress scheduled problems so this tests the film-end threshold.
+                game.Config.FilmEdge = game.Config.FilmSeconds;
+                foreach (var c in audience) c.Mood.Suffer(MoodReason.PhoneNearby, (c.Mood.Value - mood) / game.Config.SufferPerSecond);
+                game.Flow.Tick(game.Config.FilmSeconds);
+                var hub = game.GetComponent<AudioHub>();
+                Assert.AreEqual(mood >= 60, hub.GetComponentsInChildren<AudioSource>().Any(s => s.clip == hub.Clip(Sfx.Applause)));
+            }
         }
     }
 }

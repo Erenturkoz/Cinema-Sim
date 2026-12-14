@@ -40,6 +40,7 @@ namespace Cinema.Game
         {
             if (IsOpen) return;
             IsOpen = true;
+            AudioHub.Instance?.Play(Sfx.DoorOpen, transform.position);
             solidifyWhenClear = false;
             GetComponent<Collider>().enabled = false;
             foreach (var customer in CinemaGame.Instance.Spawner.Customers) customer.EnterHall();

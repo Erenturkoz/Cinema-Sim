@@ -1,6 +1,6 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:Style src="Cinema.uss" />
-    <ui:VisualElement name="repair" class="screen dim hidden">
+    <ui:VisualElement name="repair" class="screen repair-overlay hidden">
         <ui:VisualElement class="panel">
             <ui:Label name="title" class="title" />
             <ui:VisualElement class="repair-track">

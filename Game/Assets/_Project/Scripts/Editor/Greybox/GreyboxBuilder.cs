@@ -34,6 +34,7 @@ namespace Cinema.Editor
             if (controls == null) throw new FileNotFoundException("Missing " + InputPath);
             var game = new GameObject("CinemaGame").AddComponent<CinemaGame>();
             GreyboxKit.SetField(game, "controls", controls);
+            BuildAudio(game);
 
             GreyboxScenery.BuildShell();
             Light[] hallLights = GreyboxScenery.BuildLights();
@@ -67,6 +68,9 @@ namespace Cinema.Editor
             GreyboxKit.SetObjectArray(lights, "hallLights", hallLights);
             var session = game.gameObject.AddComponent<FilmSession>();
             GreyboxKit.SetField(game.gameObject.AddComponent<ProblemRunner>(), "projector", projector);
+            var hallSound = Marker("HallSound", game.transform, new Vector3(
+                (L.HallLeft + L.HallRight) * .5f, 1.5f, (L.FoyerDepth + L.HallTop) * .5f));
+            GreyboxKit.SetField(game.GetComponent<ProblemRunner>(), "hallSound", hallSound);
             GreyboxKit.SetField(session, "door", door);
             GreyboxKit.SetField(session, "lights", lights);
             GreyboxKit.SetField(session, "screen", screen);
@@ -113,6 +117,30 @@ namespace Cinema.Editor
             go.transform.SetParent(parent, false);
             go.transform.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
             return go;
+        }
+
+        private static void BuildAudio(CinemaGame game)
+        {
+            var hub = game.gameObject.AddComponent<AudioHub>();
+            var kinds = (Sfx[])System.Enum.GetValues(typeof(Sfx));
+            var clips = new AudioClip[kinds.Length];
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                string path = "Assets/_Project/Audio/" + kinds[i] + ".wav";
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+                var importer = (AudioImporter)AssetImporter.GetAtPath(path);
+                if (importer == null) throw new FileNotFoundException("Run tools/make_sfx.py first: " + path);
+                importer.forceToMono = true;
+                var settings = importer.defaultSampleSettings;
+                settings.loadType = AudioClipLoadType.DecompressOnLoad;
+                settings.compressionFormat = AudioCompressionFormat.PCM;
+                settings.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate;
+                importer.defaultSampleSettings = settings;
+                importer.SaveAndReimport();
+                clips[i] = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+                if (clips[i] == null) throw new FileNotFoundException(path);
+            }
+            GreyboxKit.SetObjectArray(hub, "clips", clips);
         }
 
         private static SceneLayout BuildMarkers(List<Seat> seats)

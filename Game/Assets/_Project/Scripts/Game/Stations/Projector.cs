@@ -8,6 +8,22 @@ namespace Cinema.Game
         [SerializeField] private HallDoor door;
         [SerializeField] private FilmScreen screen;
         public bool IsBroken { get; private set; }
+        private AudioHub.LoopHandle hum;
+
+        private void Start() => CinemaGame.Instance.Flow.PhaseChanged += PhaseChanged;
+        private void PhaseChanged(DayPhase phase) => RefreshHum();
+        private void RefreshHum()
+        {
+            hum?.Stop();
+            hum = null;
+            if (!IsBroken && CinemaGame.Instance.Flow.Phase == DayPhase.Film)
+                hum = AudioHub.Instance?.Loop(Sfx.ProjectorHum, transform);
+        }
+        private void OnDestroy()
+        {
+            if (CinemaGame.Instance != null) CinemaGame.Instance.Flow.PhaseChanged -= PhaseChanged;
+            hum?.Stop();
+        }
         public bool TryStart()
         {
             var game = CinemaGame.Instance;
@@ -23,8 +39,10 @@ namespace Cinema.Game
 
         internal void SetBroken(bool broken)
         {
+            if (broken && !IsBroken) AudioHub.Instance?.Play(Sfx.ProjectorBreak, transform.position);
             IsBroken = broken;
             screen.SetBroken(broken);
+            RefreshHum();
         }
 
         public void Repair()
@@ -37,12 +55,15 @@ namespace Cinema.Game
             var phase = CinemaGame.Instance.Flow.Phase;
             if (phase == DayPhase.BoxOffice) return "prompt.start_film";
             if (phase != DayPhase.Film || !IsBroken) return "";
-            return who != null && who.Hand.Held == ToolType.RepairKit ? "prompt.repair" : "prompt.need_repair_kit";
+            return CanRepair(who) ? "prompt.repair" : "prompt.need_repair_kit";
         }
+
+        public bool CanRepair(Interactor who) => CinemaGame.Instance.Flow.Phase == DayPhase.Film && IsBroken
+            && who != null && who.Hand.Held == ToolType.RepairKit;
 
         public void Interact(Interactor who)
         {
-            if (PromptKey(who) == "prompt.repair") FilmSession.Instance.Problems.Panel.Open(this);
+            if (CanRepair(who)) FilmSession.Instance.Problems.Panel.Open(this);
             else TryStart();
         }
         public string AltPromptKey(Interactor who) => "";

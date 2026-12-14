@@ -74,6 +74,11 @@ namespace Cinema.Game
             }
             else if (phase == DayPhase.Cleanup)
             {
+                float total = 0;
+                int seated = 0;
+                foreach (var customer in game.Spawner.Seats.Seated) { total += customer.Mood.Value; seated++; }
+                if (FilmPresentation.ShouldApplaud(total, seated, game.Config))
+                    AudioHub.Instance?.Play(Sfx.Applause, hallBounds.center);
                 Problems.EndAll();
                 screen.Show(false);
                 int popcorn = 0;

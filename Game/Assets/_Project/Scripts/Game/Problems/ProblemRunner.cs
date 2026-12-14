@@ -14,13 +14,16 @@ namespace Cinema.Game
             public float Started, ResumeAt;
             public bool Hint;
             public HashSet<Customer> Affected;
+            public AudioHub.LoopHandle Sound;
         }
 
         [SerializeField] private Projector projector;
         [SerializeField] private RepairPanel panel;
+        [SerializeField] private Transform hallSound;
         private readonly List<Incident> active = new List<Incident>();
         private readonly List<Incident> silent = new List<Incident>();
         private readonly HashSet<ProblemType> seen = new HashSet<ProblemType>();
+        private readonly HashSet<Customer> filmCallers = new HashSet<Customer>();
         private readonly List<Customer> buffer = new List<Customer>();
         private CinemaGame game;
         private ProblemDirector director;
@@ -43,6 +46,7 @@ namespace Cinema.Game
 
         internal void BeginFilm()
         {
+            filmCallers.Clear();
             projectorUsed = false;
             director = new ProblemDirector(Config, game.Random);
             director.BeginFilm(game.Flow.Day, game.Flow.Session);
@@ -94,9 +98,10 @@ namespace Cinema.Game
                 case ProblemType.Phone:
                     Seats.CollectSeated(buffer);
                     for (int i = buffer.Count - 1; i >= 0; i--)
-                        if (FindCall(buffer[i]) != null) buffer.RemoveAt(i);
+                        if (filmCallers.Contains(buffer[i])) buffer.RemoveAt(i);
                     if (buffer.Count == 0) return;
                     source = buffer[game.Random.Next(buffer.Count)];
+                    filmCallers.Add((Customer)source);
                     break;
                 default: return;
             }
@@ -138,6 +143,9 @@ namespace Cinema.Game
             incident.Hint = seen.Add(incident.Type);
             if (incident.Type == ProblemType.Phone) incident.Source.GetComponent<PhoneTalk>().SetTalking(true);
             active.Add(incident);
+            var at = incident.Type == ProblemType.Projector ? hallSound : incident.Source.transform;
+            incident.Sound = AudioHub.Instance?.Loop(incident.Type == ProblemType.Projector ? Sfx.Boo :
+                incident.Type == ProblemType.Phone ? Sfx.PhoneChatter : Sfx.Grumble, at);
             Revision++;
             Affect(incident, 0);
         }
@@ -175,7 +183,7 @@ namespace Cinema.Game
             var call = FindCall(customer);
             if (call == null || silent.Contains(call))
             {
-                game.ShowMessage("msg.warned_innocent");
+                game.ShowMessage(filmCallers.Contains(customer) ? "msg.phone_already_quiet" : "msg.warned_innocent");
                 return;
             }
             if (director.WarnSucceeds()) Finish(call, true);
@@ -190,10 +198,10 @@ namespace Cinema.Game
         internal void Eject(Customer customer)
         {
             var call = FindCall(customer);
-            if (call != null)
+            if (filmCallers.Contains(customer))
             {
                 customer.Mood.ForceOneStar(MoodReason.EjectedPhone);
-                Finish(call, true);
+                if (call != null) Finish(call, true);
                 return;
             }
             customer.Mood.ForceOneStar(MoodReason.EjectedUnfairly);
@@ -205,6 +213,8 @@ namespace Cinema.Game
 
         internal void Departing(Customer customer)
         {
+            foreach (var incident in active) incident.Affected.Remove(customer);
+            foreach (var incident in silent) incident.Affected.Remove(customer);
             var call = FindCall(customer);
             if (call != null) Finish(call, false);
             Seats.CollectSeated(buffer);
@@ -234,6 +244,8 @@ namespace Cinema.Game
         private void Deactivate(Incident incident)
         {
             if (!active.Remove(incident)) return;
+            incident.Sound?.Stop();
+            incident.Sound = null;
             if (incident.Source is Dirt dirt) dirt.Cleaned -= OnCleaned;
             if (incident.Source is Customer caller) caller.GetComponent<PhoneTalk>().SetTalking(false);
             Revision++;

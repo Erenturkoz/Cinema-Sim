@@ -219,7 +219,8 @@ namespace Cinema.Game
                     s.Aiming = interactor.Target != null || interactor.UsePromptKey.Length > 0;
                 }
             }
-            s.Visible = s.Visible && !game.CursorFree;
+            s.Visible = s.Visible && !game.Paused &&
+                (!game.InputLocked || FilmSession.Instance?.Problems.Panel.IsOpen == true);
             return s;
         }
 

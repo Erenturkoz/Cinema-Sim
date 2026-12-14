@@ -60,6 +60,7 @@ namespace Cinema.Game
             root.Q("lang-tr").EnableInClassList("on", Loc.Language == Loc.Turkish);
             root.Q("lang-en").EnableInClassList("on", Loc.Language == Loc.English);
             root.Q<Label>("l-sensitivity").text = Loc.T("pause.sensitivity");
+            root.Q<Label>("l-volume").text = Loc.T("pause.volume");
             root.Q<Button>("quit").text = Loc.T("pause.quit");
             root.Q<Label>("hint").text = Loc.T("pause.hint");
         }
@@ -110,6 +111,9 @@ namespace Cinema.Game
             var config = game.Config;
             view = new PauseView(GetComponent<UIDocument>().rootVisualElement, config.MouseSensitivityMin, config.MouseSensitivityMax);
             view.SetSensitivity(config.MouseSensitivity);
+            var volume = GetComponent<UIDocument>().rootVisualElement.Q<Slider>("volume");
+            volume.SetValueWithoutNotify(AudioHub.Instance.Volume);
+            volume.RegisterValueChangedCallback(e => AudioHub.Instance.SetVolume(e.newValue));
             view.Refresh();
             view.ContinueClicked += () => game.SetPaused(false);
             view.QuitClicked += Quit;

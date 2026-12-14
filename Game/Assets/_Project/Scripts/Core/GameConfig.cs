@@ -2,6 +2,14 @@ namespace Cinema.Core
 {
     public class GameConfig
     {
+        public float ApplauseMoodThreshold = 60;
+        public float MasterVolume = .8f;
+        public int AudioOneShotPool = 8;
+        public float AudioMinDistance = 12;
+        public float AudioMaxDistance = 55;
+        public float FilmLightIntensity = .35f;
+        public float FilmLightRange = 24;
+        public int FilmTextureFps = 15;
         public float BoxOfficeSeconds = 90;
         public float FilmSeconds = 150;
         public float CleanupSeconds = 60;

@@ -27,12 +27,14 @@ namespace Cinema.Game
             if (!printing)
             {
                 printing = true;
+                AudioHub.Instance?.Play(Sfx.TicketPrint, transform.position);
                 readyAt = Time.time + game.Config.TicketPrintSeconds;
                 return;
             }
             if (!Printed || !Queue.FrontReady || !Queue.Front.TryGiveTicket()) return;
             printing = false;
             game.Ledger.SellTicket();
+            AudioHub.Instance?.Play(Sfx.Cash, transform.position);
         }
 
         public string AltPromptKey(Interactor who) => "";
