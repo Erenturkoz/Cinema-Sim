@@ -22,7 +22,7 @@ Speak Turkish. They do not remember the Unity editor: do the work in code; when 
 
 ## Running things
 
-Use the `unity-check` skill, and `playtest-build` to hand the developer a version to play. Unity is single-process: only one Unity command at a time, never while the developer has the editor open on this project.
+Use the `unity-check` skill, and `playtest-build` to hand the developer a version to play. Never write or run the full-day simulation test (plan task 13) unless the developer asks for it. Unity is single-process: only one Unity command at a time, never while the developer has the editor open on this project.
 
 ## Orchestration
 
