@@ -26,6 +26,8 @@ namespace Cinema.Editor
         public int Order;                // delivery order from design section 11
         public bool Delivered;           // false: the name is reserved, nothing delivered yet
         public bool Humanoid;
+        public string[] Clips;           // clips a humanoid model should carry; a missing one is a warning, Idle plays instead
+        public string[] HandSlots;       // bones a humanoid model must carry; a missing one is an error
     }
 
     /// <summary>
@@ -50,7 +52,8 @@ namespace Cinema.Editor
             var list = new List<AssetSpec>();
             void Model(string name, string folder, float w, float d, float h, PivotRule pivot, string replaces, int order, bool delivered, bool humanoid = false) =>
                 list.Add(new AssetSpec { Name = name, Folder = folder, Kind = AssetKind.Model, Size = new Vector3(w, d, h), Pivot = pivot,
-                    Replaces = replaces, Order = order, Delivered = delivered, Humanoid = humanoid });
+                    Replaces = replaces, Order = order, Delivered = delivered, Humanoid = humanoid,
+                    Clips = humanoid ? CustomerClips : null, HandSlots = humanoid ? HandSlots : null });
             void Texture(string name, string folder, string replaces, int order) =>
                 list.Add(new AssetSpec { Name = name, Folder = folder, Kind = AssetKind.Texture, Pivot = PivotRule.None,
                     Replaces = replaces, Order = order, Delivered = true });
@@ -71,22 +74,23 @@ namespace Cinema.Editor
             Model("PopcornSpill", "Props", 0.77f, 0.66f, 0.05f, PivotRule.BaseCenter, "Dirt/Visual", 4, true);
             // Still to come, design section 11 order. Sizes are those of the greybox shapes.
             Model("Projector", "Props", 0.88f, 0.73f, 1.63f, PivotRule.BaseCenter, "Projector/Visual", 5, true);
-            Model("ProjectorReel", "Props", 0.064f, 0.37f, 0.37f, PivotRule.None, "Projector/Reel (new part, placed twice)", 5, true);
+            Model("ProjectorReel", "Props", 0.064f, 0.37f, 0.37f, PivotRule.None, "Projector/ReelA and ReelB (new part, placed twice)", 5, true);
             Model("Mop", "Props", 0.30f, 1.25f, 0.12f, PivotRule.BaseCenter, "Mop/Visual", 6, false);
             Model("Flashlight", "Props", 0.09f, 0.26f, 0.09f, PivotRule.BaseCenter, "Flashlight/Visual", 6, false);
             Model("RepairKit", "Props", 0.35f, 0.15f, 0.26f, PivotRule.BaseCenter, "RepairKit/Visual", 6, false);
             Model("HallDoor", "Props", 1.20f, 0.10f, 2.20f, PivotRule.Hinge, "HallDoor/Visual", 7, false);
             Model("LightSwitch", "Props", 0.15f, 0.04f, 0.25f, PivotRule.BaseCenter, "LightSwitch/Visual", 7, false);
-            Model("FilmScreen", "Props", 8.31f, 0.15f, 4.31f, PivotRule.None, "FilmScreen/Visual/Frame", 7, true);
-            Model("FilmSurface", "Props", 0, 0, 0, PivotRule.None, "FilmScreen/Visual/Surface (own material)", 7, true);
-            Model("ScreenCurtains", "Props", 11.70f, 0.36f, 5.48f, PivotRule.None, "FilmScreen/Visual/Curtains (new decoration)", 7, true);
+            Model("FilmScreen", "Props", 8.17f, 0.11f, 4.17f, PivotRule.None, "FilmScreen/Visual/Frame", 7, true);
+            Model("FilmSurface", "Props", 8f, 0, 4f, PivotRule.None, "FilmScreen/Visual/Surface (own material)", 7, true);
+            Model("HallPanel", "Props", 1.96f, 0.08f, 3.20f, PivotRule.None, "Hall side walls, sound panel (new, looks only)", 7, true);
+            Model("HallWallLight", "Props", 0.10f, 0.07f, 0.60f, PivotRule.None, "Hall side walls, thin light (new, looks only)", 7, true);
             return list;
         }
 
         public static AssetSpec Find(string name) => Table.FirstOrDefault(s => s.Name == name);
 
-        public static string ProjectPath(AssetSpec spec) =>
-            $"{Root}/{spec.Folder}/{spec.Name}{(spec.Kind == AssetKind.Model ? ".fbx" : ".png")}";
+        public static string ProjectPath(AssetSpec spec, string root = Root) =>
+            $"{root}/{spec.Folder}/{spec.Name}{(spec.Kind == AssetKind.Model ? ".fbx" : ".png")}";
 
         // ---- import ----------------------------------------------------------------------------
 
@@ -102,9 +106,15 @@ namespace Cinema.Editor
                 throw new InvalidOperationException("Some assets failed, see the [Cinema] lines above.");
         }
 
-        /// <summary>Copies every known FBX and PNG found under the folder into the project. Returns the report lines it also logs.</summary>
-        public static List<string> ImportFolder(string sourceFolder)
+        /// <summary>
+        /// Copies every known FBX and PNG found under the folder into the project and checks each model, unchanged ones too.
+        /// A model that fails validation never reaches the game: an update is rolled back to the previous file, a first delivery is removed.
+        /// Returns the report lines it also logs: one per asset, starting with imported, unchanged, unknown or failed.
+        /// The target root and table are parameters only so tests can use a scratch folder.
+        /// </summary>
+        public static List<string> ImportFolder(string sourceFolder, string targetRoot = Root, IReadOnlyList<AssetSpec> table = null)
         {
+            table = table ?? Table;
             var report = new List<string>();
             if (!Directory.Exists(sourceFolder))
             {
@@ -113,7 +123,6 @@ namespace Cinema.Editor
                 return report;
             }
 
-            var copied = new List<AssetSpec>();
             foreach (string file in Directory.GetFiles(sourceFolder, "*.*", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal))
             {
                 string ext = Path.GetExtension(file).ToLowerInvariant();
@@ -122,7 +131,7 @@ namespace Cinema.Editor
                 if (ext == ".png" && name.IndexOf("preview", StringComparison.OrdinalIgnoreCase) >= 0) continue;
                 if (file.Replace('\\', '/').Contains("/renders/")) continue;
 
-                AssetSpec spec = Find(name);
+                AssetSpec spec = table.FirstOrDefault(s => s.Name == name);
                 AssetKind kind = ext == ".fbx" ? AssetKind.Model : AssetKind.Texture;
                 if (spec == null || spec.Kind != kind)
                 {
@@ -131,36 +140,64 @@ namespace Cinema.Editor
                 }
                 try
                 {
-                    string target = ProjectPath(spec);
-                    if (File.Exists(target) && SameContent(file, target))
-                    {
-                        report.Add($"unchanged: {name}");
-                        continue;
-                    }
-                    bool existed = File.Exists(target);
-                    Directory.CreateDirectory(Path.GetDirectoryName(target));
-                    File.Copy(file, target, true);                                 // overwrite in place keeps the .meta and GUID
-                    AssetDatabase.ImportAsset(target, ImportAssetOptions.ForceUpdate);
-                    copied.Add(spec);
-                    report.Add($"imported: {name}{(existed ? " (updated)" : "")}");
+                    report.Add(ImportOne(file, spec, targetRoot));
                 }
                 catch (Exception e)
                 {
                     report.Add($"failed: {name}: {e.Message}");
                 }
             }
-
-            foreach (AssetSpec spec in copied.Where(s => s.Kind == AssetKind.Model))
-            {
-                var model = AssetDatabase.LoadAssetAtPath<GameObject>(ProjectPath(spec));
-                if (model == null) { report.Add($"failed: {spec.Name}: Unity could not load the model"); continue; }
-                List<string> problems = Validate(model, spec.Name);
-                if (problems.Count > 0)
-                    report.Add($"failed: {spec.Name}: {string.Join("; ", problems)} (copied, but the game keeps the box until fixed)");
-            }
             AssetDatabase.SaveAssets();
             Log(report);
             return report;
+        }
+
+        private static string ImportOne(string file, AssetSpec spec, string targetRoot)
+        {
+            string target = ProjectPath(spec, targetRoot);
+            bool existed = File.Exists(target);
+            bool same = existed && SameContent(file, target);
+
+            if (spec.Kind == AssetKind.Texture)
+            {
+                if (same) return $"unchanged: {spec.Name}";
+                Directory.CreateDirectory(Path.GetDirectoryName(target));
+                File.Copy(file, target, true);
+                AssetDatabase.ImportAsset(target, ImportAssetOptions.ForceUpdate);
+                return $"imported: {spec.Name}{(existed ? " (updated)" : "")}";
+            }
+
+            byte[] previous = null;
+            if (!same)
+            {
+                if (existed) previous = File.ReadAllBytes(target);
+                Directory.CreateDirectory(Path.GetDirectoryName(target));
+                File.Copy(file, target, true);                                     // overwrite in place keeps the .meta and GUID
+                AssetDatabase.ImportAsset(target, ImportAssetOptions.ForceUpdate);
+            }
+
+            var warnings = new List<string>();
+            List<string> problems = CheckImported(target, spec, warnings);
+            string warning = warnings.Count > 0 ? $" (warning: {string.Join("; ", warnings)})" : "";
+            if (problems.Count == 0) return same ? $"unchanged: {spec.Name}{warning}" : $"imported: {spec.Name}{(existed ? " (updated)" : "")}{warning}";
+
+            string reason = string.Join("; ", problems);
+            if (same) return $"failed: {spec.Name}: {reason} (the game keeps the box until fixed)";
+            if (previous != null)
+            {
+                File.WriteAllBytes(target, previous);
+                AssetDatabase.ImportAsset(target, ImportAssetOptions.ForceUpdate);
+                return $"failed: {spec.Name}: {reason} (previous version restored)";
+            }
+            AssetDatabase.DeleteAsset(target);
+            return $"failed: {spec.Name}: {reason} (first delivery removed, the game keeps the box)";
+        }
+
+        private static List<string> CheckImported(string path, AssetSpec spec, List<string> warnings)
+        {
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (model == null) return new List<string> { "Unity could not load the model" };
+            return Validate(model, spec, warnings);
         }
 
         private static void Log(List<string> report)
@@ -179,16 +216,20 @@ namespace Cinema.Editor
 
         // ---- validation ------------------------------------------------------------------------
 
-        /// <summary>Checks a model against the table. An empty list means the model can replace its box.</summary>
-        public static List<string> Validate(GameObject model, string assetName)
+        /// <summary>Checks a model against the table. An empty list means the model can replace its box; warnings do not block.</summary>
+        public static List<string> Validate(GameObject model, string assetName, List<string> warnings = null)
         {
-            var problems = new List<string>();
             AssetSpec spec = Find(assetName);
             if (spec == null || spec.Kind != AssetKind.Model)
-            {
-                problems.Add($"unknown asset name '{assetName}'");
-                return problems;
-            }
+                return new List<string> { $"unknown asset name '{assetName}'" };
+            return Validate(model, spec, warnings);
+        }
+
+        /// <summary>Errors block the model (scale, pivot, avatar, hand slots). A missing clip is only a warning: Idle plays instead.</summary>
+        public static List<string> Validate(GameObject model, AssetSpec spec, List<string> warnings = null)
+        {
+            var problems = new List<string>();
+            warnings = warnings ?? new List<string>();
             if (model == null)
             {
                 problems.Add("model is missing");
@@ -206,7 +247,7 @@ namespace Cinema.Editor
                 }
                 if (spec.Pivot != PivotRule.None || spec.Size != Vector3.zero) CheckScale(spec, bounds.size, problems);
                 CheckPivot(spec, bounds, problems);
-                if (spec.Humanoid) CheckHumanoid(model, probe, persistent, problems);
+                if (spec.Humanoid) CheckHumanoid(model, probe, persistent, spec, problems, warnings);
             }
             finally
             {
@@ -278,7 +319,7 @@ namespace Cinema.Editor
                 problems.Add("pivot not on the hinge edge");
         }
 
-        private static void CheckHumanoid(GameObject model, GameObject probe, bool persistent, List<string> problems)
+        private static void CheckHumanoid(GameObject model, GameObject probe, bool persistent, AssetSpec spec, List<string> problems, List<string> warnings)
         {
             string path = persistent ? AssetDatabase.GetAssetPath(model) : "";
             if (path.Length == 0) { problems.Add("avatar cannot be checked: not an imported asset"); return; }
@@ -287,9 +328,9 @@ namespace Cinema.Editor
             if (avatar == null || !avatar.isValid) problems.Add("avatar is missing or not valid");
             else if (!avatar.isHuman) problems.Add("avatar is not humanoid");
             HashSet<string> clips = new HashSet<string>(all.OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview__")).Select(c => c.name));
-            foreach (string clip in CustomerClips)
-                if (!clips.Contains(clip)) problems.Add($"clip '{clip}' is missing (Idle plays instead)");
-            foreach (string slot in HandSlots)
+            foreach (string clip in spec.Clips ?? CustomerClips)
+                if (!clips.Contains(clip)) warnings.Add($"clip '{clip}' is missing, Idle plays instead");
+            foreach (string slot in spec.HandSlots ?? HandSlots)
                 if (FindDeep(probe.transform, slot) == null) problems.Add($"hand slot '{slot}' is missing");
         }
 

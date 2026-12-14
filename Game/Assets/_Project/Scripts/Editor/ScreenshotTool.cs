@@ -52,8 +52,9 @@ namespace Cinema.Editor
         }
 
         /// <summary>
-        /// Renders the delivered models in the greybox: the desk queue, the hall from the aisle and from behind, a phone talker in the dark.
-        /// Poses come from the clips through the Animator, so this shows what the customers look like without running the game.
+        /// Renders the delivered models in the greybox as task-12b-*.png: popcorn stand with a half-full bucket, projection room, hall
+        /// with house lights, hall during a film from the back and from the aisle, phone talkers, a spill. Poses come from the clips
+        /// through the Animator and the film image from the real FilmScreen drawing code, so no running game is needed.
         /// Batch: tools/unity.ps1 -Method Cinema.Editor.ScreenshotTool.CaptureModels -Graphics
         /// </summary>
         public static void CaptureModels()
@@ -61,6 +62,7 @@ namespace Cinema.Editor
             EditorSceneManager.OpenScene(GreyboxProject.ScenePath, OpenSceneMode.Single);
             Directory.CreateDirectory(Folder);
             var layout = Object.FindFirstObjectByType<SceneLayout>();
+            var config = new GameConfig();
             var holder = new GameObject("ScreenshotCamera");
             Camera camera = holder.AddComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
@@ -69,17 +71,26 @@ namespace Cinema.Editor
             camera.farClipPlane = 200f;
             camera.fieldOfView = 75f;
             Shoot(camera, "warmup", new Vector3(13f, 1.6f, 0.6f), new Vector3(22f, 1.3f, 12f));
+            // Before the film the screen shows its idle tint, like FilmScreen does.
+            Renderer idleSurface = (Renderer)typeof(FilmScreen).GetField("surface", BindingFlags.Instance | BindingFlags.NonPublic)
+                .GetValue(Object.FindFirstObjectByType<FilmScreen>());
+            var idleMaterial = new Material(idleSurface.sharedMaterial);
+            idleMaterial.SetColor("_BaseColor", new Color(.12f, .12f, .14f));
+            idleMaterial.SetColor("_EmissionColor", new Color(.12f, .12f, .14f));
+            idleSurface.sharedMaterial = idleMaterial;
 
             var spawned = new System.Collections.Generic.List<GameObject>();
+            int looks = 0;
             GameObject Person(Vector3 position, Quaternion rotation, string clip, float normalized, bool bucket = false, bool phone = false)
             {
                 GameObject go = Object.Instantiate(layout.CustomerPrefab, position, rotation, null);
                 spawned.Add(go);
                 var animator = go.GetComponentInChildren<Animator>();
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;   // the editor has no culling pass for a one-off pose
                 animator.Rebind();
                 animator.Play(clip, 0, normalized);
                 animator.Update(0f);
-                Transform b = go.transform.Find("Visual").GetComponentInChildren<Transform>(true);
+                go.GetComponent<CustomerVisual>().SetLook(looks++);
                 foreach (Transform t in go.GetComponentsInChildren<Transform>(true))
                 {
                     if (t.name == "PopcornBucket" && bucket)
@@ -89,36 +100,41 @@ namespace Cinema.Editor
                         t.localPosition = new Vector3(0, .525f, -.05f);
                         t.localScale = Vector3.one * .75f;
                     }
-                    if (t.name == "Phone" && phone) t.gameObject.SetActive(true);
+                    if (t.name == "Phone" && phone)
+                    {
+                        t.gameObject.SetActive(true);
+                        // The same light values PhoneTalk.SetTalking applies in the game.
+                        var glow = t.GetComponentInChildren<Light>();
+                        glow.range = config.PhoneLightRange;
+                        glow.intensity = config.PhoneLightIntensity;
+                    }
                 }
                 return go;
             }
 
-            // Desk queue seen from the player's eye.
-            Quaternion toDesk = Quaternion.LookRotation(layout.BoxOfficeStand.position - layout.TicketQueue[0].position);
-            string[] queueClips = { "Idle", "Idle", "Angry", "Idle" };
-            for (int i = 0; i < 4; i++)
-                Person(layout.TicketQueue[i].position, toDesk, queueClips[i], .25f * i);
-            foreach (var d in Object.FindObjectsByType<Cinema.Game.TicketDesk>(FindObjectsSortMode.None))
-            {
-                Transform ticket = d.transform.Find("Visual/Ticket");
-                if (ticket != null) { ticket.gameObject.SetActive(true); ticket.localPosition = new Vector3(-.8f, 1.215f, .142f); }
-            }
-            Vector3 eye = layout.BoxOfficeStand.position + Vector3.up * 1.6f;
-            Shoot(camera, "task-12-desk-queue", eye, layout.TicketQueue[0].position + Vector3.up * 1.0f);
-            Shoot(camera, "task-12-desk-queue-wide", eye + new Vector3(1.2f, 0, 0), layout.TicketQueue[1].position + Vector3.up * 0.9f);
+            // Popcorn stand from the player's eye, a half-full bucket in the hand.
+            Vector3 popEye = layout.PopcornStand.position + Vector3.up * 1.6f;
+            Quaternion popLook = Quaternion.LookRotation(new Vector3(layout.PopcornStand.position.x + .5f, 1.25f, 9f) - popEye);
+            var bucketPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(GreyboxPrefabs.Folder + "/Bucket.prefab");
+            GameObject held = (GameObject)PrefabUtility.InstantiatePrefab(bucketPrefab);
+            spawned.Add(held);
+            held.transform.SetPositionAndRotation(popEye + popLook * new Vector3(.3f, -.3f, .6f), Quaternion.Euler(-50, popLook.eulerAngles.y, 0));
+            Transform content = null;
+            foreach (Transform t in held.GetComponentsInChildren<Transform>(true)) if (t.name == "Content") content = t;
+            float fill = .5f;                                                // the same math as Bucket.UpdateVisual
+            Vector3 full = content.localScale;
+            content.gameObject.SetActive(true);
+            content.localScale = new Vector3(full.x, full.y * fill, full.z);
+            content.localPosition = Vector3.up * (.02f + full.y * fill * .5f);
+            Shoot(camera, "task-12b-popcorn-stand", popEye, popEye + popLook * Vector3.forward);
+            Shoot(camera, "task-12b-popcorn-stand-wide", layout.PopcornStand.position + new Vector3(-1.2f, 1.6f, 2.2f), new Vector3(layout.PopcornStand.position.x + .5f, 1.1f, 9f));
             Clear(spawned);
 
-            // A foyer with a walker.
-            Person(new Vector3(20f, 0, 6f), Quaternion.Euler(0, 40, 0), "Walk", .3f);
-            GameObject holder2 = Person(new Vector3(21.5f, 0, 6.5f), Quaternion.Euler(0, 200, 0), "Idle", .5f);
-            foreach (Transform t in holder2.GetComponentsInChildren<Transform>(true))
-                if (t.name == "PopcornBucket") { t.gameObject.SetActive(true); t.localPosition = new Vector3(0, -.05f, .08f); t.rotation = holder2.transform.rotation; }
-            Shoot(camera, "task-12-foyer-bucket", new Vector3(19.5f, 1.4f, 4.0f), new Vector3(21.5f, 1.0f, 6.5f));
-            Shoot(camera, "task-12-foyer", new Vector3(13f, 1.6f, 0.6f), new Vector3(21f, 1.0f, 6.3f));
-            Clear(spawned);
+            // Projection room.
+            Shoot(camera, "task-12b-projection-room", new Vector3(10.2f, 1.7f, 24.6f), new Vector3(14.6f, 1.2f, 22f));
+            Shoot(camera, "task-12b-projection-window", new Vector3(12.5f, 1.6f, 22f), new Vector3(16f, 1.5f, 22f));
 
-            // Hall with mixed seated customers.
+            // Hall with house lights on and mixed seated customers.
             string[] seated = { "SitIdle", "Eat", "SitIdle", "PhoneSit", "Eat", "SitIdle" };
             for (int i = 0; i < layout.Seats.Length; i++)
             {
@@ -127,21 +143,74 @@ namespace Cinema.Editor
                 string clip = seated[i % seated.Length];
                 Person(seat.SitPoint.position, seat.SitPoint.rotation, clip, (i * 0.37f) % 1f, clip == "Eat", clip == "PhoneSit");
             }
-            Shoot(camera, "task-12-hall-aisle", new Vector3(30.5f, 1.6f, 17.2f), new Vector3(23f, 0.4f, 28f));
-            Shoot(camera, "task-12-hall-from-back", new Vector3(24f, 1.7f, 17.6f), new Vector3(24f, 0.6f, 33f));
-            Shoot(camera, "task-12-seat-close", new Vector3(22f, 1.5f, 20.3f), layout.Seats[10].SitPoint.position + Vector3.up * .8f);
+            Shoot(camera, "task-12b-hall-lights-aisle", new Vector3(30.5f, 1.6f, 17.2f), new Vector3(23f, 0.4f, 28f));
+            Shoot(camera, "task-12b-hall-lights-back", new Vector3(24f, 1.7f, 17.6f), new Vector3(24f, 0.9f, 33f));
 
-            // The same hall with the lights off: phones are the only glow.
+            // A spill on the hall floor.
+            GameObject spill = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(GreyboxPrefabs.Folder + "/Dirt.prefab"));
+            spawned.Add(spill);
+            spill.transform.SetPositionAndRotation(new Vector3(29.6f, GreyboxLayout.RowTop(1) + .02f, GreyboxLayout.RowMinZ(1) + 1f), Quaternion.Euler(0, 35, 0));
+            Shoot(camera, "task-12b-spill", new Vector3(30.6f, 1.6f, GreyboxLayout.RowMinZ(1) - 1.2f), spill.transform.position);
+
+            // The film: the house lights go out, the real film drawing code paints the screen, the screen glow lights the audience.
             foreach (Light l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
-                if (l.type != LightType.Spot && l.transform.GetComponentInParent<Cinema.Game.Customer>() == null) l.enabled = false;
-            RenderSettings.ambientIntensity = .05f;
-            Shoot(camera, "task-12-phone-dark", new Vector3(30.5f, 1.6f, 17.2f), new Vector3(23f, 0.4f, 28f));
-            Shoot(camera, "task-12-phone-dark-close", new Vector3(26.0f, 1.5f, 20.0f), layout.Seats[10].SitPoint.position + Vector3.up * .8f);
+                if (l.transform.parent != null && l.transform.parent.name == "HallLights") l.enabled = false;
+            PaintFilm(Object.FindFirstObjectByType<FilmScreen>(), config, 1, 7f);
+            Clear(spawned);
+            for (int i = 0; i < layout.Seats.Length; i++)
+            {
+                if (i % 3 == 2) continue;
+                Seat seat = layout.Seats[i];
+                string clip = seated[i % seated.Length];
+                Person(seat.SitPoint.position, seat.SitPoint.rotation, clip, (i * 0.37f) % 1f, clip == "Eat", clip == "PhoneSit");
+            }
+            Shoot(camera, "task-12b-film-back", new Vector3(24f, 1.7f, 17.6f), new Vector3(24f, 1.4f, 33f));
+            Shoot(camera, "task-12b-film-aisle", new Vector3(30.5f, 1.6f, 17.2f), new Vector3(23f, 0.8f, 28f));
+            Shoot(camera, "task-12b-phone-aisle", new Vector3(30.2f, 1.5f, 21f), layout.Seats[10].SitPoint.position + Vector3.up * .8f);
+            Shoot(camera, "task-12b-phone-close", new Vector3(26.2f, 1.5f, 19.4f), layout.Seats[10].SitPoint.position + Vector3.up * .9f);
+            Clear(spawned);
+
+            // Phone talker alone in lit surroundings, for the hand position.
+            Vector3 p = new Vector3(20f, 0, 6f);
+            Person(p, Quaternion.Euler(0, 180, 0), "PhoneSit", .5f, false, true);
+            Shoot(camera, "task-12b-phone-lit-front", p + new Vector3(0, 1.4f, -1.4f), p + Vector3.up * 1.2f);
+            Shoot(camera, "task-12b-phone-lit-side", p + new Vector3(-1.4f, 1.4f, 0), p + Vector3.up * 1.2f);
             Clear(spawned);
 
             File.Delete(Path.Combine(Folder, "warmup.png"));
             Object.DestroyImmediate(holder);
             Debug.Log("[Cinema] Model screenshots written to " + Folder);
+        }
+
+        /// <summary>Draws film frame number film into the screen texture with the game's own drawing code, and lights the audience like FilmScreen does.</summary>
+        private static void PaintFilm(FilmScreen screen, GameConfig config, int film, float time)
+        {
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+            Type type = typeof(FilmScreen);
+            var texture = new Texture2D(192, 96, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var pixels = (Color32[])type.GetField("pixels", flags).GetValue(screen);
+            type.GetMethod("Clear", flags).Invoke(screen, new object[] { (Color32)new Color(.025f, .035f, .09f) });
+            string[] draw = { "Space", "Love", "Monster" };
+            type.GetMethod(draw[film], flags).Invoke(screen, new object[] { time });
+            texture.SetPixels32(pixels);
+            texture.Apply(false, false);
+            var surface = (Renderer)type.GetField("surface", flags).GetValue(screen);
+            var material = new Material(surface.sharedMaterial);
+            material.EnableKeyword("_EMISSION");
+            material.SetTexture("_BaseMap", texture);
+            material.SetTexture("_EmissionMap", texture);
+            material.SetColor("_BaseColor", Color.white);
+            material.SetColor("_EmissionColor", Color.white);
+            surface.sharedMaterial = material;
+
+            var lamp = new GameObject("ScreenGlowPreview");
+            lamp.transform.position = surface.bounds.center - screen.transform.forward * config.FilmLightAudienceOffset;
+            var glow = lamp.AddComponent<Light>();
+            glow.type = LightType.Point;
+            glow.shadows = LightShadows.None;
+            glow.range = config.FilmLightRange;
+            glow.intensity = config.FilmLightIntensity;
+            glow.color = Color.Lerp(new Color(.3f, .5f, 1), new Color(1, .35f, .45f), .5f);
         }
 
         private static void Clear(System.Collections.Generic.List<GameObject> list)

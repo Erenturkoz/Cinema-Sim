@@ -7,8 +7,20 @@ namespace Cinema.Game
     {
         [SerializeField] private HallDoor door;
         [SerializeField] private FilmScreen screen;
+        [SerializeField] private Transform[] reels;
         public bool IsBroken { get; private set; }
         private AudioHub.LoopHandle hum;
+
+        private void Update()
+        {
+            // The reels turn while a film runs and stand still when the projector is broken or the game is paused.
+            var game = CinemaGame.Instance;
+            if (reels == null || IsBroken || game.Paused || game.Flow.Phase != DayPhase.Film) return;
+            float step = game.Config.ProjectorReelDegreesPerSecond * Time.deltaTime;
+            foreach (Transform reel in reels) reel.Rotate(step, 0, 0, Space.Self);
+        }
+        public bool ReelsTurning => reels != null && reels.Length > 0 && !IsBroken && CinemaGame.Instance.Flow.Phase == DayPhase.Film;
+        public Transform[] Reels => reels;
 
         private void Start() => CinemaGame.Instance.Flow.PhaseChanged += PhaseChanged;
         private void PhaseChanged(DayPhase phase) => RefreshHum();

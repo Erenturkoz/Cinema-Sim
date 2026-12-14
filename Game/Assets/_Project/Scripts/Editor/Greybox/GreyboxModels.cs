@@ -6,16 +6,26 @@ namespace Cinema.Editor
     /// <summary>Puts a delivered model where a greybox shape was, or leaves the shape when the model is missing or invalid.</summary>
     public static class GreyboxModels
     {
-        /// <summary>The imported model of this name, or null when it is not in the project or fails validation.</summary>
+        /// <summary>The imported model of this name, or null when it is not in the project or fails validation. Warnings (a missing clip) do not stop it.</summary>
         public static GameObject Load(string assetName)
         {
             AssetSpec spec = VisualImporter.Find(assetName);
-            if (spec == null || spec.Kind != AssetKind.Model) return null;
-            var model = AssetDatabase.LoadAssetAtPath<GameObject>(VisualImporter.ProjectPath(spec));
+            return spec == null ? null : Load(spec);
+        }
+
+        public static GameObject Load(AssetSpec spec, string root = VisualImporter.Root)
+        {
+            if (spec.Kind != AssetKind.Model) return null;
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(VisualImporter.ProjectPath(spec, root));
             if (model == null) return null;
-            var problems = VisualImporter.Validate(model, assetName);
-            if (problems.Count == 0) return model;
-            Debug.LogWarning($"[Cinema] {assetName} not used, the box stays: {string.Join("; ", problems)}");
+            var warnings = new System.Collections.Generic.List<string>();
+            var problems = VisualImporter.Validate(model, spec, warnings);
+            if (problems.Count == 0)
+            {
+                if (warnings.Count > 0) Debug.LogWarning($"[Cinema] {spec.Name} used with warnings: {string.Join("; ", warnings)}");
+                return model;
+            }
+            Debug.LogWarning($"[Cinema] {spec.Name} not used, the box stays: {string.Join("; ", problems)}");
             return null;
         }
 

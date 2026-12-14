@@ -9,7 +9,8 @@ namespace Cinema.Core
         public float AudioMaxDistance = 30;
         public float AudioOtherRoomLevel = .12f;
         public float AudioRoomEaseSeconds = .3f;
-        public float FilmLightIntensity = 3f;
+        public float ProjectorReelDegreesPerSecond = 120;
+        public float FilmLightIntensity = 10f;
         public float FilmLightRange = 24;
         public float FilmLightAudienceOffset = 5f;
         public float FilmLightColorSpeed = .2f;

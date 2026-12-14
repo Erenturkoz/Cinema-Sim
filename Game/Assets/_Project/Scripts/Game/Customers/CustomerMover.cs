@@ -78,6 +78,7 @@ namespace Cinema.Game
             agent.enabled = false;
             Vector3 oldPosition = transform.position;
             Quaternion oldRotation = transform.rotation;
+            if (look != null) look.VisualPose(out oldPosition, out oldRotation);
             transform.SetPositionAndRotation(seat.SitPoint.position, seat.SitPoint.rotation);
             if (look != null) look.BeginSit(oldPosition, oldRotation);
         }
@@ -87,6 +88,7 @@ namespace Cinema.Game
         {
             Vector3 oldPosition = transform.position;
             Quaternion oldRotation = transform.rotation;
+            if (look != null) look.VisualPose(out oldPosition, out oldRotation);
             transform.position = seat.StandPoint.position;
             agent.enabled = true;
             if (holdSeconds > 0 && agent.isOnNavMesh)

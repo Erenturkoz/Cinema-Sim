@@ -15,7 +15,8 @@ namespace Cinema.Game
         public const float SeatedIconY = 1.45f;
         private const float Fade = .15f;
         private const float SlideSeconds = .35f;
-        private const float MovingSpeed = .15f;
+        private const float WalkStartSpeed = .25f;
+        private const float WalkStopSpeed = .10f;
         private const float WarpSpeed = 4f;
         private static readonly Vector3 LapBucketPosition = new Vector3(0, .525f, -.05f);
         private static readonly Vector3 HandBucketPosition = new Vector3(0, -.05f, .08f);
@@ -56,6 +57,20 @@ namespace Cinema.Game
         public float StandUpSeconds => Length("StandUp");
         public Animator Animator => animator;
         public Transform Bucket => bucket;
+        public int LookCount => looks != null ? looks.Length : 0;
+
+        /// <summary>Where the body is drawn right now. A new slide starts here so nothing snaps when a slide is cut short.</summary>
+        internal void VisualPose(out Vector3 position, out Quaternion rotation)
+        {
+            position = visual != null ? visual.position : transform.position;
+            rotation = visual != null ? visual.rotation : transform.rotation;
+        }
+
+        /// <summary>Puts on look number index (editor screenshots and tests).</summary>
+        public void SetLook(int index)
+        {
+            if (body != null && LookCount > 0) body.sharedMaterial = looks[Mathf.Abs(index) % LookCount];
+        }
 
         private void Awake()
         {
@@ -186,7 +201,9 @@ namespace Cinema.Game
 
         private void UpdateFloor()
         {
-            if (speed > MovingSpeed) Play("Walk");
+            // Different speeds to start and to stop walking, so a speed hovering near the limit does not flicker between clips.
+            bool walking = speed > (playing == "Walk" ? WalkStopSpeed : WalkStartSpeed);
+            if (walking) Play("Walk");
             else if (customer.IsAngry) Play("Angry");
             else Play("Idle");
             animator.speed = playing == "Walk" ? Mathf.Clamp(speed / WalkClipSpeed, .4f, 3f) : 1f;

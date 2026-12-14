@@ -21,6 +21,8 @@ namespace Cinema.Editor
             "RightUpperLeg", "RightLowerLeg", "RightFoot", "RightToes"
         };
 
+        public override uint GetVersion() => 2;      // bump to reimport everything when a rule above changes
+
         private bool InScope => assetPath.Contains("/CinemaAssets/");
         private string FileName => System.IO.Path.GetFileNameWithoutExtension(assetPath);
         private bool IsHumanoid => VisualImporter.Find(FileName)?.Humanoid == true;
@@ -35,7 +37,7 @@ namespace Cinema.Editor
             m.importBlendShapes = false;
             m.importVisibility = false;
             m.importConstraints = false;
-            m.isReadable = false;
+            m.isReadable = FileName == "FilmSurface";       // the orientation test reads the two triangles of the film surface
             m.generateSecondaryUV = false;
             m.materialImportMode = ModelImporterMaterialImportMode.None;
             m.importAnimation = IsHumanoid;

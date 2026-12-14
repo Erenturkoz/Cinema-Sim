@@ -14,13 +14,17 @@ namespace Cinema.Editor
         public static Material Door, Projector, Switch, Screen, Seat, SeatBack;
         public static Material Dirt;
         public static Material Flashlight, Mop, RepairKit, PlayerBody, Customer;
+        public static Material HallWall, HallCeiling;
         public static Material Ceiling, Carpet, PosterRed, PosterBlue, PosterGreen, PosterYellow, Wood, Leaf, Pot, Barrier, SignDark, SignGlow;
 
         public static void CreateAll()
         {
             Directory.CreateDirectory(Folder);
             FoyerFloor = Make("FoyerFloor", new Color(0.55f, 0.43f, 0.32f));
-            HallFloor = Make("HallFloor", new Color(0.30f, 0.07f, 0.09f));
+            // Hall surfaces from the delivery notes: dark matt anthracite, the red belongs to the seats alone.
+            HallFloor = Make("HallFloor", Hex(0x26, 0x27, 0x2D), null, 0.05f);
+            HallWall = Make("HallWall", Hex(0x2E, 0x30, 0x37), null, 0.05f);
+            HallCeiling = Make("HallCeiling", Hex(0x1A, 0x1B, 0x1F), null, 0.05f);
             Concrete = Make("Concrete", new Color(0.45f, 0.46f, 0.48f));
             Wall = Make("Wall", new Color(0.86f, 0.80f, 0.68f));
             Sidewalk = Make("Sidewalk", new Color(0.25f, 0.26f, 0.28f));
@@ -58,7 +62,9 @@ namespace Cinema.Editor
             AssetDatabase.SaveAssets();
         }
 
-        private static Material Make(string name, Color color, Color? emission = null)
+        private static Color Hex(int r, int g, int b) => new Color(r / 255f, g / 255f, b / 255f);
+
+        private static Material Make(string name, Color color, Color? emission = null, float smoothness = 0.15f)
         {
             string path = $"{Folder}/M_{name}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -68,7 +74,7 @@ namespace Cinema.Editor
                 AssetDatabase.CreateAsset(material, path);
             }
             material.SetColor("_BaseColor", color);
-            material.SetFloat("_Smoothness", 0.15f);
+            material.SetFloat("_Smoothness", smoothness);
             if (emission.HasValue)
             {
                 material.EnableKeyword("_EMISSION");

@@ -19,6 +19,20 @@ namespace Cinema.Editor
         public static Material[] CustomerLooks() =>
             Looks.Select(l => TextureMaterial("M_Customer_" + l, $"{VisualImporter.Root}/Customer/Customer_{l}.png")).ToArray();
 
+        /// <summary>The thin hall wall lights glow: the shared palette texture is also the emission map, white times 1.5.</summary>
+        public static Material WallLight()
+        {
+            Material material = TextureMaterial("M_HallWallLight", VisualImporter.Root + "/Props/CinemaProps.png");
+            if (material == null) return null;
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(VisualImporter.Root + "/Props/CinemaProps.png");
+            material.EnableKeyword("_EMISSION");
+            material.SetTexture("_EmissionMap", texture);
+            material.SetColor("_EmissionColor", Color.white * 1.5f);
+            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
         private static Material TextureMaterial(string name, string texturePath)
         {
             string path = $"{MaterialFolder}/{name}.mat";
@@ -43,20 +57,20 @@ namespace Cinema.Editor
         /// One state per clip, named like the clip. The game code cross-fades between them (CustomerVisual),
         /// so there are no transitions to keep in step. A missing clip plays Idle instead.
         /// </summary>
-        public static AnimatorController Controller()
+        public static AnimatorController Controller(string[] stateNames = null, string controllerPath = ControllerPath)
         {
             string fbx = VisualImporter.Root + "/Customer/Customer.fbx";
             AnimationClip[] clips = AssetDatabase.LoadAllAssetsAtPath(fbx).OfType<AnimationClip>()
                 .Where(c => !c.name.StartsWith("__preview__")).ToArray();
             if (clips.Length == 0) return null;
 
-            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
-            if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath);
+            if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
             AnimatorStateMachine machine = controller.layers[0].stateMachine;
             foreach (ChildAnimatorState old in machine.states.ToArray()) machine.RemoveState(old.state);
 
             AnimationClip idle = clips.FirstOrDefault(c => c.name == "Idle");
-            foreach (string name in VisualImporter.CustomerClips)
+            foreach (string name in stateNames ?? VisualImporter.CustomerClips)
             {
                 AnimationClip clip = clips.FirstOrDefault(c => c.name == name) ?? idle;
                 if (clip == null) continue;

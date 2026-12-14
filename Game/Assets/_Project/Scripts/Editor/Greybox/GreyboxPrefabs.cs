@@ -16,6 +16,10 @@ namespace Cinema.Editor
         public GameObject Flashlight, Mop, Bucket, RepairKit, Player, Customer;
         public GameObject Dirt;
 
+        /// <summary>Phone in RightHandSlot space, tuned so it is held at the ear during PhoneSit with the screen turned out to the aisle.</summary>
+        public static readonly Vector3 PhoneHandPosition = new Vector3(0f, 0f, 0f);
+        public static readonly Vector3 PhoneHandEuler = new Vector3(62.13f, 147.66f, 235.68f);
+
         public static GreyboxPrefabs CreateAll()
         {
             Directory.CreateDirectory(Folder);
@@ -46,6 +50,13 @@ namespace Cinema.Editor
             box.center = colliderCenter;
             box.size = colliderSize;
             return root;
+        }
+
+        /// <summary>Puts the model of this name under the Visual with the shared props material. False (nothing changes) when there is no usable model.</summary>
+        private static bool Model(Transform visual, string assetName, Vector3 localPosition = default)
+        {
+            Material props = CinemaModelAssets.Props();
+            return props != null && GreyboxModels.Place(visual, assetName, localPosition, props) != null;
         }
 
         private static GameObject Save(GameObject root)
@@ -90,9 +101,12 @@ namespace Cinema.Editor
             var cabinet = root.AddComponent<BoxCollider>();
             cabinet.center = new Vector3(0.65f, 1.45f, 0);
             cabinet.size = new Vector3(0.6f, 0.9f, 0.7f);
-            GreyboxKit.Box("Counter", v, new Vector3(0, 0.5f, 0), new Vector3(2f, 1f, 0.8f), GreyboxMaterials.Desk, false);
-            GreyboxKit.Box("Cabinet", v, new Vector3(0.65f, 1.3f, 0), new Vector3(0.6f, 0.6f, 0.7f), GreyboxMaterials.Machine, false);
-            GreyboxKit.Box("Glass", v, new Vector3(0.65f, 1.75f, 0), new Vector3(0.55f, 0.3f, 0.65f), GreyboxMaterials.Glass, false);
+            if (!Model(v, "PopcornMachine"))
+            {
+                GreyboxKit.Box("Counter", v, new Vector3(0, 0.5f, 0), new Vector3(2f, 1f, 0.8f), GreyboxMaterials.Desk, false);
+                GreyboxKit.Box("Cabinet", v, new Vector3(0.65f, 1.3f, 0), new Vector3(0.6f, 0.6f, 0.7f), GreyboxMaterials.Machine, false);
+                GreyboxKit.Box("Glass", v, new Vector3(0.65f, 1.75f, 0), new Vector3(0.55f, 0.3f, 0.65f), GreyboxMaterials.Glass, false);
+            }
             var machine = root.AddComponent<Cinema.Game.PopcornMachine>();
             var spill = GreyboxKit.Empty("SpillPoint", root.transform, new Vector3(1.3f, 0, .8f));
             GreyboxKit.SetField(machine, "spillPoint", spill.transform);
@@ -102,8 +116,11 @@ namespace Cinema.Editor
         private GameObject MakeBucketStack()
         {
             GameObject root = Root("BucketStack", new Vector3(0, 0.45f, 0), new Vector3(0.5f, 0.9f, 0.5f), out Transform v);
-            GreyboxKit.Box("Stand", v, new Vector3(0, 0.3f, 0), new Vector3(0.5f, 0.6f, 0.5f), GreyboxMaterials.Desk, false);
-            GreyboxKit.Cylinder("Buckets", v, new Vector3(0, 0.75f, 0), new Vector3(0.4f, 0.15f, 0.4f), GreyboxMaterials.StackWhite);
+            if (!Model(v, "BucketStack"))
+            {
+                GreyboxKit.Box("Stand", v, new Vector3(0, 0.3f, 0), new Vector3(0.5f, 0.6f, 0.5f), GreyboxMaterials.Desk, false);
+                GreyboxKit.Cylinder("Buckets", v, new Vector3(0, 0.75f, 0), new Vector3(0.4f, 0.15f, 0.4f), GreyboxMaterials.StackWhite);
+            }
             GreyboxKit.SetField(root.AddComponent<Cinema.Game.BucketStack>(), "bucketPrefab", Bucket);
             return Save(root);
         }
@@ -121,10 +138,26 @@ namespace Cinema.Editor
         private GameObject MakeProjector()
         {
             GameObject root = Root("Projector", new Vector3(0, 0.65f, 0), new Vector3(0.9f, 1.3f, 0.6f), out Transform v);
-            GreyboxKit.Box("Pedestal", v, new Vector3(0, 0.45f, 0), new Vector3(0.5f, 0.9f, 0.5f), GreyboxMaterials.Concrete, false);
-            GreyboxKit.Box("Body", v, new Vector3(0, 1.1f, 0), new Vector3(0.9f, 0.4f, 0.6f), GreyboxMaterials.Projector, false);
-            GreyboxKit.Box("Lens", v, new Vector3(0, 1.1f, 0.35f), new Vector3(0.25f, 0.25f, 0.15f), GreyboxMaterials.Switch, false);
-            root.AddComponent<Cinema.Game.Projector>();
+            var projector = root.AddComponent<Cinema.Game.Projector>();
+            if (Model(v, "Projector"))
+            {
+                // The two film reels sit on the body (positions from the delivery notes) and turn while a film runs.
+                var reels = new System.Collections.Generic.List<Transform>();
+                foreach (var spot in new[] { ("ReelA", new Vector3(0.375f, 1.60f, 0.20f)), ("ReelB", new Vector3(0.375f, 1.56f, -0.205f)) })
+                    if (Model(v, "ProjectorReel", spot.Item2))
+                    {
+                        Transform reel = v.GetChild(v.childCount - 1);
+                        reel.name = spot.Item1;
+                        reels.Add(reel);
+                    }
+                GreyboxKit.SetObjectArray(projector, "reels", reels.ToArray());
+            }
+            else
+            {
+                GreyboxKit.Box("Pedestal", v, new Vector3(0, 0.45f, 0), new Vector3(0.5f, 0.9f, 0.5f), GreyboxMaterials.Concrete, false);
+                GreyboxKit.Box("Body", v, new Vector3(0, 1.1f, 0), new Vector3(0.9f, 0.4f, 0.6f), GreyboxMaterials.Projector, false);
+                GreyboxKit.Box("Lens", v, new Vector3(0, 1.1f, 0.35f), new Vector3(0.25f, 0.25f, 0.15f), GreyboxMaterials.Switch, false);
+            }
             return Save(root);
         }
 
@@ -140,16 +173,24 @@ namespace Cinema.Editor
         private GameObject MakeFilmScreen()
         {
             GameObject root = Root("FilmScreen", new Vector3(0, 2f, 0), new Vector3(8f, 4f, 0.1f), out Transform v);
-            // Unity's Quad faces -Z with (0,1) at audience top-left; avoid the cube's reversed back-face UVs.
-            var surface = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            surface.name = "Surface";
-            surface.transform.SetParent(v, false);
-            surface.transform.localPosition = new Vector3(0, 2f, -.051f);
-            surface.transform.localScale = new Vector3(8f, 4f, 1f);
-            Object.DestroyImmediate(surface.GetComponent<Collider>());
-            surface.GetComponent<Renderer>().sharedMaterial = GreyboxMaterials.Screen;
-            GreyboxKit.SetField(root.AddComponent<Cinema.Game.FilmScreen>(), "surface", surface.GetComponent<Renderer>());
-            GreyboxKit.Box("Frame", v, new Vector3(0, 2f, 0.07f), new Vector3(8.3f, 4.3f, 0.04f), GreyboxMaterials.Projector, false);
+            var screen = root.AddComponent<Cinema.Game.FilmScreen>();
+            // The delivered surface shows a film upright and unmirrored by itself, so it gets no rotation here.
+            GameObject surface = GreyboxModels.Place(v, "FilmSurface", Vector3.zero, GreyboxMaterials.Screen);
+            if (surface != null) surface.name = "Surface";
+            else
+            {
+                // Unity's Quad faces -Z with (0,1) at audience top-left; avoid the cube's reversed back-face UVs.
+                surface = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                surface.name = "Surface";
+                surface.transform.SetParent(v, false);
+                surface.transform.localPosition = new Vector3(0, 2f, -.051f);
+                surface.transform.localScale = new Vector3(8f, 4f, 1f);
+                Object.DestroyImmediate(surface.GetComponent<Collider>());
+                surface.GetComponent<Renderer>().sharedMaterial = GreyboxMaterials.Screen;
+            }
+            if (Model(v, "FilmScreen")) v.GetChild(v.childCount - 1).name = "Frame";
+            else GreyboxKit.Box("Frame", v, new Vector3(0, 2f, 0.07f), new Vector3(8.3f, 4.3f, 0.04f), GreyboxMaterials.Projector, false);
+            GreyboxKit.SetField(screen, "surface", surface.GetComponentInChildren<Renderer>());
             return Save(root);
         }
 
@@ -221,23 +262,38 @@ namespace Cinema.Editor
         private GameObject MakeBucket()
         {
             GameObject root = MakeTool("Bucket", ToolType.Bucket, new Vector3(0, 0.14f, 0), new Vector3(0.3f, 0.28f, 0.3f), out Transform v);
-            GreyboxKit.Box("Base", v, new Vector3(0, .01f, 0), new Vector3(.3f, .02f, .3f), GreyboxMaterials.StackWhite, false);
-            foreach (float side in new[] { -.14f, .14f })
+            Transform content;
+            if (GreyboxModels.Exists("Bucket") && GreyboxModels.Exists("PopcornFill") && Model(v, "Bucket"))
             {
-                GreyboxKit.Box("Side", v, new Vector3(side, .14f, 0), new Vector3(.02f, .28f, .3f), GreyboxMaterials.Bucket, false);
-                GreyboxKit.Box("Side", v, new Vector3(0, .14f, side), new Vector3(.3f, .28f, .02f), GreyboxMaterials.StackWhite, false);
+                // The fill is a unit-size model: Bucket.UpdateVisual scales its height with the fill amount, the bottom stays at 0.02 m.
+                Model(v, "PopcornFill", new Vector3(0, .13f, 0));
+                content = v.GetChild(v.childCount - 1);
+                content.name = "Content";
+                content.localScale = new Vector3(.236f, .22f, .236f);
             }
-            var content = GreyboxKit.Box("Content", v, new Vector3(0, .13f, 0), new Vector3(.26f, .22f, .26f), GreyboxMaterials.Glass, false);
-            GreyboxKit.SetField(root.AddComponent<Cinema.Game.Bucket>(), "content", content.transform);
+            else
+            {
+                GreyboxKit.Box("Base", v, new Vector3(0, .01f, 0), new Vector3(.3f, .02f, .3f), GreyboxMaterials.StackWhite, false);
+                foreach (float side in new[] { -.14f, .14f })
+                {
+                    GreyboxKit.Box("Side", v, new Vector3(side, .14f, 0), new Vector3(.02f, .28f, .3f), GreyboxMaterials.Bucket, false);
+                    GreyboxKit.Box("Side", v, new Vector3(0, .14f, side), new Vector3(.3f, .28f, .02f), GreyboxMaterials.StackWhite, false);
+                }
+                content = GreyboxKit.Box("Content", v, new Vector3(0, .13f, 0), new Vector3(.26f, .22f, .26f), GreyboxMaterials.Glass, false).transform;
+            }
+            GreyboxKit.SetField(root.AddComponent<Cinema.Game.Bucket>(), "content", content);
             return FinishTool(root);
         }
 
         private GameObject MakeDirt()
         {
             GameObject root = Root("Dirt", Vector3.zero, new Vector3(.9f, .04f, .8f), out Transform v);
-            GreyboxKit.Cylinder("PatchA", v, Vector3.zero, new Vector3(.8f, .01f, .6f), GreyboxMaterials.Dirt);
-            GreyboxKit.Cylinder("PatchB", v, new Vector3(.2f, 0, .15f), new Vector3(.55f, .01f, .6f), GreyboxMaterials.Dirt);
-            GreyboxKit.Cylinder("PatchC", v, new Vector3(-.24f, 0, .1f), new Vector3(.45f, .01f, .4f), GreyboxMaterials.Dirt);
+            if (!Model(v, "PopcornSpill"))
+            {
+                GreyboxKit.Cylinder("PatchA", v, Vector3.zero, new Vector3(.8f, .01f, .6f), GreyboxMaterials.Dirt);
+                GreyboxKit.Cylinder("PatchB", v, new Vector3(.2f, 0, .15f), new Vector3(.55f, .01f, .6f), GreyboxMaterials.Dirt);
+                GreyboxKit.Cylinder("PatchC", v, new Vector3(-.24f, 0, .1f), new Vector3(.45f, .01f, .4f), GreyboxMaterials.Dirt);
+            }
             root.AddComponent<Cinema.Game.Dirt>();
             root.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
             GreyboxKit.SetLayerRecursive(root, LayerMask.NameToLayer(GameLayers.Tool));
@@ -282,7 +338,7 @@ namespace Cinema.Editor
             GreyboxKit.SetField(customer, "popcornIcon", popcorn);
             GreyboxKit.SetField(customer, "angryIcon", angry);
             if (real) MakeRealCustomer(root, visual, icons, model, controller, looks);
-            else MakePhone(root, visual.position, visual, icons, null);
+            else MakePhone(root, visual, icons, null);
             GreyboxKit.SetLayerRecursive(root, LayerMask.NameToLayer(GameLayers.Customer));
             return Save(root);
         }
@@ -294,7 +350,7 @@ namespace Cinema.Editor
             var animator = body.GetComponent<Animator>() ?? body.AddComponent<Animator>();
             animator.runtimeAnimatorController = controller;
             animator.applyRootMotion = false;
-            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;   // offscreen customers still advance their state, only bones are skipped
             var skin = body.GetComponentInChildren<SkinnedMeshRenderer>();
             skin.sharedMaterial = looks[0];
             skin.updateWhenOffscreen = false;
@@ -316,7 +372,7 @@ namespace Cinema.Editor
             if (fill != null) fill.transform.localScale = new Vector3(.236f, .22f, .236f);
             bucket.gameObject.SetActive(false);
 
-            MakePhone(root, right.position, right, icons, right);
+            MakePhone(root, right, icons, right);
 
             var look = root.AddComponent<CustomerVisual>();
             GreyboxKit.SetField(look, "animator", animator);
@@ -329,15 +385,15 @@ namespace Cinema.Editor
         }
 
         /// <summary>The phone: boxes at the greybox spot, or a child of the right hand slot on the real customer.</summary>
-        private static void MakePhone(GameObject root, Vector3 unused, Transform visual, Transform icons, Transform hand)
+        private static void MakePhone(GameObject root, Transform visual, Transform icons, Transform hand)
         {
             var phone = root.AddComponent<PhoneTalk>();
             Transform parent = hand != null ? hand : visual;
-            var screen = GreyboxKit.Empty("Phone", parent, hand != null ? new Vector3(0, 0, 0) : new Vector3(.31f, 1.35f, .13f));
+            var screen = GreyboxKit.Empty("Phone", parent, hand != null ? PhoneHandPosition : new Vector3(.31f, 1.35f, .13f));
+            if (hand != null) screen.transform.localRotation = Quaternion.Euler(PhoneHandEuler);
             // On the model the phone is lit by its own glow, so it reads from the aisle in the dark.
-            float s = hand != null ? 1f : 1f;
-            GreyboxKit.Box("Case", screen.transform, Vector3.zero, new Vector3(.04f, .21f, .12f) * s, GreyboxMaterials.SignDark, false);
-            GreyboxKit.Box("Screen", screen.transform, Vector3.right * .022f, new Vector3(.01f, .18f, .1f) * s, GreyboxMaterials.SignGlow, false);
+            GreyboxKit.Box("Case", screen.transform, Vector3.zero, new Vector3(.04f, .21f, .12f), GreyboxMaterials.SignDark, false);
+            GreyboxKit.Box("Screen", screen.transform, Vector3.right * .022f, new Vector3(.01f, .18f, .1f), GreyboxMaterials.SignGlow, false);
             var glow = GreyboxKit.Empty("Glow", screen.transform, new Vector3(.04f, 0, .09f)).AddComponent<Light>();
             glow.type = LightType.Point;
             glow.color = new Color(.45f, .8f, 1f);

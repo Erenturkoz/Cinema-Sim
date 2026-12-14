@@ -64,6 +64,7 @@ namespace Cinema.Editor
 
             BuildCeilings();
             GreyboxDressing.Build();
+            GreyboxHall.Build(env);
             BuildInvisibleWalls();
 
             // Tool shelf in the depot.
@@ -83,14 +84,14 @@ namespace Cinema.Editor
             Ceiling(root, "FoyerCeiling", 0, 0, L.FoyerWidth, L.FoyerDepth, y);
             Ceiling(root, "DepotCeiling", 0, L.FoyerDepth, L.DepotRight, L.DepotTop, y);
             Ceiling(root, "ProjectionCeiling", L.DepotRight, L.FoyerDepth, L.ProjectionRight, L.ProjectionTop, y);
-            Ceiling(root, "HallCeiling", L.HallLeft, L.FoyerDepth, L.HallRight, L.HallTop, y);
+            Ceiling(root, "HallCeiling", L.HallLeft, L.FoyerDepth, L.HallRight, L.HallTop, y, M.HallCeiling);
             GreyboxKit.SetLayerRecursive(root.gameObject, L.VisualOnlyLayer);
         }
 
-        private static void Ceiling(Transform root, string name, float x0, float z0, float x1, float z1, float y)
+        private static void Ceiling(Transform root, string name, float x0, float z0, float x1, float z1, float y, Material material = null)
         {
             GreyboxKit.Box(name, root, new Vector3((x0 + x1) * 0.5f, y, (z0 + z1) * 0.5f),
-                new Vector3(x1 - x0 + L.WallThickness, L.CeilingThickness, z1 - z0 + L.WallThickness), M.Ceiling, false);
+                new Vector3(x1 - x0 + L.WallThickness, L.CeilingThickness, z1 - z0 + L.WallThickness), material ?? M.Ceiling, false);
         }
 
         /// <summary>Colliders only: keep the player on the sidewalk and out of the void around the building.</summary>
@@ -119,7 +120,7 @@ namespace Cinema.Editor
                 PointLight("FoyerLight", foyer, new Vector3(p.Item1, 3.4f, p.Item2), new Color(1f, 0.74f, 0.42f), 6.0f, 14f);
             var hall = GreyboxKit.Empty("HallLights", root, Vector3.zero).transform;
             foreach (var p in new[] { (20f, 22f), (28f, 22f), (20f, 30f), (28f, 30f) })
-                PointLight("HallLight", hall, new Vector3(p.Item1, 3.4f, p.Item2), new Color(0.65f, 0.72f, 1f), 1.4f, 10f);
+                PointLight("HallLight", hall, new Vector3(p.Item1, 3.4f, p.Item2), new Color(1f, 0.95f, 0.88f), 18f, 14f);
             PointLight("DepotLight", root, new Vector3(3.5f, 3.2f, 20f), new Color(1f, 0.95f, 0.85f), 1.8f, 9f);
             PointLight("ProjectionLight", root, new Vector3(11.5f, 3.2f, 21f), new Color(1f, 0.95f, 0.85f), 1.8f, 9f);
             PointLight("StreetLight", root, new Vector3(L.EntranceX, 4f, -4f), new Color(1f, 0.85f, 0.6f), 4.0f, 14f);

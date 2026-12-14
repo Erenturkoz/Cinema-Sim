@@ -24,16 +24,16 @@ namespace Cinema.Tests.PlayMode
             base.TearDown();
         }
 
-        private IEnumerator Open(int count, float spawnWindow = 2)
+        private IEnumerator Open(int count, float spawnWindow = 2, float popcornShare = 0, float patience = 60)
         {
             void Configure(Scene scene, LoadSceneMode mode)
             {
                 game = CinemaGame.Instance;
                 game.Seed = 17;
                 game.Config.BaseCustomers = new[] { count, count, count };
-                game.Config.PopcornShare = 0;
+                game.Config.PopcornShare = popcornShare;
                 game.Config.SpawnWindowSeconds = spawnWindow;
-                game.Config.PatienceSeconds = 60;
+                game.Config.PatienceSeconds = patience;
                 game.Config.PhoneResumeMinSeconds = game.Config.PhoneResumeMaxSeconds = 2;
             }
             SceneManager.sceneLoaded += Configure;
@@ -55,6 +55,11 @@ namespace Cinema.Tests.PlayMode
             yield return WaitUntil(() => c.State == CustomerState.Seated, 5, "customer seated");
         }
 
+        /// <summary>The state the Animator is really in (or crossfading into), not the name CustomerVisual believes it asked for.</summary>
+        private static bool InState(Animator animator, string state) =>
+            animator.GetCurrentAnimatorStateInfo(0).IsName(state) ||
+            (animator.IsInTransition(0) && animator.GetNextAnimatorStateInfo(0).IsName(state));
+
         [UnityTest]
         public IEnumerator Customer_PlaysWalkWhenMovingAndIdleInQueue()
         {
@@ -63,12 +68,136 @@ namespace Cinema.Tests.PlayMode
             var look = c.GetComponent<CustomerVisual>();
             Assert.IsNotNull(look, "customer prefab has no CustomerVisual");
             yield return WaitUntil(() => look.Playing == "Walk", 10, "Walk while moving to the queue");
+            yield return WaitUntil(() => InState(look.Animator, "Walk"), 2, "Animator in the Walk state");
             yield return null;
             Assert.AreEqual(Mathf.Clamp(c.GetComponent<NavMeshAgent>().velocity.magnitude / CustomerVisual.WalkClipSpeed, .4f, 3f),
                 look.Animator.speed, 0.6f, "walk speed follows real speed");
             yield return WaitUntil(() => spawner.TicketQueue.FrontReady, 30, "customer at the desk");
             yield return WaitUntil(() => look.Playing == "Idle", 5, "Idle while standing in the queue");
+            yield return WaitUntil(() => InState(look.Animator, "Idle"), 2, "Animator in the Idle state");
             Assert.AreEqual(1f, look.Animator.speed, 0.001f);
+        }
+
+        [UnityTest]
+        public IEnumerator Customer_AngryInQueue_AnimatorReachesAngry()
+        {
+            yield return Open(1, 0, patience: 30);
+            Time.timeScale = 3;                          // the game resets the time scale while loading
+            var c = spawner.Customers.Single();
+            var look = c.GetComponent<CustomerVisual>();
+            yield return WaitUntil(() => c.IsAngry && look.Playing == "Angry", 40, "Angry while standing in the queue");
+            yield return WaitUntil(() => InState(look.Animator, "Angry"), 2, "Animator in the Angry state");
+        }
+
+        [UnityTest]
+        public IEnumerator Customer_SameSeedGivesSameLooks()
+        {
+            var runs = new string[2][];
+            for (int run = 0; run < 2; run++)
+            {
+                yield return Open(8, 0);
+                runs[run] = spawner.Customers.Select(c => c.GetComponent<CustomerVisual>().Look.name).ToArray();
+            }
+            Assert.AreEqual(8, runs[0].Length);
+            CollectionAssert.AreEqual(runs[0], runs[1], "same seed, same looks in the same order");
+        }
+
+        [UnityTest]
+        public IEnumerator Customer_SitsThenEats_BucketInHandThenOnLap()
+        {
+            yield return Open(1, 0, popcornShare: 1);
+            var c = spawner.Customers.Single();
+            var look = c.GetComponent<CustomerVisual>();
+            FilmSession.Instance.Door.Interact(Object.FindFirstObjectByType<Interactor>());
+            var agent = c.GetComponent<NavMeshAgent>();
+            Assert.IsTrue(spawner.TicketQueue.TryJoin(c));
+            Assert.IsTrue(agent.Warp(spawner.Layout.TicketQueue[0].position));
+            Assert.IsTrue(c.TryGiveTicket());
+            game.Ledger.SellTicket();
+            Assert.AreEqual(CustomerState.PopcornQueue, c.State);
+            Assert.IsTrue(agent.Warp(spawner.Layout.PopcornQueue[0].position));
+            yield return WaitUntil(() => c.TryGivePopcorn(), 5, "popcorn handed over");
+            Assert.IsTrue(c.HasPopcorn);
+
+            // Standing: the bucket is in the left hand slot.
+            yield return WaitUntil(() => look.Bucket.gameObject.activeSelf, 2, "bucket shown");
+            Assert.AreEqual("LeftHandSlot", look.Bucket.parent.name);
+
+            yield return WaitUntil(() => c.State == CustomerState.GoingToSeat, 5, "sent to the seat");
+            Assert.IsTrue(agent.Warp(c.Seat.StandPoint.position));
+            yield return WaitUntil(() => c.State == CustomerState.Seated, 5, "customer seated");
+            yield return WaitUntil(() => look.Playing == "Sit", 3, "Sit clip requested");
+            yield return WaitUntil(() => InState(look.Animator, "Sit"), 2, "Animator in the Sit state");
+
+            // Seated: the bucket moves to the lap, scaled down, and the customer eats from it.
+            yield return WaitUntil(() => look.Playing == "Eat", 20, "Eat clip requested");
+            yield return WaitUntil(() => InState(look.Animator, "Eat"), 2, "Animator in the Eat state");
+            Assert.AreSame(c.transform, look.Bucket.parent, "bucket on the lap");
+            Assert.AreEqual(new Vector3(0, .525f, -.05f), look.Bucket.localPosition);
+            Assert.AreEqual(.75f, look.Bucket.localScale.x, 0.001f);
+            Assert.IsTrue(look.Bucket.gameObject.activeSelf);
+        }
+
+        [UnityTest]
+        public IEnumerator Customer_EjectedDuringSitDown_DoesNotSnap()
+        {
+            yield return Open(1, 0);
+            game.Config.CustomerStandDelayMaxSeconds = 0;
+            var c = spawner.Customers.Single();
+            Time.timeScale = .15f;
+            yield return SitOne(c);
+            Transform visual = c.transform.Find("Visual");
+            Assert.Greater(visual.localPosition.magnitude, .05f, "still sliding onto the seat");
+            Vector3 before = visual.position;
+            c.Leave(true);
+            Assert.Less(Vector3.Distance(visual.position, before), .05f, "the body stays where it was drawn");
+        }
+
+        [UnityTest]
+        public IEnumerator Bucket_ContentFollowsFillAmountExactly()
+        {
+            yield return Open(1, 0);
+            var who = Object.FindFirstObjectByType<Interactor>();
+            Object.FindFirstObjectByType<BucketStack>().Interact(who);
+            var bucket = who.Hand.Current.GetComponent<Bucket>();
+            Transform content = bucket.transform.Find("Visual/Content");
+            Assert.IsNotNull(content, "bucket has a Content");
+            Assert.IsFalse(content.gameObject.activeSelf, "empty bucket shows no popcorn");
+            foreach (float seconds in new[] { .6f, .9f, 3f })
+            {
+                bucket.Pour(seconds);
+                float fill = Mathf.Clamp01(bucket.Fill.Fill);
+                Assert.IsTrue(content.gameObject.activeSelf);
+                Assert.AreEqual(.236f, content.localScale.x, 1e-4f);
+                Assert.AreEqual(.22f * fill, content.localScale.y, 1e-4f, "height follows the fill");
+                Assert.AreEqual(.02f + .22f * fill * .5f, content.localPosition.y, 1e-4f, "bottom stays on the bucket floor");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Projector_ReelsSpinWhileFilmRuns_AndStopWhenBroken()
+        {
+            yield return Open(1, 0);
+            var projector = Object.FindFirstObjectByType<Projector>();
+            Assert.AreEqual(2, projector.Reels.Length, "two reels");
+            Quaternion r0 = projector.Reels[0].localRotation;
+            yield return new WaitForSeconds(.3f);
+            Assert.AreEqual(0f, Quaternion.Angle(r0, projector.Reels[0].localRotation), .01f, "still before the film");
+
+            FilmSession.Instance.Door.Interact(Object.FindFirstObjectByType<Interactor>());
+            Assert.IsTrue(projector.TryStart());
+            r0 = projector.Reels[0].localRotation;
+            Quaternion r1 = projector.Reels[1].localRotation;
+            yield return new WaitForSeconds(.3f);
+            Assert.Greater(Quaternion.Angle(r0, projector.Reels[0].localRotation), 10f, "reel A spins");
+            Assert.Greater(Quaternion.Angle(r1, projector.Reels[1].localRotation), 10f, "reel B spins");
+
+            Object.FindFirstObjectByType<ProblemRunner>().Start(ProblemType.Projector);
+            Assert.IsTrue(projector.IsBroken);
+            yield return null;
+            r0 = projector.Reels[0].localRotation;
+            yield return new WaitForSeconds(.3f);
+            Assert.AreEqual(0f, Quaternion.Angle(r0, projector.Reels[0].localRotation), .01f, "stopped while broken");
         }
 
         [UnityTest]
@@ -88,6 +217,7 @@ namespace Cinema.Tests.PlayMode
             var c = spawner.Customers.Single();
             yield return SitOne(c);
             var look = c.GetComponent<CustomerVisual>();
+            look.Animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;   // bones are only posed when seen; this test reads them
             yield return WaitUntil(() => look.Playing == "SitIdle", 5, "sit animation finished");
             yield return new WaitForSeconds(0.3f);
             Transform hips = look.Animator.GetBoneTransform(HumanBodyBones.Hips);
@@ -109,6 +239,7 @@ namespace Cinema.Tests.PlayMode
             Assert.IsTrue(projector.TryStart());
             var look = c.GetComponent<CustomerVisual>();
             var phone = c.GetComponent<PhoneTalk>();
+            look.Animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;   // bones are only posed when seen; this test reads them
             Object.FindFirstObjectByType<ProblemRunner>().Start(ProblemType.Phone);
             Assert.IsTrue(phone.IsTalking);
             Transform hand = look.Animator.GetBoneTransform(HumanBodyBones.RightHand);
