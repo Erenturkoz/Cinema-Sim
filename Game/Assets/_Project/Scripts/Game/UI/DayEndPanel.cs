@@ -27,6 +27,14 @@ namespace Cinema.Game
             this.root = root;
             screen = root.Q("dayend");
             this.config = config;
+            var comments = root.Q("comments");
+            comments.Clear();
+            for (int i = 0; i < Mathf.Max(1, config.DayEndComments); i++)
+            {
+                var label = new Label { name = "comment-" + i };
+                label.AddToClassList("comment");
+                comments.Add(label);
+            }
             root.Q<Button>("next").clicked += () => NextDayClicked?.Invoke();
             root.Q("stars").generateVisualContent += mgc => UiDraw.Stars(mgc, mgc.visualElement.contentRect, filledStars);
         }
@@ -61,7 +69,7 @@ namespace Cinema.Game
             filledStars = Mathf.Clamp(Mathf.RoundToInt(data.Average), 0, config.MaximumStars);
             root.Q("stars").MarkDirtyRepaint();
             root.Q<Label>("comments-title").text = Loc.T("day.comments");
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < Mathf.Max(1, config.DayEndComments); i++)
             {
                 var label = root.Q<Label>("comment-" + i);
                 bool has = i < data.CommentKeys.Length;

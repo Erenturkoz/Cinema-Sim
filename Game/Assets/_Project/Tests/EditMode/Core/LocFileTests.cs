@@ -57,7 +57,7 @@ namespace Cinema.Tests.EditMode
             for (int n = 0; n < 40; n++)
             {
                 Assert.That(CommentKeys.Pick(MoodReason.None, 5, rng, config), Does.StartWith("comment.Happy."));
-                Assert.That(CommentKeys.Pick(MoodReason.None, 4, rng, config), Does.StartWith("comment.Happy."));
+                Assert.That(CommentKeys.Pick(MoodReason.None, 4, rng, config), Does.StartWith("comment.None."));
                 Assert.That(CommentKeys.Pick(MoodReason.None, 3, rng, config), Does.StartWith("comment.None."));
                 Assert.That(CommentKeys.Pick(MoodReason.None, 1, rng, config), Does.StartWith("comment.None."));
                 Assert.That(CommentKeys.Pick(MoodReason.NoPopcorn, 5, rng, config), Does.StartWith("comment.NoPopcorn."));

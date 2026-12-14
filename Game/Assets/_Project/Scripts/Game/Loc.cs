@@ -37,7 +37,6 @@ namespace Cinema.Game
             Ensure();
             if (lang != Turkish && lang != English) return;
             PlayerPrefs.SetString(LanguagePref, lang);
-            PlayerPrefs.Save();
             if (lang == language) return;
             language = lang;
             Changed?.Invoke();

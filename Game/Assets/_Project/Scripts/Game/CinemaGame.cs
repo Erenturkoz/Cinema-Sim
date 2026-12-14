@@ -98,13 +98,13 @@ namespace Cinema.Game
         {
             Config.MouseSensitivity = Mathf.Clamp(value, Config.MouseSensitivityMin, Config.MouseSensitivityMax);
             PlayerPrefs.SetFloat(SensitivityPref, Config.MouseSensitivity);
-            PlayerPrefs.Save();
         }
 
         public void SetPaused(bool paused)
         {
             if (Paused == paused) return;
             Paused = paused;
+            if (!paused) PlayerPrefs.Save();
             Time.timeScale = paused ? 0f : 1f;
             ApplyCursor();
             PauseChanged?.Invoke(paused);

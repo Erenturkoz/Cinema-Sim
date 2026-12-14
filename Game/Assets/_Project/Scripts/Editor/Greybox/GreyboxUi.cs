@@ -40,7 +40,7 @@ namespace Cinema.Editor
             settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
             settings.referenceResolution = new Vector2Int(1920, 1080);
             settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
-            settings.match = 0.5f;
+            settings.match = 1f;
             settings.sortingOrder = 0;
             EditorUtility.SetDirty(settings);
             AssetDatabase.SaveAssets();

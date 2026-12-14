@@ -20,6 +20,7 @@ hud.session,Seans {0}/{1},Showing {0}/{1}
 hud.clock.box,Filmin başlamasına,Film starts in
 hud.clock.late,Film gecikti,Film is late
 hud.clock.film,Filmin bitmesine,Film ends in
+hud.clock.day_end,Günün bitmesine,Day ends in
 hud.clock.cleanup,Sonraki seansa,Next showing in
 hud.money,Gelir,Income
 hud.held,Elinde,In hand
@@ -28,6 +29,7 @@ hud.held.Flashlight,Fener,Flashlight
 hud.held.Mop,Paspas,Mop
 hud.held.Bucket,Mısır kovası,Popcorn bucket
 hud.held.RepairKit,Tamir çantası,Repair kit
+hud.drop,Bırak,Drop
 hud.hold,basılı tut,hold
 day.title,{0}. GÜN BİTTİ,DAY {0} COMPLETE
 day.tickets,Bilet geliri,Ticket sales
@@ -60,7 +62,7 @@ comment.NoPopcorn.2,"Mısır için o kadar bekledim ki sabrım bitti, eli boş g
 comment.DirtyHall.1,"Ayakkabılarım yere yapıştı. Bu dünkü mısır mı?","My shoes stuck to the floor. Is that yesterday's popcorn?"
 comment.DirtyHall.2,"Salon silinmemiş, koltuğumun altı mısır tarlası.","Nobody mopped the hall. My seat sits in a popcorn field."
 comment.FilmLate.1,"Karanlıkta perdeye baktım durdum. Film yolu mu kaybetti?","I stared at a dark screen. Did the film get lost on the way?"
-comment.FilmLate.2,"Film geç başladı, mısırım bitti, sabrım bitti.","The film started late. My popcorn ran out, so did my patience."
+comment.FilmLate.2,"Filmi beklerken saatimle bakıştık durduk.","My watch and I exchanged looks while waiting for the film."
 comment.ProjectorBroken.1,"Perde tam heyecanlı yerde karardı. Klasik.","The screen went black right at the good part. Classic."
 comment.ProjectorBroken.2,"Projektör bozuldu, ben de filmi hayal gücümle izledim.","The projector died, so I watched the film in my head."
 comment.SpillNearby.1,"Yanıma dökülen mısır film boyunca orada durdu.","Spilled popcorn sat next to me for the whole film."
@@ -72,7 +74,7 @@ comment.FastFix.2,"Çalışan koşarak geldi, sorun saniyeler içinde bitti.","T
 comment.NeighbourEjected.1,"Yanımdakini dışarı attılar. Şimdi çok sessiz oturuyorum.","They threw out the person next to me. I'm sitting very still now."
 comment.NeighbourEjected.2,"Komşum kapı dışarı edildi, film boyunca tedirgin kaldım.","My neighbour got kicked out. Hard to relax after that."
 comment.QueueTooLong.1,"Kuyrukta bekleye bekleye yaşlandım. Ben gidiyorum.","I aged in that ticket line. I'm leaving."
-comment.QueueTooLong.2,"Bilet sırası bitmeden film başladı bile.","The film started before the ticket line even moved."
+comment.QueueTooLong.2,"Bu sırada sabır taşı bile çatlardı. Ben kaçtım.","Even a saint would quit this queue. I did."
 comment.EjectedUnfairly.1,"Suçsuz yere dışarı atıldım. Biletim hâlâ cebimde!","Kicked out for nothing. I still have my ticket!"
 comment.EjectedUnfairly.2,"Beni sebepsiz attılar. Bilet parasını geri verseler de kırgınım.","They threw me out for no reason. A refund doesn't fix that."
 comment.EjectedPhone.1,"Bir telefon yüzünden kapı dışarı. Bir daha sessize alırım.","Thrown out over one little phone call. Lesson learned."
@@ -80,5 +82,6 @@ comment.EjectedPhone.2,"Telefonla konuştum diye attılar. Tamam, haklıydılar.
 comment.None.1,"Film fena değildi, koltuklar rahattı.","The film was fine and the seats were comfy."
 comment.None.2,"Sıradan bir sinema akşamı. Ne iyi ne kötü.","A regular night at the cinema. Nothing to complain about."
 comment.Happy.1,"Her şey harikaydı, yine geleceğim.","Everything was great. I'm coming back."
-comment.Happy.2,"Mısır, koltuk, film: tam bir sinema gecesi.","Popcorn, a comfy seat, a good film: a proper cinema night."
+comment.Happy.2,"Keyfim yerinde. Jeneriği bile izlerim.","In such a good mood I might even stay for the credits."
 comment.Happy.3,"Arkadaşlarıma tavsiye ettim bile.","Already told my friends about this place."
+prompt.need_repair_kit,Tamir çantası gerekli,Repair kit required

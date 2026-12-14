@@ -30,9 +30,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:Label name="comments-title" class="comments-title" />
-            <ui:Label name="comment-0" class="comment" />
-            <ui:Label name="comment-1" class="comment" />
-            <ui:Label name="comment-2" class="comment" />
+            <ui:VisualElement name="comments" />
             <ui:Button name="next" class="btn btn-wide" />
         </ui:VisualElement>
     </ui:VisualElement>

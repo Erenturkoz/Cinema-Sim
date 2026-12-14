@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using Cinema.Core;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -59,6 +57,8 @@ namespace Cinema.Game
             root.Q<Label>("money").text = s.Money + " $";
             root.Q<Label>("held-label").text = Loc.T("hud.held");
             root.Q<Label>("held").text = Loc.T(s.HeldKey ?? "hud.held.None");
+            root.Q("row-drop").EnableInClassList("hidden", string.IsNullOrEmpty(s.HeldKey) || s.HeldKey == "hud.held.None");
+            root.Q<Label>("text-drop").text = Loc.T("hud.drop");
             bool bucket = s.BucketPercent >= 0;
             root.Q("bucket-bar").EnableInClassList("hidden", !bucket);
             root.Q("bucket-fill").style.width = new Length(Mathf.Clamp(s.BucketPercent, 0, 100), LengthUnit.Percent);
@@ -83,8 +83,15 @@ namespace Cinema.Game
         private void SetPrompt(string row, string label, string key)
         {
             bool shown = !string.IsNullOrEmpty(key);
-            root.Q(row).EnableInClassList("hidden", !shown);
-            if (shown) root.Q<Label>(label).text = Loc.T(key);
+            var element = root.Q(row);
+            element.EnableInClassList("hidden", !shown);
+            bool refusal = shown && (key == "prompt.need_bucket" || key == "prompt.need_mop" || key == "prompt.need_repair_kit" ||
+                key == "prompt.hands_full" || key == "prompt.no_customer");
+            element.Q(className: "keycap").EnableInClassList("hidden", refusal);
+            var text = root.Q<Label>(label);
+            text.EnableInClassList("muted", refusal);
+            if (row == "row-use") root.Q("text-hold").EnableInClassList("hidden", refusal);
+            if (shown) text.text = Loc.T(key);
         }
     }
 
@@ -160,7 +167,7 @@ namespace Cinema.Game
                     s.ClockSeconds = Mathf.CeilToInt(config.FilmSeconds - flow.Elapsed);
                     break;
                 default:
-                    s.ClockKey = "hud.clock.cleanup";
+                    s.ClockKey = flow.Session == config.BaseCustomers.Length - 1 ? "hud.clock.day_end" : "hud.clock.cleanup";
                     s.ClockSeconds = Mathf.CeilToInt(config.CleanupSeconds - flow.Elapsed);
                     break;
             }
@@ -199,15 +206,35 @@ namespace Cinema.Game
             FilmSession session = FilmSession.Instance;
             if (game.Flow.Phase == DayPhase.BoxOffice)
             {
-                if (session != null && session.Door.IsOpen) return "hint.film";
-                if (game.Ledger.PopcornIncome > 0) return "hint.door";
-                if (game.Ledger.TicketIncome > 0) return "hint.popcorn";
-                return "hint.ticket";
+                string start = session != null && session.Door.IsOpen ? "hint.film" : "hint.door";
+                if (game.Flow.Elapsed > game.Config.BoxOfficeSeconds) return start;
+                var spawner = game.Spawner;
+                bool tickets = spawner.RemainingToSpawn > 0;
+                bool popcorn = false;
+                for (int i = 0; i < spawner.Customers.Count; i++)
+                {
+                    var state = spawner.Customers[i].State;
+                    if (state == CustomerState.Entering || state == CustomerState.TicketQueue) tickets = true;
+                    else if (state == CustomerState.PopcornQueue) popcorn = true;
+                }
+                if (tickets && popcorn)
+                {
+                    var ticketFront = spawner.TicketQueue.Front;
+                    var popcornFront = spawner.PopcornQueue.Front;
+                    float ticketWait = ticketFront != null && ticketFront.JoinedAt > 0 ? Time.time - ticketFront.JoinedAt : 0;
+                    float popcornWait = popcornFront != null && popcornFront.JoinedAt > 0 ? Time.time - popcornFront.JoinedAt : 0;
+                    return popcornWait > ticketWait ? "hint.popcorn" : "hint.ticket";
+                }
+                if (tickets) return "hint.ticket";
+                if (popcorn) return "hint.popcorn";
+                return start;
             }
             if (game.Flow.Phase == DayPhase.Cleanup)
             {
                 bool lightsOn = session == null || session.Lights.On;
-                bool dirty = Dirt.All.Any(d => d.InHall);
+                bool dirty = false;
+                for (int i = 0; i < Dirt.All.Count; i++)
+                    if (Dirt.All[i].InHall) { dirty = true; break; }
                 return lightsOn && !dirty ? "" : "hint.clean";
             }
             return "";

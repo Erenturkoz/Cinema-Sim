@@ -22,6 +22,10 @@
         <ui:VisualElement name="held-card" class="card bottom-left" picking-mode="Ignore">
             <ui:Label name="held-label" class="small muted" picking-mode="Ignore" />
             <ui:Label name="held" class="held" picking-mode="Ignore" />
+            <ui:VisualElement name="row-drop" class="drop-row hidden" picking-mode="Ignore">
+                <ui:VisualElement class="keycap" picking-mode="Ignore"><ui:Label name="drop-key" text="G" picking-mode="Ignore" /></ui:VisualElement>
+                <ui:Label name="text-drop" class="small" picking-mode="Ignore" />
+            </ui:VisualElement>
             <ui:VisualElement name="bucket-bar" class="bar hidden" picking-mode="Ignore">
                 <ui:VisualElement name="bucket-fill" class="bar-fill" picking-mode="Ignore" />
             </ui:VisualElement>

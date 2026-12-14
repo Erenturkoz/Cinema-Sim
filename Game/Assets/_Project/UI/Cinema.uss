@@ -81,6 +81,8 @@
 }
 .keycap Label { font-size: 34px; -unity-font-style: bold; color: var(--cream); }
 .prompt-text { font-size: 38px; -unity-font-style: bold; }
+.prompt-text.muted { color: var(--cream-dim); -unity-font-style: normal; }
+.drop-row { flex-direction: row; align-items: center; margin-top: 10px; }
 .prompt-hold { font-size: 26px; margin-left: 16px; color: var(--cream-dim); }
 
 .toast {

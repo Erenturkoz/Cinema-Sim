@@ -25,6 +25,7 @@ namespace Cinema.Game
         public QueueLine PopcornQueue { get; private set; }
         public IReadOnlyList<Customer> Customers => customers;
         public int SessionCount { get; private set; }
+        public int RemainingToSpawn => SessionCount - spawned;
 
         private void Awake()
         {

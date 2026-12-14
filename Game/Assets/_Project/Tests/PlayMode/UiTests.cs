@@ -72,6 +72,7 @@ namespace Cinema.Tests.PlayMode
             Assert.That(Text("Hud", "clock-time"), Is.EqualTo("1:30").Or.EqualTo("1:29"));
             Assert.AreEqual("0 $", Text("Hud", "money"));
             Assert.AreEqual("Nothing", Text("Hud", "held"));
+            Assert.IsFalse(Shown("Hud", "row-drop"));
             Assert.AreEqual("Go to the desk and sell a ticket", Text("Hud", "hint-text"));
             Assert.IsTrue(Shown("Hud", "hint"));
             Assert.IsFalse(Shown("Hud", "row-e"));
@@ -118,10 +119,23 @@ namespace Cinema.Tests.PlayMode
             Assert.AreEqual("hold", Text("Hud", "text-hold"));
             Assert.IsFalse(Shown("Hud", "row-f"));
             Assert.AreEqual("Popcorn bucket", Text("Hud", "held"));
+            Assert.IsTrue(Shown("Hud", "row-drop"));
+            Assert.AreEqual("G", Text("Hud", "drop-key"));
+            Assert.AreEqual("Drop", Text("Hud", "text-drop"));
             Assert.IsTrue(Shown("Hud", "bucket-bar"));
-            player.LookAt(Object.FindFirstObjectByType<BucketStack>().transform.position + Vector3.up * .5f);
+            var stack = Object.FindFirstObjectByType<BucketStack>();
+            player.TeleportTo(stack.transform.position + Vector3.forward, 180);
+            player.LookAt(stack.GetComponent<Collider>().bounds.center);
             yield return null; yield return null;
-            Assert.IsTrue(Shown("Hud", "row-e") || !Shown("Hud", "row-use"));
+            Assert.AreSame(stack, who.Target, "the raycast must hit the bucket stack within interaction range");
+            Assert.AreEqual("prompt.hands_full", who.PromptKey);
+            Assert.IsTrue(Shown("Hud", "row-e"));
+            Assert.AreEqual(Loc.T("prompt.hands_full"), Text("Hud", "text-e"));
+            Loc.SetLanguage("tr");
+            Assert.AreEqual("Bırak", Text("Hud", "text-drop"));
+            who.Hand.Drop();
+            yield return null; yield return null;
+            Assert.IsFalse(Shown("Hud", "row-drop"));
         }
 
         [UnityTest]
@@ -132,6 +146,8 @@ namespace Cinema.Tests.PlayMode
             yield return null; yield return null;
             Assert.IsTrue(Shown("Hud", "toast"));
             Assert.AreEqual("Open the hall door first", Text("Hud", "toast-text"));
+            yield return WaitUntil(() => !Shown("Hud", "toast"), 4f, "message expires");
+            Assert.IsFalse(Shown("Hud", "toast"));
         }
 
         [UnityTest]
@@ -141,9 +157,15 @@ namespace Cinema.Tests.PlayMode
             var door = Object.FindFirstObjectByType<HallDoor>();
             var lights = Object.FindFirstObjectByType<LightSwitch>();
             Assert.AreEqual("hint.ticket", Hud.HintFor(game));
-            game.Ledger.SellTicket();
-            Assert.AreEqual("hint.popcorn", Hud.HintFor(game));
-            game.Ledger.SellPopcorn();
+            door.Interact(who);
+            Assert.AreEqual("hint.ticket", Hud.HintFor(game), "opening the door must not skip sales");
+            foreach (var customer in game.Spawner.Customers.ToArray()) customer.Leave(false);
+            Assert.AreEqual("hint.ticket", Hud.HintFor(game), "customers still to spawn need tickets");
+            game.Spawner.BeginSession(0);
+            Assert.AreEqual("hint.film", Hud.HintFor(game), "all ticket customers left");
+            door.Close();
+            Assert.AreEqual("hint.door", Hud.HintFor(game));
+            game.Flow.Tick(game.Config.BoxOfficeSeconds + 1);
             Assert.AreEqual("hint.door", Hud.HintFor(game));
             door.Interact(who);
             Assert.AreEqual("hint.film", Hud.HintFor(game));
@@ -159,6 +181,18 @@ namespace Cinema.Tests.PlayMode
             game.Flow.Tick(game.Config.CleanupSeconds);
             Assert.AreEqual(1, game.Flow.Session);
             Assert.AreEqual("", Hud.HintFor(game), "no tips after the first session");
+        }
+
+        [UnityTest]
+        public IEnumerator DayEnd_UsesConfiguredCommentCount()
+        {
+            yield return Open();
+            var root = Root("DayEnd");
+            var view = new DayEndView(root, new GameConfig { DayEndComments = 5 });
+            view.Apply(new DayEndData { CommentKeys = Enumerable.Repeat("comment.None.1", 5).ToArray() });
+            for (int i = 0; i < 5; i++)
+                Assert.IsFalse(root.Q<Label>("comment-" + i).ClassListContains("hidden"));
+            Assert.IsNull(root.Q("comment-5"));
         }
 
         [UnityTest]
@@ -336,6 +370,7 @@ namespace Cinema.Tests.PlayMode
             Assert.AreEqual(game.Config.MouseSensitivityMin, game.Config.MouseSensitivity, 1e-5f);
             view.DragToRatio(.5f);
             float chosen = game.Config.MouseSensitivity;
+            game.SetPaused(false);
             yield return Open("en", true);
             Assert.AreEqual(chosen, game.Config.MouseSensitivity, 1e-5f, "the choice is restored when the game starts again");
         }
@@ -360,5 +395,110 @@ namespace Cinema.Tests.PlayMode
             yield return WaitUntil(() => game.Flow.Day == 2, 3, "next day started by a mouse click");
             Assert.IsFalse(game.InputLocked);
         }
+        [UnityTest]
+        public IEnumerator Hints_TrackQueuesWalkingCustomersAndPopcornGivingUp()
+        {
+            yield return Open();
+            foreach (var customer in game.Spawner.Customers.ToArray()) customer.Leave(false);
+            game.Config.BoxOfficeSeconds = 1000;
+            game.Config.PatienceSeconds = 200;
+            game.Config.PopcornShare = 1;
+            game.Config.SpawnWindowSeconds = 1;
+            game.Spawner.BeginSession(2);
+            Time.timeScale = 5;
+            yield return WaitUntil(() => game.Spawner.TicketQueue.FrontReady, 20, "ticket front arrives");
+            var popcorn = game.Spawner.TicketQueue.Front;
+            Assert.IsTrue(popcorn.TryGiveTicket());
+            Assert.AreEqual(CustomerState.PopcornQueue, popcorn.State);
+            yield return WaitUntil(() => game.Spawner.TicketQueue.FrontReady && game.Spawner.PopcornQueue.FrontReady && popcorn.JoinedAt > 0,
+                20, "both fronts arrive");
+            var ticket = game.Spawner.TicketQueue.Front;
+            string expected = ticket.JoinedAt <= popcorn.JoinedAt ? "hint.ticket" : "hint.popcorn";
+            Assert.AreEqual(expected, Hud.HintFor(game), "older front takes priority");
+            // A new ticket queue entry now waits less than the popcorn front.
+            yield return WaitUntil(() => Time.time > popcorn.JoinedAt, 1, "clock advances beyond popcorn arrival");
+            game.Spawner.TicketQueue.Remove(ticket);
+            Assert.IsTrue(game.Spawner.TicketQueue.TryJoin(ticket));
+            Assert.Greater(ticket.JoinedAt, popcorn.JoinedAt, "popcorn front must have waited strictly longer");
+            Assert.AreEqual("hint.popcorn", Hud.HintFor(game));
+            game.Flow.Tick(game.Config.BoxOfficeSeconds + 1);
+            Assert.AreEqual("hint.door", Hud.HintFor(game), "lateness overrides selling");
+            Object.FindFirstObjectByType<HallDoor>().Interact(who);
+            Assert.AreEqual("hint.film", Hud.HintFor(game));
+            // Return to an on-time clock without changing session or queues.
+            game.Config.BoxOfficeSeconds = game.Flow.Elapsed + 100;
+            ticket.Leave(false);
+            Assert.AreEqual("hint.popcorn", Hud.HintFor(game));
+            popcorn.SkipPopcorn();
+            Assert.AreEqual("hint.film", Hud.HintFor(game), "gave-up popcorn customers no longer need service");
+            Object.FindFirstObjectByType<HallDoor>().Close();
+            Assert.AreEqual("hint.door", Hud.HintFor(game));
+        }
+
+        [UnityTest]
+        public IEnumerator Refusals_AreMutedWithoutControls_AndRestoreActionControls()
+        {
+            yield return Open();
+            var root = Root("Hud");
+            var view = Object.FindFirstObjectByType<Hud>().View;
+            foreach (string key in new[] { "prompt.need_bucket", "prompt.need_mop", "prompt.hands_full", "prompt.no_customer", "prompt.need_repair_kit" })
+            {
+                view.Apply(new HudState { Visible = true, PromptKey = key, AltPromptKey = key, UsePromptKey = key, BucketPercent = -1 });
+                foreach (string row in new[] { "row-e", "row-f", "row-use" })
+                {
+                    Assert.IsFalse(root.Q(row).ClassListContains("hidden"));
+                    Assert.IsTrue(root.Q(row).Q<Label>(className: "prompt-text").ClassListContains("muted"));
+                    Assert.AreEqual(Loc.T(key), root.Q(row).Q<Label>(className: "prompt-text").text);
+                    Assert.IsTrue(root.Q(row).Q(className: "keycap").ClassListContains("hidden"));
+                }
+                Assert.IsTrue(root.Q("text-hold").ClassListContains("hidden"));
+            }
+            view.Apply(new HudState { Visible = true, UsePromptKey = "prompt.fill", BucketPercent = -1 });
+            Assert.IsFalse(root.Q("mouse-icon").ClassListContains("hidden"));
+            Assert.IsFalse(root.Q("text-hold").ClassListContains("hidden"));
+            Assert.IsFalse(root.Q("text-use").ClassListContains("muted"));
+        }
+
+        [UnityTest]
+        public IEnumerator LastCleanup_ClockCountsDownToDayEnd()
+        {
+            yield return Open();
+            for (int i = 0; i < game.Config.BaseCustomers.Length; i++)
+            {
+                Assert.IsTrue(game.Flow.TryStartFilm());
+                game.Flow.Tick(game.Config.FilmSeconds);
+                if (i < game.Config.BaseCustomers.Length - 1) game.Flow.Tick(game.Config.CleanupSeconds);
+            }
+            yield return null; yield return null;
+            Assert.AreEqual("Day ends in", Text("Hud", "clock-label"));
+            Loc.SetLanguage("tr");
+            Assert.AreEqual("Günün bitmesine", Text("Hud", "clock-label"));
+        }
+
+        [UnityTest]
+        public IEnumerator Lights_RefuseOnlyDuringFilm()
+        {
+            yield return Open();
+            var lights = Object.FindFirstObjectByType<LightSwitch>();
+            int refusals = 0;
+            game.MessageShown += key => { if (key == "msg.film_running") refusals++; };
+            lights.Interact(who);
+            Assert.IsFalse(lights.On);
+            Assert.IsTrue(game.Flow.TryStartFilm());
+            lights.Interact(who);
+            Assert.AreEqual(1, refusals);
+            game.Flow.Tick(game.Config.FilmSeconds + game.Config.CleanupSeconds);
+            while (game.Flow.Phase != DayPhase.Summary)
+            {
+                Assert.IsTrue(game.Flow.TryStartFilm());
+                game.Flow.Tick(game.Config.FilmSeconds + game.Config.CleanupSeconds);
+            }
+            bool before = lights.On;
+            lights.Interact(who);
+            Assert.AreEqual(!before, lights.On);
+            Assert.AreEqual(1, refusals);
+        }
+
+
     }
 }

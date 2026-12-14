@@ -16,7 +16,7 @@ namespace Cinema.Game
         public void Interact(Interactor who)
         {
             var game = CinemaGame.Instance;
-            if (game.Flow.Phase != DayPhase.BoxOffice && game.Flow.Phase != DayPhase.Cleanup)
+            if (game.Flow.Phase == DayPhase.Film)
             {
                 game.ShowMessage("msg.film_running");
                 return;

@@ -10,7 +10,7 @@ namespace Cinema.Core
 
         public static string Pick(MoodReason reason, int stars, Random rng, GameConfig config)
         {
-            if (reason == MoodReason.None && stars >= config.HappyStars)
+            if (reason == MoodReason.None && stars == config.MaximumStars)
                 return string.Format("comment.Happy.{0}", rng.Next(HappyVariants) + 1);
             return string.Format("comment.{0}.{1}", reason, rng.Next(Variants) + 1);
         }
