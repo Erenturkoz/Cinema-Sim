@@ -95,6 +95,8 @@ namespace Cinema.Game
 
         public void ReturnHome()
         {
+            var bucket = GetComponent<Bucket>();
+            if (bucket != null) { bucket.Consume(); return; } // buckets have no shelf: a lost one is simply gone
             Release();
             transform.SetParent(homeParent, true);
             transform.SetPositionAndRotation(homePosition, homeRotation);

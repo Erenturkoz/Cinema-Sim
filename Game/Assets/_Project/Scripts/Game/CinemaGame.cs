@@ -20,6 +20,7 @@ namespace Cinema.Game
 
         private readonly HashSet<object> inputLocks = new HashSet<object>();
 
+        public const string SensitivityPref = "sensitivity";
         public static CinemaGame Instance { get; private set; }
 
         public GameConfig Config { get; private set; }
@@ -43,6 +44,8 @@ namespace Cinema.Game
             Dirt.ResetRegistry();
             HeldTool.All.Clear();
             Config = new GameConfig();
+            if (PlayerPrefs.HasKey(SensitivityPref))
+                Config.MouseSensitivity = Mathf.Clamp(PlayerPrefs.GetFloat(SensitivityPref), Config.MouseSensitivityMin, Config.MouseSensitivityMax);
             Flow = new DayFlow(Config);
             PreviousAverage = Config.NeutralStars;
             Ledger = new DayLedger(Config);
@@ -88,6 +91,14 @@ namespace Cinema.Game
         public void UnlockInput(object owner)
         {
             if (owner != null && inputLocks.Remove(owner)) ApplyCursor();
+        }
+
+        /// <summary>Sets and remembers the look sensitivity, kept inside the range the pause screen offers.</summary>
+        public void SetSensitivity(float value)
+        {
+            Config.MouseSensitivity = Mathf.Clamp(value, Config.MouseSensitivityMin, Config.MouseSensitivityMax);
+            PlayerPrefs.SetFloat(SensitivityPref, Config.MouseSensitivity);
+            PlayerPrefs.Save();
         }
 
         public void SetPaused(bool paused)

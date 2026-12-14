@@ -39,6 +39,7 @@ namespace Cinema.Editor
             Light[] hallLights = GreyboxScenery.BuildLights();
             var layout = PlaceObjects(prefabs, game, hallLights);
             GreyboxKit.SetField(game, "spawner", layout.GetComponent<CustomerSpawner>());
+            GreyboxUi.Build();
             BakeNavMesh();
 
             EditorSceneManager.SaveScene(scene, GreyboxProject.ScenePath);

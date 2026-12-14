@@ -18,7 +18,13 @@ namespace Cinema.Game
         public static Dirt Spawn(Vector3 position)
         {
             var session = FilmSession.Instance;
-            var dirt = Instantiate(session.DirtPrefab, position + Vector3.up * .02f, Quaternion.identity, null).GetComponent<Dirt>();
+            var game = CinemaGame.Instance;
+            // A random yaw and a small offset keep patches that land on the same spot from stacking invisibly.
+            float angle = (float)game.Random.NextDouble() * Mathf.PI * 2f;
+            float radius = (float)game.Random.NextDouble() * game.Config.DirtSpawnJitter;
+            Vector3 spot = position + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * radius + Vector3.up * .02f;
+            Quaternion yaw = Quaternion.Euler(0, (float)game.Random.NextDouble() * 360f, 0);
+            var dirt = Instantiate(session.DirtPrefab, spot, yaw, null).GetComponent<Dirt>();
             Vector3 min = session.HallBounds.min, max = session.HallBounds.max;
             dirt.InHall = position.x >= min.x && position.x <= max.x &&
                 position.y >= min.y && position.y <= max.y && position.z >= min.z && position.z <= max.z;

@@ -18,6 +18,7 @@ namespace Cinema.Game
         public Bounds HallBounds => hallBounds;
         public HallDoor Door => door;
         public PopcornMachine Machine => machine;
+        public LightSwitch Lights => lights;
 
         private void Awake()
         {

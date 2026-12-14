@@ -209,8 +209,16 @@ namespace Cinema.Game
 
         private bool AtDesk => State == CustomerState.TicketQueue && spawner.TicketQueue.Front == this;
         private bool AtPopcorn => State == CustomerState.PopcornQueue && spawner.PopcornQueue.Front == this;
-        public string PromptKey(Interactor who) => AtDesk ? spawner.Desk.PromptKey(who) :
-            AtPopcorn ? FilmSession.Instance.Machine.PromptKey(who) : "";
+        public string PromptKey(Interactor who)
+        {
+            if (AtDesk) return spawner.Desk.PromptKey(who);
+            if (!AtPopcorn) return "";
+            string key = FilmSession.Instance.Machine.PromptKey(who);
+            bool noBucket = who.Hand.Current == null || who.Hand.Current.GetComponent<Bucket>() == null;
+            if (key.Length == 0 && noBucket && game.Flow.Phase == DayPhase.BoxOffice && spawner.PopcornQueue.FrontReady)
+                return "prompt.need_bucket";
+            return key;
+        }
         public void Interact(Interactor who)
         {
             if (AtDesk) spawner.Desk.Interact(who);

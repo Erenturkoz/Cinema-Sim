@@ -8,7 +8,12 @@ namespace Cinema.Game
         [SerializeField] private Transform spillPoint;
         private CinemaGame Game => CinemaGame.Instance;
         private Bucket HeldBucket(Interactor who) => who.Hand.Current == null ? null : who.Hand.Current.GetComponent<Bucket>();
-        public string UseKey(Interactor who) => HeldBucket(who) != null ? "prompt.fill" : "prompt.need_bucket";
+        public string UseKey(Interactor who)
+        {
+            var bucket = HeldBucket(who);
+            if (bucket == null) return "prompt.need_bucket";
+            return bucket.Fill.IsFull ? "" : "prompt.fill"; // holding a full bucket under the spout only spills
+        }
         public void HoldUse(Interactor who, float dt)
         {
             if (Game.Paused || Game.InputLocked || dt <= 0) return;

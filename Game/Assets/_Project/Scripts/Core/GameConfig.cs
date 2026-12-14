@@ -43,6 +43,8 @@ namespace Cinema.Core
         public int MinimumStars = 1;
         public int MaximumStars = 5;
         public float NeutralStars = 3;
+        public int HappyStars = 4;
+        public int DayEndComments = 3;
         public float WarnSuccessProbability = .7f;
         public float PhoneResumeMinSeconds = 10;
         public float PhoneResumeMaxSeconds = 20;
@@ -55,6 +57,7 @@ namespace Cinema.Core
         public float DoorSwingSeconds = .5f;
         public float DoorSwingDegrees = 90f;
         public float DirtCleanSeconds = 2f;
+        public float DirtSpawnJitter = .15f;
         public int PopcornDirtEvery = 2;
         public float WalkSpeed = 3.5f;
         public float RunSpeed = 5.5f;
@@ -65,6 +68,8 @@ namespace Cinema.Core
         public float Gravity = 20f;
         public float DropDistance = 1f;
         public float MouseSensitivity = 0.1f;
+        public float MouseSensitivityMin = 0.02f;
+        public float MouseSensitivityMax = 0.3f;
         public float PlayerFloorY = -5f;
     }
 }

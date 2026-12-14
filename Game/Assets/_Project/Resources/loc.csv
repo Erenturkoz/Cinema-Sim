@@ -15,3 +15,70 @@ prompt.hands_full,Elin dolu,Your hand is full
 prompt.print_ticket,Bilet bas,Print ticket
 prompt.give_ticket,Bilet ver,Give ticket
 prompt.no_customer,Müşteri bekleniyor,Waiting for a customer
+hud.day,{0}. Gün,Day {0}
+hud.session,Seans {0}/{1},Showing {0}/{1}
+hud.clock.box,Filmin başlamasına,Film starts in
+hud.clock.late,Film gecikti,Film is late
+hud.clock.film,Filmin bitmesine,Film ends in
+hud.clock.cleanup,Sonraki seansa,Next showing in
+hud.money,Gelir,Income
+hud.held,Elinde,In hand
+hud.held.None,Boş,Nothing
+hud.held.Flashlight,Fener,Flashlight
+hud.held.Mop,Paspas,Mop
+hud.held.Bucket,Mısır kovası,Popcorn bucket
+hud.held.RepairKit,Tamir çantası,Repair kit
+hud.hold,basılı tut,hold
+day.title,{0}. GÜN BİTTİ,DAY {0} COMPLETE
+day.tickets,Bilet geliri,Ticket sales
+day.popcorn,Mısır geliri,Popcorn sales
+day.expenses,Giderler,Expenses
+day.profit,KAZANÇ,PROFIT
+day.score,Puan,Rating
+day.comments,Müşteriler diyor ki,Customers say
+day.no_comments,Bugün kimse yorum yazmadı,Nobody left a review today
+day.next,Sonraki gün,Next day
+pause.title,Duraklatıldı,Paused
+pause.continue,Devam et,Resume
+pause.language,Dil,Language
+pause.lang.tr,Türkçe,Türkçe
+pause.lang.en,English,English
+pause.sensitivity,Fare hassasiyeti,Mouse sensitivity
+pause.quit,Oyundan çık,Quit game
+pause.hint,Esc ile de devam edebilirsin,You can also press Esc to resume
+hint.ticket,Gişeye geç ve bilet kes,Go to the desk and sell a ticket
+hint.popcorn,Kovayı mısırla doldur ve müşteriye ver,Fill a bucket with popcorn and serve it
+hint.door,Salon kapısını aç,Open the hall door
+hint.film,Projeksiyon odasına git ve filmi başlat,Go to the projection room and start the film
+hint.clean,Işıkları aç ve salonu temizle,Turn the lights on and mop up
+comment.FastTicket.1,"Bilet o kadar çabuk geldi ki sıra olduğunu unuttum.","Got my ticket so fast I forgot there was a line."
+comment.FastTicket.2,"Gişedeki kişi resmen bilet makinesi gibi çalışıyor.","The person at the desk is basically a ticket machine."
+comment.GotPopcorn.1,"Mısır sıcacıktı, fragmandan önce yarısı bitmişti.","Popcorn was warm and half gone before the trailers."
+comment.GotPopcorn.2,"Kova ağzına kadar doluydu. Bu işi biliyorlar.","The bucket was filled to the brim. They know their stuff."
+comment.NoPopcorn.1,"Mısırsız sinema olur mu? Boş boş oturdum.","Cinema without popcorn? I just sat there chewing air."
+comment.NoPopcorn.2,"Mısır için o kadar bekledim ki sabrım bitti, eli boş girdim.","Waited so long for popcorn that I gave up and went in empty-handed."
+comment.DirtyHall.1,"Ayakkabılarım yere yapıştı. Bu dünkü mısır mı?","My shoes stuck to the floor. Is that yesterday's popcorn?"
+comment.DirtyHall.2,"Salon silinmemiş, koltuğumun altı mısır tarlası.","Nobody mopped the hall. My seat sits in a popcorn field."
+comment.FilmLate.1,"Karanlıkta perdeye baktım durdum. Film yolu mu kaybetti?","I stared at a dark screen. Did the film get lost on the way?"
+comment.FilmLate.2,"Film geç başladı, mısırım bitti, sabrım bitti.","The film started late. My popcorn ran out, so did my patience."
+comment.ProjectorBroken.1,"Perde tam heyecanlı yerde karardı. Klasik.","The screen went black right at the good part. Classic."
+comment.ProjectorBroken.2,"Projektör bozuldu, ben de filmi hayal gücümle izledim.","The projector died, so I watched the film in my head."
+comment.SpillNearby.1,"Yanıma dökülen mısır film boyunca orada durdu.","Spilled popcorn sat next to me for the whole film."
+comment.SpillNearby.2,"Koltuğumun dibi mısır deryası. Sinema mı, top havuzu mu?","Popcorn all around my seat. Cinema or ball pit?"
+comment.PhoneNearby.1,"Yanımdaki bütün film telefonla konuştu. Konuya artık ben de hâkimim.","The guy next to me chatted on the phone through the whole film."
+comment.PhoneNearby.2,"Telefonun ışığı gözüme girdi. Sinemaya film izlemeye geldim!","A phone glowing in my eye. I came for a film, not a call centre."
+comment.FastFix.1,"Bir sorun çıktı ama hemen düzeldi. Hayran kaldım.","Something broke but it was fixed in no time. Impressed."
+comment.FastFix.2,"Çalışan koşarak geldi, sorun saniyeler içinde bitti.","The staff came running and it was sorted in seconds."
+comment.NeighbourEjected.1,"Yanımdakini dışarı attılar. Şimdi çok sessiz oturuyorum.","They threw out the person next to me. I'm sitting very still now."
+comment.NeighbourEjected.2,"Komşum kapı dışarı edildi, film boyunca tedirgin kaldım.","My neighbour got kicked out. Hard to relax after that."
+comment.QueueTooLong.1,"Kuyrukta bekleye bekleye yaşlandım. Ben gidiyorum.","I aged in that ticket line. I'm leaving."
+comment.QueueTooLong.2,"Bilet sırası bitmeden film başladı bile.","The film started before the ticket line even moved."
+comment.EjectedUnfairly.1,"Suçsuz yere dışarı atıldım. Biletim hâlâ cebimde!","Kicked out for nothing. I still have my ticket!"
+comment.EjectedUnfairly.2,"Beni sebepsiz attılar. Bilet parasını geri verseler de kırgınım.","They threw me out for no reason. A refund doesn't fix that."
+comment.EjectedPhone.1,"Bir telefon yüzünden kapı dışarı. Bir daha sessize alırım.","Thrown out over one little phone call. Lesson learned."
+comment.EjectedPhone.2,"Telefonla konuştum diye attılar. Tamam, haklıydılar.","They threw me out for taking a call. Okay, fair."
+comment.None.1,"Film fena değildi, koltuklar rahattı.","The film was fine and the seats were comfy."
+comment.None.2,"Sıradan bir sinema akşamı. Ne iyi ne kötü.","A regular night at the cinema. Nothing to complain about."
+comment.Happy.1,"Her şey harikaydı, yine geleceğim.","Everything was great. I'm coming back."
+comment.Happy.2,"Mısır, koltuk, film: tam bir sinema gecesi.","Popcorn, a comfy seat, a good film: a proper cinema night."
+comment.Happy.3,"Arkadaşlarıma tavsiye ettim bile.","Already told my friends about this place."

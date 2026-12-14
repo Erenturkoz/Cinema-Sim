@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.TestTools.Utils;
 using Object = UnityEngine.Object;
 
 namespace Cinema.Tests.PlayMode
@@ -63,6 +64,15 @@ namespace Cinema.Tests.PlayMode
         }
 
         private void Fill() => machine.HoldUse(who, game.Config.PopcornFillSeconds);
+
+        private static Light[] HallLights() => GameObject.Find("HallLights").GetComponentsInChildren<Light>();
+        private static Light[] FoyerLights() => GameObject.Find("FoyerLights").GetComponentsInChildren<Light>();
+        private static Color ScreenColor() =>
+            Object.FindFirstObjectByType<FilmScreen>().transform.Find("Visual/Surface").GetComponent<Renderer>().material.GetColor("_BaseColor");
+        private static void AssertColor(Color expected, Color actual) =>
+            Assert.That(actual, Is.EqualTo(expected).Using(new ColorEqualityComparer(.01f)));
+        private static readonly Color PlayingColor = new Color(.85f, .92f, 1f);
+        private static readonly Color IdleColor = new Color(.12f, .12f, .14f);
 
         [UnityTest]
         public IEnumerator FullBucketToCustomer_AddsSixAndMood()
@@ -214,7 +224,12 @@ namespace Cinema.Tests.PlayMode
             }
             Assert.AreEqual(3, game.Review.Count);
             Assert.IsFalse(lights.On);
+            AssertColor(IdleColor, ScreenColor());
+            Assert.IsTrue(HallLights().All(l => !l.enabled));
             lights.Interact(who); Assert.IsTrue(lights.On);
+            Assert.IsTrue(HallLights().All(l => l.enabled));
+            yield return WaitUntil(() => customers.All(c => c == null), 60, "seated customers walked out and were destroyed");
+            Assert.AreEqual(0, spawner.Customers.Count(c => c.State == CustomerState.Seated));
         }
 
         [UnityTest]
@@ -262,17 +277,25 @@ namespace Cinema.Tests.PlayMode
         {
             yield return Open(); string message = null;
             game.MessageShown += key => message = key;
+            Assert.AreEqual(4, HallLights().Length);
+            Assert.IsTrue(HallLights().All(l => l.enabled));
+            AssertColor(IdleColor, ScreenColor());
             door.Interact(who); projector.TryStart();
             Assert.IsFalse(lights.On);
+            Assert.IsTrue(HallLights().All(l => !l.enabled), "hall lights go out when the film starts");
+            Assert.IsTrue(FoyerLights().Length > 0 && FoyerLights().All(l => l.enabled), "foyer lights stay on");
+            AssertColor(PlayingColor, ScreenColor());
             lights.Interact(who);
             Assert.IsFalse(lights.On);
+            Assert.IsTrue(HallLights().All(l => !l.enabled));
             Assert.AreEqual("msg.film_running", message);
             projector.Break();
             Assert.IsTrue(projector.IsBroken);
             var surface = Object.FindFirstObjectByType<FilmScreen>().transform.Find("Visual/Surface").GetComponent<Renderer>();
-            Assert.AreEqual(Color.black, surface.material.GetColor("_BaseColor"));
+            AssertColor(Color.black, surface.material.GetColor("_BaseColor"));
             game.Flow.Tick(game.Config.FilmSeconds);
             Assert.AreEqual(DayPhase.Cleanup, game.Flow.Phase);
+            Assert.IsTrue(FoyerLights().All(l => l.enabled));
         }
 
         [UnityTest]
@@ -312,7 +335,7 @@ namespace Cinema.Tests.PlayMode
             Assert.AreEqual(2, Dirt.All.Count);
             Assert.IsTrue(Dirt.All.All(d => d.InHall));
             foreach (int index in new[] { 1, 3 })
-                Assert.IsTrue(Dirt.All.Any(d => Vector3.Distance(d.transform.position, points[index]) < .05f));
+                Assert.IsTrue(Dirt.All.Any(d => Vector3.Distance(d.transform.position, points[index]) < .25f));
             Assert.AreEqual(4, game.Review.Count);
             Assert.AreEqual(24, game.Ledger.PopcornIncome);
         }
@@ -378,6 +401,7 @@ namespace Cinema.Tests.PlayMode
         {
             yield return Open(); Time.timeScale = 1;
             Quaternion closed = door.transform.localRotation;
+            float openedAt = Time.time;
             door.Interact(who);
             Assert.IsFalse(door.GetComponent<Collider>().enabled);
             game.SetPaused(true);
@@ -386,6 +410,9 @@ namespace Cinema.Tests.PlayMode
             game.SetPaused(false);
             yield return WaitUntil(() => Quaternion.Angle(closed, door.transform.localRotation) >= 89.9f, 2, "door swung open");
             Assert.IsTrue(door.IsOpen);
+            float took = Time.time - openedAt; // game time: the paused frames add nothing
+            Assert.GreaterOrEqual(took, game.Config.DoorSwingSeconds - .01f);
+            Assert.LessOrEqual(took, game.Config.DoorSwingSeconds + .25f);
         }
 
         [UnityTest]
@@ -417,6 +444,87 @@ namespace Cinema.Tests.PlayMode
             game.Flow.StartNextDay();
             Assert.AreEqual(2, game.Flow.Day);
             Assert.Contains(dirt, Dirt.All.ToArray());
+        }
+
+        [UnityTest]
+        public IEnumerator DirtSpawn_VariesYawAndOffsetWithinJitter()
+        {
+            yield return Open();
+            Vector3 point = spawner.Layout.Seats[0].StandPoint.position;
+            var spawned = Enumerable.Range(0, 8).Select(_ => Dirt.Spawn(point)).ToArray();
+            foreach (var dirt in spawned)
+            {
+                Vector3 offset = dirt.transform.position - point; offset.y = 0;
+                Assert.LessOrEqual(offset.magnitude, game.Config.DirtSpawnJitter + .001f);
+            }
+            Assert.Greater(spawned.Select(d => Mathf.Round(d.transform.position.x * 1000)).Distinct().Count(), 1, "offsets differ");
+            Assert.Greater(spawned.Select(d => Mathf.Round(d.transform.eulerAngles.y)).Distinct().Count(), 1, "yaws differ");
+            Assert.IsTrue(spawned.All(d => d.InHall), "InHall is judged at the requested point, not the jittered one");
+        }
+
+        [UnityTest]
+        public IEnumerator PopcornPrompts_FullBucketHasNoFillPrompt_FrontCustomerAsksForBucket()
+        {
+            yield return Open(); yield return Ticket();
+            yield return WaitUntil(() => spawner.PopcornQueue.FrontReady, 30, "popcorn customer");
+            var customer = spawner.PopcornQueue.Front;
+            Assert.AreEqual("prompt.need_bucket", customer.PromptKey(who));
+            var bucket = TakeBucket();
+            Assert.AreEqual("", customer.PromptKey(who), "an unfilled bucket has nothing to give yet");
+            Assert.AreEqual("prompt.fill", machine.UseKey(who));
+            Fill();
+            Assert.AreEqual("", machine.UseKey(who), "holding still overflows, so no fill prompt");
+            Assert.AreEqual("prompt.give_popcorn", customer.PromptKey(who));
+        }
+
+        [UnityTest]
+        public IEnumerator UnreachableBucket_IsConsumedOnPhaseChange_ReachableOneStays()
+        {
+            yield return Open();
+            TakeBucket(); Fill(); var lost = who.Hand.Current; who.Hand.Drop(); yield return null;
+            TakeBucket(); Fill(); var kept = who.Hand.Current; who.Hand.Drop(); yield return null;
+            Assert.IsNotNull(lost); Assert.IsNotNull(kept);
+            lost.transform.position = new Vector3(-40, 1, -40); // far outside the NavMesh
+            door.Interact(who); Assert.IsTrue(projector.TryStart());
+            yield return null;
+            Assert.IsTrue(lost == null, "unreachable bucket is gone, not sent to the bucket stack");
+            Assert.IsTrue(kept != null, "a reachable bucket stays");
+            Assert.IsTrue(HeldTool.All.All(t => t != null));
+        }
+
+        [UnityTest]
+        public IEnumerator DoorClose_WhilePlayerStandsInDoorway_KeepsColliderOffUntilTheyLeave()
+        {
+            yield return Open();
+            var player = who.GetComponentInParent<PlayerController>();
+            var collider = door.GetComponent<Collider>();
+            door.Interact(who);
+            player.TeleportTo(door.transform.TransformPoint(new Vector3(.6f, 0, 0)), 0);
+            door.Close();
+            Assert.IsFalse(door.IsOpen);
+            Assert.IsFalse(collider.enabled, "no collider on top of the player");
+            for (int i = 0; i < 5; i++) yield return null;
+            Assert.IsFalse(collider.enabled);
+            player.TeleportTo(spawner.Layout.BoxOfficeStand.position, 180);
+            yield return WaitUntil(() => collider.enabled, 2, "door turns solid after the player leaves");
+            Assert.IsFalse(door.IsOpen);
+        }
+
+        [UnityTest]
+        public IEnumerator MopAimedAtDirt_HoldingMouseCleansIt()
+        {
+            yield return Open();
+            var player = who.GetComponentInParent<PlayerController>();
+            player.TeleportTo(spawner.Layout.FoyerSpots[12].position, 0);
+            var dirt = Dirt.Spawn(player.transform.position + player.transform.forward * 1.4f);
+            Assert.IsTrue(who.Hand.TryTake(Tool(ToolType.Mop)));
+            player.LookAt(dirt.transform.position);
+            yield return null;
+            Assert.AreEqual("prompt.clean", who.UsePromptKey);
+            Press(mouse.leftButton);
+            yield return WaitUntil(() => dirt == null, 10, "mopped the dirt away");
+            Release(mouse.leftButton);
+            Assert.AreEqual(0, Dirt.All.Count);
         }
     }
 }

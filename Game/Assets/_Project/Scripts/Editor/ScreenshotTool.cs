@@ -1,8 +1,13 @@
+using System;
 using System.IO;
+using System.Reflection;
+using Cinema.Core;
 using Cinema.Game;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UIElements;
+using Object = UnityEngine.Object;
 
 namespace Cinema.Editor
 {
@@ -44,6 +49,157 @@ namespace Cinema.Editor
             File.Delete(Path.Combine(Folder, "warmup.png"));
             Object.DestroyImmediate(holder);
             Debug.Log("[Cinema] Screenshots written to " + Folder);
+        }
+
+        private const int UiWidth = 1920;
+        private const int UiHeight = 1080;
+
+        /// <summary>
+        /// Renders the HUD, day-end and pause screens over the greybox, in Turkish and English, to Game/Logs/shots/ui-*.png.
+        /// Batch: tools/unity.ps1 -Method Cinema.Editor.ScreenshotTool.CaptureUi -Graphics
+        /// </summary>
+        public static void CaptureUi()
+        {
+            EditorSceneManager.OpenScene(GreyboxProject.ScenePath, OpenSceneMode.Single);
+            Directory.CreateDirectory(Folder);
+            var layout = Object.FindFirstObjectByType<SceneLayout>();
+            var holder = new GameObject("ScreenshotCamera");
+            Camera camera = holder.AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.03f, 0.03f, 0.04f);
+            camera.nearClipPlane = 0.05f;
+            camera.farClipPlane = 200f;
+            camera.fieldOfView = 75f;
+
+            bool hadLanguage = PlayerPrefs.HasKey(Loc.LanguagePref);
+            string oldLanguage = PlayerPrefs.GetString(Loc.LanguagePref, "");
+            var config = new GameConfig();
+            PanelSettings baseSettings = GreyboxUi.CreatePanelSettings();
+
+            Vector3 standEye = layout.BoxOfficeStand.position + Vector3.up * 1.6f;
+            var customer = Object.Instantiate(layout.CustomerPrefab, layout.TicketQueue[0].position,
+                Quaternion.LookRotation(layout.BoxOfficeStand.position - layout.TicketQueue[0].position), null);
+            Vector3 customerHead = customer.transform.position + Vector3.up * 1.4f;
+            Vector3 foyerEye = new Vector3(13f, 1.6f, 0.6f), foyerTarget = new Vector3(22f, 1.3f, 12f);
+            Vector3 popcornEye = layout.PopcornStand.position + Vector3.up * 1.6f;
+            Vector3 popcornTarget = layout.PopcornStand.position + new Vector3(0.3f, 1.2f, 2.5f);
+
+            try
+            {
+                // The very first render of a batch run shows uninitialised materials, so render one throwaway frame.
+                ShootUi(camera, baseSettings, "ui-warmup", foyerEye, foyerTarget, "Hud.uxml", root => { });
+                File.Delete(Path.Combine(Folder, "ui-warmup.png"));
+                foreach (string language in new[] { "tr", "en" })
+                {
+                    Loc.SetLanguage(language);
+                    ShootUi(camera, baseSettings, $"ui-{language}-hud-desk", standEye, customerHead, "Hud.uxml", root =>
+                    {
+                        new HudView(root).Apply(new HudState
+                        {
+                            Visible = true, Day = 1, Session = 0, Sessions = 3, ClockKey = "hud.clock.box", ClockSeconds = 72,
+                            Money = 20, HeldKey = "hud.held.None", BucketPercent = -1, PromptKey = "prompt.print_ticket",
+                            AltPromptKey = "", UsePromptKey = "", HintKey = "hint.ticket", MessageKey = "", Aiming = true
+                        });
+                    });
+                    ShootUi(camera, baseSettings, $"ui-{language}-hud-popcorn", popcornEye, popcornTarget, "Hud.uxml", root =>
+                    {
+                        new HudView(root).Apply(new HudState
+                        {
+                            Visible = true, Day = 1, Session = 0, Sessions = 3, ClockKey = "hud.clock.box", ClockSeconds = 41,
+                            Money = 50, HeldKey = "hud.held.Bucket", BucketPercent = 55, PromptKey = "",
+                            AltPromptKey = "", UsePromptKey = "prompt.fill", HintKey = "hint.popcorn", MessageKey = "", Aiming = true
+                        });
+                    });
+                    ShootUi(camera, baseSettings, $"ui-{language}-hud-late", foyerEye, foyerTarget, "Hud.uxml", root =>
+                    {
+                        new HudView(root).Apply(new HudState
+                        {
+                            Visible = true, Day = 2, Session = 1, Sessions = 3, ClockKey = "hud.clock.late", ClockSeconds = 14, Late = true,
+                            Money = 130, HeldKey = "hud.held.Mop", BucketPercent = -1, PromptKey = "prompt.open_door",
+                            AltPromptKey = "prompt.start_film", UsePromptKey = "", HintKey = "", MessageKey = "msg.open_door_first", Aiming = true
+                        });
+                    });
+                    ShootUi(camera, baseSettings, $"ui-{language}-dayend", foyerEye, foyerTarget, "DayEnd.uxml", root =>
+                    {
+                        new DayEndView(root, config).Apply(new DayEndData
+                        {
+                            Day = 1, TicketIncome = 280, PopcornIncome = 78, Expenses = 133, Profit = 225, Average = 3.9f,
+                            CommentKeys = new[] { "comment.GotPopcorn.2", "comment.PhoneNearby.1", "comment.NoPopcorn.2" }
+                        });
+                        root.Q("dayend").RemoveFromClassList("hidden");
+                    });
+                    ShootUi(camera, baseSettings, $"ui-{language}-dayend-loss", foyerEye, foyerTarget, "DayEnd.uxml", root =>
+                    {
+                        new DayEndView(root, config).Apply(new DayEndData
+                        {
+                            Day = 12, TicketIncome = 30, PopcornIncome = 12, Expenses = 122, Profit = -80, Average = 1.7f,
+                            CommentKeys = new[] { "comment.QueueTooLong.1" }
+                        });
+                        root.Q("dayend").RemoveFromClassList("hidden");
+                    });
+                    ShootUi(camera, baseSettings, $"ui-{language}-pause", foyerEye, foyerTarget, "Pause.uxml", root =>
+                    {
+                        var view = new PauseView(root, config.MouseSensitivityMin, config.MouseSensitivityMax);
+                        view.SetSensitivity(config.MouseSensitivity);
+                        view.Refresh();
+                        view.SetVisible(true);
+                    });
+                }
+            }
+            finally
+            {
+                if (hadLanguage) PlayerPrefs.SetString(Loc.LanguagePref, oldLanguage); else PlayerPrefs.DeleteKey(Loc.LanguagePref);
+                Loc.Reload();
+                Object.DestroyImmediate(customer);
+                Object.DestroyImmediate(holder);
+            }
+            Debug.Log("[Cinema] UI screenshots written to " + Folder);
+        }
+
+        /// <summary>Renders the greybox from a camera, then lets a UI Toolkit panel draw its screen on top of the same image.</summary>
+        private static void ShootUi(Camera camera, PanelSettings baseSettings, string name, Vector3 position, Vector3 target,
+            string uxml, Action<VisualElement> build)
+        {
+            camera.transform.position = position;
+            camera.transform.rotation = Quaternion.LookRotation(target - position, Vector3.up);
+            var texture = new RenderTexture(UiWidth, UiHeight, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            camera.targetTexture = texture;
+            camera.Render();
+            camera.targetTexture = null;
+
+            PanelSettings settings = Object.Instantiate(baseSettings);
+            settings.targetTexture = texture;
+            settings.clearColor = false;
+            var go = new GameObject("UiShot");
+            go.SetActive(false);
+            var document = go.AddComponent<UIDocument>();
+            document.panelSettings = settings;
+            document.visualTreeAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(GreyboxUi.Folder + "/" + uxml);
+            go.SetActive(true);
+
+            Type utility = typeof(VisualElement).Assembly.GetType("UnityEngine.UIElements.UIElementsRuntimeUtility");
+            MethodInfo update = utility.GetMethod("UpdatePanels", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            for (int i = 0; i < 3; i++) update.Invoke(null, null);
+            build(document.rootVisualElement);
+            for (int i = 0; i < 3; i++) update.Invoke(null, null);
+            // The player loop does not run in a batch editor method, so build the draw commands and draw the panel by hand, once.
+            MethodInfo repaintPanel = utility.GetMethod("RepaintPanel", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            MethodInfo renderPanel = utility.GetMethod("RenderPanel", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            repaintPanel.Invoke(null, new object[] { document.rootVisualElement.panel });
+            renderPanel.Invoke(null, new object[] { document.rootVisualElement.panel, true });
+
+            RenderTexture previous = RenderTexture.active;
+            RenderTexture.active = texture;
+            var image = new Texture2D(UiWidth, UiHeight, TextureFormat.RGB24, false);
+            image.ReadPixels(new Rect(0, 0, UiWidth, UiHeight), 0, 0);
+            image.Apply();
+            RenderTexture.active = previous;
+            File.WriteAllBytes(Path.Combine(Folder, name + ".png"), image.EncodeToPNG());
+            Object.DestroyImmediate(image);
+            Object.DestroyImmediate(go);
+            Object.DestroyImmediate(settings);
+            texture.Release();
+            Object.DestroyImmediate(texture);
         }
 
         /// <summary>The player's view in the hall with the flashlight on, aimed at the floor and seats.</summary>
