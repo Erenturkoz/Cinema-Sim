@@ -16,6 +16,7 @@ namespace Cinema.Game
 
         public ToolType Held => current != null ? current.Type : ToolType.None;
         public HeldTool Current => current;
+        public bool UsePressed => usePressed;
 
         private static int SolidMask =>
             ~((1 << GameLayers.ToolIndex) | (1 << GameLayers.PlayerIndex) | (1 << GameLayers.CustomerIndex));

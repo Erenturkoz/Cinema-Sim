@@ -36,8 +36,8 @@ namespace Cinema.Editor
             GreyboxKit.SetField(game, "controls", controls);
 
             GreyboxScenery.BuildShell();
-            GreyboxScenery.BuildLights();
-            var layout = PlaceObjects(prefabs);
+            Light[] hallLights = GreyboxScenery.BuildLights();
+            var layout = PlaceObjects(prefabs, game, hallLights);
             GreyboxKit.SetField(game, "spawner", layout.GetComponent<CustomerSpawner>());
             BakeNavMesh();
 
@@ -47,24 +47,37 @@ namespace Cinema.Editor
             Debug.Log($"[Cinema] Greybox built: {layout.Seats.Length} seats, scene {GreyboxProject.ScenePath}");
         }
 
-        private static SceneLayout PlaceObjects(GreyboxPrefabs prefabs)
+        private static SceneLayout PlaceObjects(GreyboxPrefabs prefabs, CinemaGame game, Light[] hallLights)
         {
             Transform stations = new GameObject("Stations").transform;
             Transform tools = new GameObject("Tools").transform;
             Transform seatRoot = new GameObject("Seats").transform;
 
             GameObject desk = Instance(prefabs.TicketDesk, stations, new Vector3(L.TicketDeskX, 0, L.DeskZ), 0);
-            Instance(prefabs.PopcornMachine, stations, new Vector3(L.PopcornX, 0, L.DeskZ), 0);
-            GameObject stack = Instance(prefabs.BucketStack, stations, new Vector3(L.PopcornX + 2.3f, 0, L.DeskZ), 0);
-            Instance(prefabs.HallDoor, stations, new Vector3(L.HallDoorX - L.DoorWidth * 0.5f, 0, L.FoyerDepth), 0);
-            Instance(prefabs.Projector, stations, new Vector3(14.6f, 0, 22f), 90);
-            Instance(prefabs.LightSwitch, stations, new Vector3(28.4f, 1.1f, L.FoyerDepth + 0.2f), 0);
-            Instance(prefabs.FilmScreen, stations, new Vector3((L.HallLeft + L.HallRight) * 0.5f, L.PitTop + 1.2f, L.HallTop - 0.25f), 0);
+            var machine = Instance(prefabs.PopcornMachine, stations, new Vector3(L.PopcornX, 0, L.DeskZ), 0).GetComponent<PopcornMachine>();
+            Instance(prefabs.BucketStack, stations, new Vector3(L.PopcornX + 2.3f, 0, L.DeskZ), 0);
+            var door = Instance(prefabs.HallDoor, stations, new Vector3(L.HallDoorX - L.DoorWidth * 0.5f, 0, L.FoyerDepth), 0).GetComponent<HallDoor>();
+            var projector = Instance(prefabs.Projector, stations, new Vector3(14.6f, 0, 22f), 90).GetComponent<Cinema.Game.Projector>();
+            var lights = Instance(prefabs.LightSwitch, stations, new Vector3(28.4f, 1.1f, L.FoyerDepth + 0.2f), 0).GetComponent<LightSwitch>();
+            var screen = Instance(prefabs.FilmScreen, stations, new Vector3((L.HallLeft + L.HallRight) * 0.5f, L.PitTop + 1.2f, L.HallTop - 0.25f), 0).GetComponent<FilmScreen>();
+            GreyboxKit.SetField(projector, "door", door);
+            GreyboxKit.SetField(projector, "screen", screen);
+            GreyboxKit.SetObjectArray(lights, "hallLights", hallLights);
+            var session = game.gameObject.AddComponent<FilmSession>();
+            GreyboxKit.SetField(session, "door", door);
+            GreyboxKit.SetField(session, "lights", lights);
+            GreyboxKit.SetField(session, "screen", screen);
+            GreyboxKit.SetField(session, "machine", machine);
+            GreyboxKit.SetField(session, "dirtPrefab", prefabs.Dirt);
+            var sessionData = new SerializedObject(session);
+            sessionData.FindProperty("hallBounds").boundsValue = new Bounds(
+                new Vector3((L.HallLeft + L.HallRight) * .5f, 0, (L.FoyerDepth + L.HallTop) * .5f),
+                new Vector3(L.HallRight - L.HallLeft, L.WallHeight * 2, L.HallDepth));
+            sessionData.ApplyModifiedPropertiesWithoutUndo();
 
             Instance(prefabs.Flashlight, tools, new Vector3(1.8f, 1f, 23.55f), 180);
             Instance(prefabs.Mop, tools, new Vector3(3.5f, 1f, 23.55f), 90);
             Instance(prefabs.RepairKit, tools, new Vector3(5.2f, 1f, 23.55f), 180);
-            Instance(prefabs.Bucket, tools, stack.transform.position + new Vector3(0, 0.83f, 0), 0);
 
             var seats = new List<Seat>();
             for (int row = 0; row < L.Rows; row++)

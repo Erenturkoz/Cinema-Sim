@@ -223,6 +223,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6495242250456683503}
   - component: {fileID: 1970312067599547525}
+  - component: {fileID: 8946263012601852804}
   m_Layer: 0
   m_Name: FilmScreen
   m_TagString: Untagged
@@ -267,3 +268,16 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 8, y: 4, z: 0.1}
   m_Center: {x: 0, y: 2, z: 0}
+--- !u!114 &8946263012601852804
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8035829277854145808}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 832c18abd9381714dad021d1162c04c4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Cinema.Game::Cinema.Game.FilmScreen
+  surface: {fileID: 122064320462339846}

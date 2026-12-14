@@ -11,9 +11,11 @@ namespace Cinema.Game
         private QueueLine Queue => game.Spawner.TicketQueue;
 
         private void Awake() => game = CinemaGame.Instance;
+        public void DiscardPrinted() => printing = false;
 
         public string PromptKey(Interactor who)
         {
+            if (game.Flow.Phase != Cinema.Core.DayPhase.BoxOffice) return "";
             if (!printing) return "prompt.print_ticket";
             if (!Printed) return "";
             return Queue.FrontReady ? "prompt.give_ticket" : "prompt.no_customer";
@@ -21,6 +23,7 @@ namespace Cinema.Game
 
         public void Interact(Interactor who)
         {
+            if (game.Flow.Phase != Cinema.Core.DayPhase.BoxOffice) return;
             if (!printing)
             {
                 printing = true;

@@ -16,6 +16,7 @@ namespace Cinema.Game
         private CustomerSpawner spawner;
         private Patience patience;
         private bool waitingForSlot;
+        private bool dirtyHallChecked;
 
         public int Id { get; private set; }
         public CustomerState State { get; private set; }
@@ -66,6 +67,12 @@ namespace Cinema.Game
                     Mover.Sit(Seat);
                     Seat.Occupied = true;
                     State = CustomerState.Seated;
+                    if (!dirtyHallChecked)
+                    {
+                        dirtyHallChecked = true;
+                        foreach (var dirt in Dirt.All)
+                            if (dirt.InHall) { Mood.Apply(MoodReason.DirtyHall); break; }
+                    }
                     break;
                 case CustomerState.Leaving:
                     if (Mover.Arrived) Destroy(gameObject);
@@ -100,6 +107,7 @@ namespace Cinema.Game
 
         public bool TryGiveTicket()
         {
+            if (game.Flow.Phase != DayPhase.BoxOffice) return false;
             if (State != CustomerState.TicketQueue) return false;
             if (Expired())
             {
@@ -135,8 +143,29 @@ namespace Cinema.Game
             }
             State = CustomerState.WaitingDoor;
             Show(null);
+            if (FilmSession.Instance != null && FilmSession.Instance.Door.IsOpen)
+            {
+                EnterHall();
+                return;
+            }
             int index = System.Array.IndexOf(spawner.Layout.Seats, Seat);
             Mover.MoveTo(spawner.Layout.FoyerSpots[index].position);
+        }
+
+        public bool TryGivePopcorn()
+        {
+            if (game.Flow.Phase != DayPhase.BoxOffice || State != CustomerState.PopcornQueue) return false;
+            if (patience != null && Expired()) { WaitInFoyer(); return false; }
+            if (spawner.PopcornQueue.Front != this || !Mover.Arrived || waitingForSlot) return false;
+            HasPopcorn = true;
+            Mood.Apply(MoodReason.GotPopcorn);
+            WaitInFoyer();
+            return true;
+        }
+
+        public void SkipPopcorn()
+        {
+            if (State == CustomerState.PopcornQueue) WaitInFoyer();
         }
 
         public void EnterHall()
@@ -179,10 +208,13 @@ namespace Cinema.Game
         }
 
         private bool AtDesk => State == CustomerState.TicketQueue && spawner.TicketQueue.Front == this;
-        public string PromptKey(Interactor who) => AtDesk ? spawner.Desk.PromptKey(who) : "";
+        private bool AtPopcorn => State == CustomerState.PopcornQueue && spawner.PopcornQueue.Front == this;
+        public string PromptKey(Interactor who) => AtDesk ? spawner.Desk.PromptKey(who) :
+            AtPopcorn ? FilmSession.Instance.Machine.PromptKey(who) : "";
         public void Interact(Interactor who)
         {
             if (AtDesk) spawner.Desk.Interact(who);
+            else if (AtPopcorn) FilmSession.Instance.Machine.Interact(who);
         }
         public string AltPromptKey(Interactor who) => "";
         public void AltInteract(Interactor who) { }

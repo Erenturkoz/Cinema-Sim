@@ -14,6 +14,7 @@ namespace Cinema.Editor
 
         public GameObject TicketDesk, PopcornMachine, BucketStack, HallDoor, Projector, LightSwitch, FilmScreen, Seat;
         public GameObject Flashlight, Mop, Bucket, RepairKit, Player, Customer;
+        public GameObject Dirt;
 
         public static GreyboxPrefabs CreateAll()
         {
@@ -21,6 +22,7 @@ namespace Cinema.Editor
             var set = new GreyboxPrefabs();
             set.TicketDesk = set.MakeTicketDesk();
             set.PopcornMachine = set.MakePopcornMachine();
+            set.Bucket = set.MakeBucket();
             set.BucketStack = set.MakeBucketStack();
             set.HallDoor = set.MakeHallDoor();
             set.Projector = set.MakeProjector();
@@ -29,7 +31,7 @@ namespace Cinema.Editor
             set.Seat = set.MakeSeat();
             set.Flashlight = set.MakeFlashlight();
             set.Mop = set.MakeMop();
-            set.Bucket = set.MakeBucket();
+            set.Dirt = set.MakeDirt();
             set.RepairKit = set.MakeRepairKit();
             set.Player = set.MakePlayer();
             set.Customer = set.MakeCustomer();
@@ -74,6 +76,9 @@ namespace Cinema.Editor
             GreyboxKit.Box("Counter", v, new Vector3(0, 0.5f, 0), new Vector3(2f, 1f, 0.8f), GreyboxMaterials.Desk, false);
             GreyboxKit.Box("Cabinet", v, new Vector3(0.65f, 1.3f, 0), new Vector3(0.6f, 0.6f, 0.7f), GreyboxMaterials.Machine, false);
             GreyboxKit.Box("Glass", v, new Vector3(0.65f, 1.75f, 0), new Vector3(0.55f, 0.3f, 0.65f), GreyboxMaterials.Glass, false);
+            var machine = root.AddComponent<Cinema.Game.PopcornMachine>();
+            var spill = GreyboxKit.Empty("SpillPoint", root.transform, new Vector3(1.3f, 0, .8f));
+            GreyboxKit.SetField(machine, "spillPoint", spill.transform);
             return Save(root);
         }
 
@@ -82,6 +87,7 @@ namespace Cinema.Editor
             GameObject root = Root("BucketStack", new Vector3(0, 0.45f, 0), new Vector3(0.5f, 0.9f, 0.5f), out Transform v);
             GreyboxKit.Box("Stand", v, new Vector3(0, 0.3f, 0), new Vector3(0.5f, 0.6f, 0.5f), GreyboxMaterials.Desk, false);
             GreyboxKit.Cylinder("Buckets", v, new Vector3(0, 0.75f, 0), new Vector3(0.4f, 0.15f, 0.4f), GreyboxMaterials.StackWhite);
+            GreyboxKit.SetField(root.AddComponent<Cinema.Game.BucketStack>(), "bucketPrefab", Bucket);
             return Save(root);
         }
 
@@ -91,6 +97,7 @@ namespace Cinema.Editor
             GreyboxKit.Box("Leaf", v, new Vector3(0.6f, 1.1f, 0), new Vector3(1.2f, 2.2f, 0.1f), GreyboxMaterials.Door, false);
             GreyboxKit.Box("Handle", v, new Vector3(1.05f, 1.05f, 0.08f), new Vector3(0.1f, 0.05f, 0.08f), GreyboxMaterials.Switch, false);
             root.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+            root.AddComponent<Cinema.Game.HallDoor>();
             return Save(root);
         }
 
@@ -100,6 +107,7 @@ namespace Cinema.Editor
             GreyboxKit.Box("Pedestal", v, new Vector3(0, 0.45f, 0), new Vector3(0.5f, 0.9f, 0.5f), GreyboxMaterials.Concrete, false);
             GreyboxKit.Box("Body", v, new Vector3(0, 1.1f, 0), new Vector3(0.9f, 0.4f, 0.6f), GreyboxMaterials.Projector, false);
             GreyboxKit.Box("Lens", v, new Vector3(0, 1.1f, 0.35f), new Vector3(0.25f, 0.25f, 0.15f), GreyboxMaterials.Switch, false);
+            root.AddComponent<Cinema.Game.Projector>();
             return Save(root);
         }
 
@@ -108,13 +116,15 @@ namespace Cinema.Editor
             GameObject root = Root("LightSwitch", new Vector3(0, 0.1f, 0), new Vector3(0.2f, 0.3f, 0.1f), out Transform v);
             GreyboxKit.Box("Plate", v, new Vector3(0, 0.1f, 0), new Vector3(0.15f, 0.25f, 0.04f), GreyboxMaterials.Switch, false);
             GreyboxKit.Box("Toggle", v, new Vector3(0, 0.12f, 0.03f), new Vector3(0.05f, 0.1f, 0.04f), GreyboxMaterials.Projector, false);
+            root.AddComponent<Cinema.Game.LightSwitch>();
             return Save(root);
         }
 
         private GameObject MakeFilmScreen()
         {
             GameObject root = Root("FilmScreen", new Vector3(0, 2f, 0), new Vector3(8f, 4f, 0.1f), out Transform v);
-            GreyboxKit.Box("Surface", v, new Vector3(0, 2f, 0), new Vector3(8f, 4f, 0.1f), GreyboxMaterials.Screen, false);
+            var surface = GreyboxKit.Box("Surface", v, new Vector3(0, 2f, 0), new Vector3(8f, 4f, 0.1f), GreyboxMaterials.Screen, false);
+            GreyboxKit.SetField(root.AddComponent<Cinema.Game.FilmScreen>(), "surface", surface.GetComponent<Renderer>());
             GreyboxKit.Box("Frame", v, new Vector3(0, 2f, 0.07f), new Vector3(8.3f, 4.3f, 0.04f), GreyboxMaterials.Projector, false);
             return Save(root);
         }
@@ -179,8 +189,27 @@ namespace Cinema.Editor
         private GameObject MakeBucket()
         {
             GameObject root = MakeTool("Bucket", ToolType.Bucket, new Vector3(0, 0.14f, 0), new Vector3(0.3f, 0.28f, 0.3f), out Transform v);
-            GreyboxKit.Cylinder("Cup", v, new Vector3(0, 0.14f, 0), new Vector3(0.3f, 0.14f, 0.3f), GreyboxMaterials.Bucket);
+            GreyboxKit.Box("Base", v, new Vector3(0, .01f, 0), new Vector3(.3f, .02f, .3f), GreyboxMaterials.StackWhite, false);
+            foreach (float side in new[] { -.14f, .14f })
+            {
+                GreyboxKit.Box("Side", v, new Vector3(side, .14f, 0), new Vector3(.02f, .28f, .3f), GreyboxMaterials.Bucket, false);
+                GreyboxKit.Box("Side", v, new Vector3(0, .14f, side), new Vector3(.3f, .28f, .02f), GreyboxMaterials.StackWhite, false);
+            }
+            var content = GreyboxKit.Box("Content", v, new Vector3(0, .13f, 0), new Vector3(.26f, .22f, .26f), GreyboxMaterials.Glass, false);
+            GreyboxKit.SetField(root.AddComponent<Cinema.Game.Bucket>(), "content", content.transform);
             return FinishTool(root);
+        }
+
+        private GameObject MakeDirt()
+        {
+            GameObject root = Root("Dirt", Vector3.zero, new Vector3(.9f, .04f, .8f), out Transform v);
+            GreyboxKit.Cylinder("PatchA", v, Vector3.zero, new Vector3(.8f, .01f, .6f), GreyboxMaterials.Dirt);
+            GreyboxKit.Cylinder("PatchB", v, new Vector3(.2f, 0, .15f), new Vector3(.55f, .01f, .6f), GreyboxMaterials.Dirt);
+            GreyboxKit.Cylinder("PatchC", v, new Vector3(-.24f, 0, .1f), new Vector3(.45f, .01f, .4f), GreyboxMaterials.Dirt);
+            root.AddComponent<Cinema.Game.Dirt>();
+            root.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+            GreyboxKit.SetLayerRecursive(root, LayerMask.NameToLayer(GameLayers.Tool));
+            return Save(root);
         }
 
         private GameObject MakeRepairKit()

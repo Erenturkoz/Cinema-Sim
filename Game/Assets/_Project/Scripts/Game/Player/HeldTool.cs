@@ -79,9 +79,17 @@ namespace Cinema.Game
             SetCollidersEnabled(true);
         }
 
+        internal void Detach() => Release();
+
         public void DropAt(Vector3 position, float yaw)
         {
             Release();
+            var bucket = GetComponent<Bucket>();
+            if (bucket != null && !bucket.Fill.IsFull)
+            {
+                bucket.Consume();
+                return;
+            }
             transform.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
         }
 

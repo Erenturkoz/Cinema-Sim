@@ -34,10 +34,14 @@ namespace Cinema.Game
         public event Action<bool> PauseChanged;
         /// <summary>Raised instead of toggling pause when Esc is pressed while input is locked (a panel is open).</summary>
         public event Action EscapePressed;
+        public event Action<string> MessageShown;
+        public void ShowMessage(string key) => MessageShown?.Invoke(key);
 
         private void Awake()
         {
             Instance = this;
+            Dirt.ResetRegistry();
+            HeldTool.All.Clear();
             Config = new GameConfig();
             Flow = new DayFlow(Config);
             PreviousAverage = Config.NeutralStars;

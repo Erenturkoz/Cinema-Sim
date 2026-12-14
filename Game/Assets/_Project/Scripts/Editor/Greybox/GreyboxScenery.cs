@@ -111,7 +111,7 @@ namespace Cinema.Editor
             Object.DestroyImmediate(go.GetComponent<MeshFilter>());
         }
 
-        public static void BuildLights()
+        public static Light[] BuildLights()
         {
             var root = new GameObject("Lights").transform;
             var foyer = GreyboxKit.Empty("FoyerLights", root, Vector3.zero).transform;
@@ -123,6 +123,7 @@ namespace Cinema.Editor
             PointLight("DepotLight", root, new Vector3(3.5f, 3.2f, 20f), new Color(1f, 0.95f, 0.85f), 1.8f, 9f);
             PointLight("ProjectionLight", root, new Vector3(11.5f, 3.2f, 21f), new Color(1f, 0.95f, 0.85f), 1.8f, 9f);
             PointLight("StreetLight", root, new Vector3(L.EntranceX, 4f, -4f), new Color(1f, 0.85f, 0.6f), 4.0f, 14f);
+            return hall.GetComponentsInChildren<Light>();
         }
 
         private static void PointLight(string name, Transform parent, Vector3 position, Color color, float intensity, float range)

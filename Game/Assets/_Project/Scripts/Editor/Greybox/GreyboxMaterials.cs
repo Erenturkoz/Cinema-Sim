@@ -12,6 +12,7 @@ namespace Cinema.Editor
         public static Material FoyerFloor, HallFloor, Concrete, Wall, Sidewalk, Shelf;
         public static Material Desk, DeskTop, Machine, Glass, Bucket, StackWhite;
         public static Material Door, Projector, Switch, Screen, Seat, SeatBack;
+        public static Material Dirt;
         public static Material Flashlight, Mop, RepairKit, PlayerBody, Customer;
         public static Material Ceiling, Carpet, PosterRed, PosterBlue, PosterGreen, PosterYellow, Wood, Leaf, Pot, Barrier, SignDark, SignGlow;
 
@@ -34,6 +35,7 @@ namespace Cinema.Editor
             Projector = Make("Projector", new Color(0.22f, 0.24f, 0.28f));
             Switch = Make("Switch", new Color(0.95f, 0.95f, 0.9f));
             Screen = Make("Screen", new Color(0.9f, 0.92f, 1f), new Color(0.35f, 0.38f, 0.5f));
+            Dirt = Make("Dirt", new Color(.46f, .35f, .12f));
             Seat = Make("Seat", new Color(0.65f, 0.08f, 0.14f));
             SeatBack = Make("SeatBack", new Color(0.45f, 0.05f, 0.10f));
             Flashlight = Make("Flashlight", new Color(1f, 0.85f, 0.1f));

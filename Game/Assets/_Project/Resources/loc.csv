@@ -1,0 +1,17 @@
+key,tr,en
+prompt.take_bucket,Boş kova al,Take an empty bucket
+prompt.fill,Mısır doldur,Fill popcorn
+prompt.give_popcorn,Mısır ver,Give popcorn
+prompt.need_bucket,Önce bir kova al,Take a bucket first
+prompt.open_door,Salon kapısını aç,Open the hall door
+prompt.start_film,Filmi başlat,Start the film
+prompt.lights,Işıkları aç veya kapat,Toggle hall lights
+prompt.clean,Temizle,Clean
+prompt.need_mop,Paspas gerekli,Mop required
+msg.open_door_first,Önce salon kapısını aç,Open the hall door first
+msg.film_running,Film sürerken ışıklar değiştirilemez,Lights cannot be changed while the film is running
+prompt.take_tool,Aleti al,Take tool
+prompt.hands_full,Elin dolu,Your hand is full
+prompt.print_ticket,Bilet bas,Print ticket
+prompt.give_ticket,Bilet ver,Give ticket
+prompt.no_customer,Müşteri bekleniyor,Waiting for a customer

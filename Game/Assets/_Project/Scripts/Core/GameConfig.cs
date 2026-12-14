@@ -52,6 +52,10 @@ namespace Cinema.Core
         public int RepairRequiredHits = 3;
         public float PopcornFillSeconds = 3;
         public float PopcornOverflowFill = 1.25f;
+        public float DoorSwingSeconds = .5f;
+        public float DoorSwingDegrees = 90f;
+        public float DirtCleanSeconds = 2f;
+        public int PopcornDirtEvery = 2;
         public float WalkSpeed = 3.5f;
         public float RunSpeed = 5.5f;
         public float EyeHeight = 1.6f;

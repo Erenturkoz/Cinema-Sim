@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 4586965054595456718}
   - component: {fileID: 27556548137667242}
   - component: {fileID: 2904513226025787402}
+  - component: {fileID: 1059392212780157897}
   m_Layer: 0
   m_Name: HallDoor
   m_TagString: Untagged
@@ -75,6 +76,18 @@ MonoBehaviour:
   m_IgnoreFromBuild: 1
   m_ApplyToChildren: 1
   m_AffectedAgents: ffffffff
+--- !u!114 &1059392212780157897
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2202636021026951374}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab526fd2a0c90784d9f2d189e65e367d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Cinema.Game::Cinema.Game.HallDoor
 --- !u!1 &6242980984011523348
 GameObject:
   m_ObjectHideFlags: 0
