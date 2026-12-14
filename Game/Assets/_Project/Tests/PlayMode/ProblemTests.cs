@@ -535,7 +535,8 @@ namespace Cinema.Tests.PlayMode
             Release(keyboard.fKey); yield return null;
             Assert.AreEqual(CustomerState.Leaving, c.State);
             var start = c.transform.position;
-            yield return new WaitForSeconds(.5f);
+            // Standing up now takes the length of the StandUp clip before the walk starts.
+            yield return new WaitForSeconds(.5f + c.GetComponent<CustomerVisual>().StandUpSeconds);
             Assert.Greater(Vector3.Distance(start, c.transform.position), .1f);
             yield return WaitUntil(() => c == null, 60, "ejected customer destroyed at exit");
         }

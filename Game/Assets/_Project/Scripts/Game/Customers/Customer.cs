@@ -27,6 +27,8 @@ namespace Cinema.Game
         public Seat Seat { get; private set; }
         public float JoinedAt { get; private set; }
         internal CustomerMover Mover { get; private set; }
+        /// <summary>True while the angry icon shows, i.e. in a queue past half the patience.</summary>
+        public bool IsAngry => currentIcon != null && currentIcon == angryIcon;
 
         internal void Initialize(CustomerSpawner owner, int id, bool wantsPopcorn)
         {
@@ -36,6 +38,8 @@ namespace Cinema.Game
             WantsPopcorn = wantsPopcorn;
             Mood = new CustomerMood(game.Config);
             Mover = GetComponent<CustomerMover>();
+            var look = GetComponent<CustomerVisual>();
+            if (look != null) look.Initialize(game.Random);
             var slots = owner.Layout.TicketQueue;
             Mover.MoveTo(slots[slots.Length - 1].position);
             Show(ticketIcon);
@@ -179,7 +183,13 @@ namespace Cinema.Game
         {
             if (State == CustomerState.Leaving) return;
             if (CanModerate) FilmSession.Instance.Problems.Departing(this);
-            if (State == CustomerState.Seated) Mover.Stand(Seat);
+            // The stand-up animation may delay the walk, but never when the hall is cleared at the end of the day.
+            if (State == CustomerState.Seated)
+            {
+                var look = GetComponent<CustomerVisual>();
+                bool dayEnd = game.Flow.Phase == DayPhase.Cleanup;
+                Mover.Stand(Seat, look != null && !dayEnd ? look.StandUpSeconds : 0);
+            }
             if (State == CustomerState.TicketQueue || State == CustomerState.Entering) spawner.TicketQueue.Remove(this);
             if (State == CustomerState.PopcornQueue) spawner.PopcornQueue.Remove(this);
             spawner.Seats.Release(this);

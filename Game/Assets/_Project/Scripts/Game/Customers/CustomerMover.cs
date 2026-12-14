@@ -14,6 +14,8 @@ namespace Cinema.Game
         private Vector3 progressAnchor;
         private float lastProgress;
         private bool moving;
+        private float holdUntil;
+        private CustomerVisual look;
 
         public bool Repathed { get; private set; }
         public bool Arrived => moving && Vector3.Distance(transform.position, target) <= ArrivalRadius;
@@ -23,6 +25,7 @@ namespace Cinema.Game
             agent = GetComponent<NavMeshAgent>();
             config = CinemaGame.Instance.Config;
             agent.speed = config.CustomerWalkSpeed;
+            look = GetComponent<CustomerVisual>();
         }
 
         public bool MoveTo(Vector3 destination)
@@ -42,7 +45,13 @@ namespace Cinema.Game
 
         private void Update()
         {
-            if (!moving || Time.deltaTime <= 0) return;
+            if (holdUntil > 0 && Time.time >= holdUntil)
+            {
+                holdUntil = 0;
+                if (agent.isOnNavMesh) agent.isStopped = false;
+                RecordProgress();
+            }
+            if (!moving || Time.deltaTime <= 0 || holdUntil > 0) return;
             // Net displacement ignores jitter and works before the full path distance is known.
             if (Arrived || Vector3.Distance(transform.position, progressAnchor) >= config.CustomerProgressMeters)
             {
@@ -67,13 +76,25 @@ namespace Cinema.Game
         {
             moving = false;
             agent.enabled = false;
+            Vector3 oldPosition = transform.position;
+            Quaternion oldRotation = transform.rotation;
             transform.SetPositionAndRotation(seat.SitPoint.position, seat.SitPoint.rotation);
+            if (look != null) look.BeginSit(oldPosition, oldRotation);
         }
 
-        internal void Stand(Seat seat)
+        /// <summary>Leaves the seat. The walk to the exit waits holdSeconds so the stand-up animation can play; 0 waits for nothing.</summary>
+        internal void Stand(Seat seat, float holdSeconds = 0)
         {
+            Vector3 oldPosition = transform.position;
+            Quaternion oldRotation = transform.rotation;
             transform.position = seat.StandPoint.position;
             agent.enabled = true;
+            if (holdSeconds > 0 && agent.isOnNavMesh)
+            {
+                agent.isStopped = true;
+                holdUntil = Time.time + holdSeconds;
+            }
+            if (look != null) look.BeginStand(oldPosition, oldRotation, holdSeconds);
         }
     }
 }

@@ -18,6 +18,9 @@ namespace Cinema.Editor
             EnsureLayers();
             EnsureAgentSettings();
             EnsureRenderer();
+            // 24 skinned customers: skin on the GPU, four bones per vertex.
+            PlayerSettings.gpuSkinning = true;
+            QualitySettings.skinWeights = SkinWeights.FourBones;
             AssetDatabase.SaveAssets();
         }
 

@@ -51,6 +51,105 @@ namespace Cinema.Editor
             Debug.Log("[Cinema] Screenshots written to " + Folder);
         }
 
+        /// <summary>
+        /// Renders the delivered models in the greybox: the desk queue, the hall from the aisle and from behind, a phone talker in the dark.
+        /// Poses come from the clips through the Animator, so this shows what the customers look like without running the game.
+        /// Batch: tools/unity.ps1 -Method Cinema.Editor.ScreenshotTool.CaptureModels -Graphics
+        /// </summary>
+        public static void CaptureModels()
+        {
+            EditorSceneManager.OpenScene(GreyboxProject.ScenePath, OpenSceneMode.Single);
+            Directory.CreateDirectory(Folder);
+            var layout = Object.FindFirstObjectByType<SceneLayout>();
+            var holder = new GameObject("ScreenshotCamera");
+            Camera camera = holder.AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.03f, 0.03f, 0.04f);
+            camera.nearClipPlane = 0.05f;
+            camera.farClipPlane = 200f;
+            camera.fieldOfView = 75f;
+            Shoot(camera, "warmup", new Vector3(13f, 1.6f, 0.6f), new Vector3(22f, 1.3f, 12f));
+
+            var spawned = new System.Collections.Generic.List<GameObject>();
+            GameObject Person(Vector3 position, Quaternion rotation, string clip, float normalized, bool bucket = false, bool phone = false)
+            {
+                GameObject go = Object.Instantiate(layout.CustomerPrefab, position, rotation, null);
+                spawned.Add(go);
+                var animator = go.GetComponentInChildren<Animator>();
+                animator.Rebind();
+                animator.Play(clip, 0, normalized);
+                animator.Update(0f);
+                Transform b = go.transform.Find("Visual").GetComponentInChildren<Transform>(true);
+                foreach (Transform t in go.GetComponentsInChildren<Transform>(true))
+                {
+                    if (t.name == "PopcornBucket" && bucket)
+                    {
+                        t.gameObject.SetActive(true);
+                        t.SetParent(go.transform, false);
+                        t.localPosition = new Vector3(0, .525f, -.05f);
+                        t.localScale = Vector3.one * .75f;
+                    }
+                    if (t.name == "Phone" && phone) t.gameObject.SetActive(true);
+                }
+                return go;
+            }
+
+            // Desk queue seen from the player's eye.
+            Quaternion toDesk = Quaternion.LookRotation(layout.BoxOfficeStand.position - layout.TicketQueue[0].position);
+            string[] queueClips = { "Idle", "Idle", "Angry", "Idle" };
+            for (int i = 0; i < 4; i++)
+                Person(layout.TicketQueue[i].position, toDesk, queueClips[i], .25f * i);
+            foreach (var d in Object.FindObjectsByType<Cinema.Game.TicketDesk>(FindObjectsSortMode.None))
+            {
+                Transform ticket = d.transform.Find("Visual/Ticket");
+                if (ticket != null) { ticket.gameObject.SetActive(true); ticket.localPosition = new Vector3(-.8f, 1.215f, .142f); }
+            }
+            Vector3 eye = layout.BoxOfficeStand.position + Vector3.up * 1.6f;
+            Shoot(camera, "task-12-desk-queue", eye, layout.TicketQueue[0].position + Vector3.up * 1.0f);
+            Shoot(camera, "task-12-desk-queue-wide", eye + new Vector3(1.2f, 0, 0), layout.TicketQueue[1].position + Vector3.up * 0.9f);
+            Clear(spawned);
+
+            // A foyer with a walker.
+            Person(new Vector3(20f, 0, 6f), Quaternion.Euler(0, 40, 0), "Walk", .3f);
+            GameObject holder2 = Person(new Vector3(21.5f, 0, 6.5f), Quaternion.Euler(0, 200, 0), "Idle", .5f);
+            foreach (Transform t in holder2.GetComponentsInChildren<Transform>(true))
+                if (t.name == "PopcornBucket") { t.gameObject.SetActive(true); t.localPosition = new Vector3(0, -.05f, .08f); t.rotation = holder2.transform.rotation; }
+            Shoot(camera, "task-12-foyer-bucket", new Vector3(19.5f, 1.4f, 4.0f), new Vector3(21.5f, 1.0f, 6.5f));
+            Shoot(camera, "task-12-foyer", new Vector3(13f, 1.6f, 0.6f), new Vector3(21f, 1.0f, 6.3f));
+            Clear(spawned);
+
+            // Hall with mixed seated customers.
+            string[] seated = { "SitIdle", "Eat", "SitIdle", "PhoneSit", "Eat", "SitIdle" };
+            for (int i = 0; i < layout.Seats.Length; i++)
+            {
+                if (i % 3 == 2) continue;
+                Seat seat = layout.Seats[i];
+                string clip = seated[i % seated.Length];
+                Person(seat.SitPoint.position, seat.SitPoint.rotation, clip, (i * 0.37f) % 1f, clip == "Eat", clip == "PhoneSit");
+            }
+            Shoot(camera, "task-12-hall-aisle", new Vector3(30.5f, 1.6f, 17.2f), new Vector3(23f, 0.4f, 28f));
+            Shoot(camera, "task-12-hall-from-back", new Vector3(24f, 1.7f, 17.6f), new Vector3(24f, 0.6f, 33f));
+            Shoot(camera, "task-12-seat-close", new Vector3(22f, 1.5f, 20.3f), layout.Seats[10].SitPoint.position + Vector3.up * .8f);
+
+            // The same hall with the lights off: phones are the only glow.
+            foreach (Light l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if (l.type != LightType.Spot && l.transform.GetComponentInParent<Cinema.Game.Customer>() == null) l.enabled = false;
+            RenderSettings.ambientIntensity = .05f;
+            Shoot(camera, "task-12-phone-dark", new Vector3(30.5f, 1.6f, 17.2f), new Vector3(23f, 0.4f, 28f));
+            Shoot(camera, "task-12-phone-dark-close", new Vector3(26.0f, 1.5f, 20.0f), layout.Seats[10].SitPoint.position + Vector3.up * .8f);
+            Clear(spawned);
+
+            File.Delete(Path.Combine(Folder, "warmup.png"));
+            Object.DestroyImmediate(holder);
+            Debug.Log("[Cinema] Model screenshots written to " + Folder);
+        }
+
+        private static void Clear(System.Collections.Generic.List<GameObject> list)
+        {
+            foreach (GameObject go in list) Object.DestroyImmediate(go);
+            list.Clear();
+        }
+
         private const int UiWidth = 1920;
         private const int UiHeight = 1080;
 

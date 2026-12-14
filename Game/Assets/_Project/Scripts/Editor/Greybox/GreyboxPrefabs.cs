@@ -59,10 +59,27 @@ namespace Cinema.Editor
         private GameObject MakeTicketDesk()
         {
             GameObject root = Root("TicketDesk", new Vector3(0, 0.5f, 0), new Vector3(3.2f, 1f, 0.8f), out Transform v);
-            GreyboxKit.Box("Counter", v, new Vector3(0, 0.5f, 0), new Vector3(3.2f, 1f, 0.8f), GreyboxMaterials.Desk, false);
-            GreyboxKit.Box("Top", v, new Vector3(0, 1.02f, 0), new Vector3(3.3f, 0.06f, 0.9f), GreyboxMaterials.DeskTop, false);
-            root.AddComponent<Cinema.Game.TicketDesk>();
-            GreyboxKit.Box("TicketPrinter", v, new Vector3(-0.8f, 1.2f, 0.05f), new Vector3(0.4f, 0.3f, 0.3f), GreyboxMaterials.Switch, false);
+            var desk = root.AddComponent<Cinema.Game.TicketDesk>();
+            Material props = CinemaModelAssets.Props();
+            if (GreyboxModels.Exists("TicketDesk") && props != null)
+            {
+                // Placement from the delivery notes: +Z is the staff side, -Z the customer side.
+                GreyboxModels.Place(v, "TicketDesk", Vector3.zero, props);
+                GreyboxModels.Place(v, "CashRegister", new Vector3(0.62f, 1.05f, 0.05f), props);
+                GreyboxModels.Place(v, "TicketPrinter", new Vector3(-0.80f, 1.05f, 0.05f), props);
+                GameObject ticket = GreyboxModels.Place(v, "Ticket", new Vector3(-0.80f, 1.10f, 0.142f), props);
+                if (ticket != null)
+                {
+                    ticket.SetActive(false);
+                    GreyboxKit.SetField(desk, "ticket", ticket.transform);
+                }
+            }
+            else
+            {
+                GreyboxKit.Box("Counter", v, new Vector3(0, 0.5f, 0), new Vector3(3.2f, 1f, 0.8f), GreyboxMaterials.Desk, false);
+                GreyboxKit.Box("Top", v, new Vector3(0, 1.02f, 0), new Vector3(3.3f, 0.06f, 0.9f), GreyboxMaterials.DeskTop, false);
+                GreyboxKit.Box("TicketPrinter", v, new Vector3(-0.8f, 1.2f, 0.05f), new Vector3(0.4f, 0.3f, 0.3f), GreyboxMaterials.Switch, false);
+            }
             return Save(root);
         }
 
@@ -131,12 +148,20 @@ namespace Cinema.Editor
 
         private GameObject MakeSeat()
         {
-            GameObject root = Root("Seat", new Vector3(0, 0.45f, 0), new Vector3(0.6f, 0.9f, 0.6f), out Transform v);
-            GreyboxKit.Box("Cushion", v, new Vector3(0, 0.4f, 0), new Vector3(0.6f, 0.15f, 0.55f), GreyboxMaterials.Seat, false);
-            GreyboxKit.Box("Back", v, new Vector3(0, 0.7f, -0.25f), new Vector3(0.6f, 0.6f, 0.1f), GreyboxMaterials.SeatBack, false);
-            GreyboxKit.Box("Base", v, new Vector3(0, 0.15f, 0), new Vector3(0.4f, 0.3f, 0.4f), GreyboxMaterials.Concrete, false);
+            // The model seat is 0.81 x 0.64 x 0.90 with the cushion top at 0.35 m. Its SitPoint is on the floor, 0.30 m in front
+            // of the hip spot, because the customer's root stays under the feet while sitting.
+            Material props = CinemaModelAssets.Props();
+            bool model = props != null && GreyboxModels.Exists("Seat");
+            GameObject root = Root("Seat", new Vector3(0, 0.45f, 0), model ? new Vector3(0.8f, 0.9f, 0.64f) : new Vector3(0.6f, 0.9f, 0.6f), out Transform v);
+            if (model) GreyboxModels.Place(v, "Seat", Vector3.zero, props);
+            else
+            {
+                GreyboxKit.Box("Cushion", v, new Vector3(0, 0.4f, 0), new Vector3(0.6f, 0.15f, 0.55f), GreyboxMaterials.Seat, false);
+                GreyboxKit.Box("Back", v, new Vector3(0, 0.7f, -0.25f), new Vector3(0.6f, 0.6f, 0.1f), GreyboxMaterials.SeatBack, false);
+                GreyboxKit.Box("Base", v, new Vector3(0, 0.15f, 0), new Vector3(0.4f, 0.3f, 0.4f), GreyboxMaterials.Concrete, false);
+            }
             Transform stand = GreyboxKit.Empty("StandPoint", root.transform, new Vector3(0, 0, GreyboxLayout.SeatLaneOffset - 0.5f)).transform;
-            Transform sit = GreyboxKit.Empty("SitPoint", root.transform, new Vector3(0, 0.45f, 0)).transform;
+            Transform sit = GreyboxKit.Empty("SitPoint", root.transform, model ? new Vector3(0, 0, 0.30f) : new Vector3(0, 0.45f, 0)).transform;
             var seat = root.AddComponent<Seat>();
             GreyboxKit.SetField(seat, "StandPoint", stand);
             GreyboxKit.SetField(seat, "SitPoint", sit);
@@ -231,10 +256,14 @@ namespace Cinema.Editor
             agent.radius = 0.3f;
             agent.height = 1.7f;
             Transform visual = GreyboxKit.Empty("Visual", root.transform, Vector3.zero).transform;
-            GreyboxKit.Capsule("Body", visual, new Vector3(0, 0.85f, 0), new Vector3(0.6f, 0.85f, 0.6f), GreyboxMaterials.Customer);
+            GameObject model = GreyboxModels.Load("Customer");
+            Material[] looks = model != null ? CinemaModelAssets.CustomerLooks() : null;
+            var controller = model != null ? CinemaModelAssets.Controller() : null;
+            bool real = model != null && controller != null && looks.Length > 0 && looks[0] != null;
+            if (!real) GreyboxKit.Capsule("Body", visual, new Vector3(0, 0.85f, 0), new Vector3(0.6f, 0.85f, 0.6f), GreyboxMaterials.Customer);
             root.AddComponent<CustomerMover>();
             var customer = root.AddComponent<Cinema.Game.Customer>();
-            Transform icons = GreyboxKit.Empty("Icons", root.transform, Vector3.up * 2f).transform;
+            Transform icons = GreyboxKit.Empty("Icons", root.transform, Vector3.up * (real ? 1.95f : 2f)).transform;
             var ticket = GreyboxKit.Box("Ticket", icons, Vector3.zero, new Vector3(.36f, .19f, .04f), GreyboxMaterials.PosterYellow, false);
             var popcorn = GreyboxKit.Box("Popcorn", icons, Vector3.zero, new Vector3(.23f, .26f, .06f), GreyboxMaterials.Machine, false);
             var angry = GreyboxKit.Sphere("Angry", icons, Vector3.zero, new Vector3(.29f, .29f, .08f), GreyboxMaterials.SeatBack);
@@ -245,17 +274,63 @@ namespace Cinema.Editor
             GreyboxKit.SetField(customer, "ticketIcon", ticket);
             GreyboxKit.SetField(customer, "popcornIcon", popcorn);
             GreyboxKit.SetField(customer, "angryIcon", angry);
-            MakePhone(root, visual, icons);
+            if (real) MakeRealCustomer(root, visual, icons, model, controller, looks);
+            else MakePhone(root, visual.position, visual, icons, null);
             GreyboxKit.SetLayerRecursive(root, LayerMask.NameToLayer(GameLayers.Customer));
             return Save(root);
         }
 
-        private static void MakePhone(GameObject root, Transform visual, Transform icons)
+        private static void MakeRealCustomer(GameObject root, Transform visual, Transform icons, GameObject model,
+            UnityEditor.Animations.AnimatorController controller, Material[] looks)
+        {
+            GameObject body = GreyboxModels.Place(visual, model, Vector3.zero);
+            var animator = body.GetComponent<Animator>() ?? body.AddComponent<Animator>();
+            animator.runtimeAnimatorController = controller;
+            animator.applyRootMotion = false;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            var skin = body.GetComponentInChildren<SkinnedMeshRenderer>();
+            skin.sharedMaterial = looks[0];
+            skin.updateWhenOffscreen = false;
+            skin.skinnedMotionVectors = false;
+            skin.quality = SkinQuality.Bone4;
+            skin.shadowCastingMode = ShadowCastingMode.On;
+            skin.receiveShadows = true;
+            skin.lightProbeUsage = LightProbeUsage.Off;
+            skin.reflectionProbeUsage = ReflectionProbeUsage.Off;
+
+            Transform left = VisualImporter.FindDeep(body.transform, "LeftHandSlot");
+            Transform right = VisualImporter.FindDeep(body.transform, "RightHandSlot");
+
+            // The bucket customers carry: the shared prop material, full of popcorn.
+            Transform bucket = GreyboxKit.Empty("PopcornBucket", left, Vector3.zero).transform;
+            Material props = CinemaModelAssets.Props();
+            GreyboxModels.Place(bucket, "Bucket", Vector3.zero, props);
+            GameObject fill = GreyboxModels.Place(bucket, "PopcornFill", new Vector3(0, .02f + .22f * .5f, 0), props);
+            if (fill != null) fill.transform.localScale = new Vector3(.236f, .22f, .236f);
+            bucket.gameObject.SetActive(false);
+
+            MakePhone(root, right.position, right, icons, right);
+
+            var look = root.AddComponent<CustomerVisual>();
+            GreyboxKit.SetField(look, "animator", animator);
+            GreyboxKit.SetField(look, "visual", visual);
+            GreyboxKit.SetField(look, "icons", icons);
+            GreyboxKit.SetField(look, "bucket", bucket);
+            GreyboxKit.SetField(look, "leftHand", left);
+            GreyboxKit.SetField(look, "body", skin);
+            GreyboxKit.SetObjectArray(look, "looks", looks);
+        }
+
+        /// <summary>The phone: boxes at the greybox spot, or a child of the right hand slot on the real customer.</summary>
+        private static void MakePhone(GameObject root, Vector3 unused, Transform visual, Transform icons, Transform hand)
         {
             var phone = root.AddComponent<PhoneTalk>();
-            var screen = GreyboxKit.Empty("Phone", visual, new Vector3(.31f, 1.35f, .13f));
-            GreyboxKit.Box("Case", screen.transform, Vector3.zero, new Vector3(.04f, .21f, .12f), GreyboxMaterials.SignDark, false);
-            GreyboxKit.Box("Screen", screen.transform, Vector3.right * .022f, new Vector3(.01f, .18f, .1f), GreyboxMaterials.SignGlow, false);
+            Transform parent = hand != null ? hand : visual;
+            var screen = GreyboxKit.Empty("Phone", parent, hand != null ? new Vector3(0, 0, 0) : new Vector3(.31f, 1.35f, .13f));
+            // On the model the phone is lit by its own glow, so it reads from the aisle in the dark.
+            float s = hand != null ? 1f : 1f;
+            GreyboxKit.Box("Case", screen.transform, Vector3.zero, new Vector3(.04f, .21f, .12f) * s, GreyboxMaterials.SignDark, false);
+            GreyboxKit.Box("Screen", screen.transform, Vector3.right * .022f, new Vector3(.01f, .18f, .1f) * s, GreyboxMaterials.SignGlow, false);
             var glow = GreyboxKit.Empty("Glow", screen.transform, new Vector3(.04f, 0, .09f)).AddComponent<Light>();
             glow.type = LightType.Point;
             glow.color = new Color(.45f, .8f, 1f);
