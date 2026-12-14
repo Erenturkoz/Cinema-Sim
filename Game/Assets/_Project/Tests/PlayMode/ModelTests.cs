@@ -144,9 +144,47 @@ namespace Cinema.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator FilmEnd_SeatedCustomerStandsWithStagger_AndExitsBeforeNextSession()
+        {
+            yield return Open(1, 0);
+            var c = spawner.Customers.Single();
+            yield return SitOne(c);
+            var look = c.GetComponent<CustomerVisual>();
+            yield return WaitUntil(() => look.Playing == "SitIdle", 5, "settled in seat");
+            Assert.AreEqual(1.5f, game.Config.CustomerStandDelayMaxSeconds);
+            Assert.IsTrue(Object.FindFirstObjectByType<Projector>().TryStart());
+            game.Flow.Tick(game.Config.FilmSeconds);
+            Assert.AreEqual(DayPhase.Cleanup, game.Flow.Phase);
+            yield return WaitUntil(() => look.Playing == "StandUp", game.Config.CustomerStandDelayMaxSeconds + .5f, "StandUp at normal film end");
+            var stand = c.transform.position;
+            yield return new WaitForSeconds(look.StandUpSeconds * .5f);
+            Assert.Less(Vector3.Distance(c.transform.position, stand), .2f, "walk waits for StandUp");
+            yield return WaitUntil(() => c == null, game.Config.CleanupSeconds - 3, "customer leaves building during cleanup");
+            game.Flow.Tick(game.Config.CleanupSeconds);
+            Assert.AreEqual(DayPhase.BoxOffice, game.Flow.Phase);
+        }
+
+        [UnityTest]
+        public IEnumerator NextSession_RemovesDeparturesEvenIfStandDelayHasNotFinished()
+        {
+            yield return Open(1, 0);
+            var c = spawner.Customers.Single();
+            yield return SitOne(c);
+            game.Config.CustomerStandDelayMaxSeconds = 100;
+            Assert.IsTrue(Object.FindFirstObjectByType<Projector>().TryStart());
+            game.Flow.Tick(game.Config.FilmSeconds);
+            game.Flow.Tick(game.Config.CleanupSeconds);
+            Assert.IsFalse(spawner.Customers.Contains(c));
+            Assert.IsFalse(c.gameObject.activeInHierarchy);
+            yield return null;
+            Assert.IsTrue(c == null, "cleared customers cannot resume a deferred stand coroutine");
+        }
+
+        [UnityTest]
         public IEnumerator Customer_StandUpDelaysWalkingByAtMostItsLength()
         {
             yield return Open(1, 0);
+            game.Config.CustomerStandDelayMaxSeconds = 0;
             var customers = spawner.Customers.ToArray();
             yield return SitOne(customers[0]);
             var a = customers[0];

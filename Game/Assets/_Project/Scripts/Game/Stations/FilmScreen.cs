@@ -26,7 +26,7 @@ namespace Cinema.Game
             material.SetTexture("_EmissionMap", texture);
             var lamp = new GameObject("ScreenGlow");
             lamp.transform.SetParent(transform, false);
-            lamp.transform.position = surface.bounds.center - transform.forward;
+            lamp.transform.position = surface.bounds.center - transform.forward * CinemaGame.Instance.Config.FilmLightAudienceOffset;
             glow = lamp.AddComponent<Light>();
             glow.type = LightType.Point;
             glow.shadows = LightShadows.None;
@@ -56,7 +56,7 @@ namespace Cinema.Game
             glow.enabled = !broken;
             glow.intensity = game.Config.FilmLightIntensity * (playing ? 1 : .15f);
             float t = game.Flow.Elapsed;
-            glow.color = Color.Lerp(new Color(.3f, .5f, 1), new Color(1, .35f, .45f), .5f + .5f * Mathf.Sin(t * .2f + FilmIndex));
+            glow.color = Color.Lerp(new Color(.3f, .5f, 1), new Color(1, .35f, .45f), .5f + .5f * Mathf.Sin(t * game.Config.FilmLightColorSpeed + FilmIndex));
             Clear(broken ? Color.black : playing ? new Color(.025f, .035f, .09f) : Color.white);
             if (playing && !broken)
             {

@@ -1,4 +1,5 @@
 using Cinema.Core;
+using System.Collections;
 using UnityEngine;
 
 namespace Cinema.Game
@@ -183,13 +184,7 @@ namespace Cinema.Game
         {
             if (State == CustomerState.Leaving) return;
             if (CanModerate) FilmSession.Instance.Problems.Departing(this);
-            // The stand-up animation may delay the walk, but never when the hall is cleared at the end of the day.
-            if (State == CustomerState.Seated)
-            {
-                var look = GetComponent<CustomerVisual>();
-                bool dayEnd = game.Flow.Phase == DayPhase.Cleanup;
-                Mover.Stand(Seat, look != null && !dayEnd ? look.StandUpSeconds : 0);
-            }
+            Seat occupiedSeat = State == CustomerState.Seated ? Seat : null;
             if (State == CustomerState.TicketQueue || State == CustomerState.Entering) spawner.TicketQueue.Remove(this);
             if (State == CustomerState.PopcornQueue) spawner.PopcornQueue.Remove(this);
             spawner.Seats.Release(this);
@@ -197,6 +192,17 @@ namespace Cinema.Game
             State = CustomerState.Leaving;
             Show(null);
             if (writeReview) game.Review.Add(Id, Mood.Stars, Mood.StrongestReason);
+            if (occupiedSeat != null) StartCoroutine(StandAndLeave(occupiedSeat));
+            else Mover.MoveTo(spawner.Layout.Exit.position);
+        }
+
+        private IEnumerator StandAndLeave(Seat occupiedSeat)
+        {
+            // Spreads out the crowd after a film; someone ejected during it gets up at once.
+            float delay = game.Flow.Phase == DayPhase.Film ? 0 : (float)game.Random.NextDouble() * game.Config.CustomerStandDelayMaxSeconds;
+            if (delay > 0) yield return new WaitForSeconds(delay);
+            var look = GetComponent<CustomerVisual>();
+            Mover.Stand(occupiedSeat, look != null ? look.StandUpSeconds : 0);
             Mover.MoveTo(spawner.Layout.Exit.position);
         }
 

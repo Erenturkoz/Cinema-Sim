@@ -122,6 +122,11 @@ namespace Cinema.Editor
         private static void BuildAudio(CinemaGame game)
         {
             var hub = game.gameObject.AddComponent<AudioHub>();
+            var hubData = new SerializedObject(hub);
+            hubData.FindProperty("projectionBounds").boundsValue = new Bounds(
+                new Vector3((L.DepotRight + L.ProjectionRight) * .5f, 0, (L.FoyerDepth + L.ProjectionTop) * .5f),
+                new Vector3(L.ProjectionRight - L.DepotRight, L.WallHeight * 2, L.ProjectionTop - L.FoyerDepth));
+            hubData.ApplyModifiedPropertiesWithoutUndo();
             var kinds = (Sfx[])System.Enum.GetValues(typeof(Sfx));
             var clips = new AudioClip[kinds.Length];
             for (int i = 0; i < kinds.Length; i++)
@@ -132,6 +137,7 @@ namespace Cinema.Editor
                 if (importer == null) throw new FileNotFoundException("Run tools/make_sfx.py first: " + path);
                 importer.forceToMono = true;
                 var settings = importer.defaultSampleSettings;
+                settings.preloadAudioData = true;
                 settings.loadType = AudioClipLoadType.DecompressOnLoad;
                 settings.compressionFormat = AudioCompressionFormat.PCM;
                 settings.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate;

@@ -28,7 +28,15 @@
             <ui:VisualElement class="rule" />
             <ui:VisualElement class="row">
                 <ui:Label name="l-volume" class="row-label" />
-                <ui:Slider name="volume" low-value="0" high-value="1" style="width: 240px;" />
+                <ui:VisualElement style="flex-direction: row; align-items: center;">
+                    <ui:VisualElement name="volume-hit" class="slider-hit">
+                        <ui:VisualElement name="volume-rail" class="slider-rail">
+                            <ui:VisualElement name="volume-fill" class="slider-fill" />
+                            <ui:VisualElement name="volume-knob" class="slider-knob" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:Label name="v-volume" class="slider-value" />
+                </ui:VisualElement>
             </ui:VisualElement>
             <ui:Button name="quit" class="btn btn-ghost btn-wide" style="margin-top: 4px;" />
             <ui:Label name="hint" class="pause-hint" />

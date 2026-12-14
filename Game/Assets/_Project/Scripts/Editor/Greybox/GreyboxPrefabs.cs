@@ -140,7 +140,14 @@ namespace Cinema.Editor
         private GameObject MakeFilmScreen()
         {
             GameObject root = Root("FilmScreen", new Vector3(0, 2f, 0), new Vector3(8f, 4f, 0.1f), out Transform v);
-            var surface = GreyboxKit.Box("Surface", v, new Vector3(0, 2f, 0), new Vector3(8f, 4f, 0.1f), GreyboxMaterials.Screen, false);
+            // Unity's Quad faces -Z with (0,1) at audience top-left; avoid the cube's reversed back-face UVs.
+            var surface = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            surface.name = "Surface";
+            surface.transform.SetParent(v, false);
+            surface.transform.localPosition = new Vector3(0, 2f, -.051f);
+            surface.transform.localScale = new Vector3(8f, 4f, 1f);
+            Object.DestroyImmediate(surface.GetComponent<Collider>());
+            surface.GetComponent<Renderer>().sharedMaterial = GreyboxMaterials.Screen;
             GreyboxKit.SetField(root.AddComponent<Cinema.Game.FilmScreen>(), "surface", surface.GetComponent<Renderer>());
             GreyboxKit.Box("Frame", v, new Vector3(0, 2f, 0.07f), new Vector3(8.3f, 4.3f, 0.04f), GreyboxMaterials.Projector, false);
             return Save(root);

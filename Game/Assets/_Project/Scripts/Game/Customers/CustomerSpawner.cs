@@ -38,6 +38,15 @@ namespace Cinema.Game
 
         public void BeginSession(int count)
         {
+            // A phase jump or blocked exit must not carry departing customers into the next session.
+            // Real removal bypasses animation; normal film-end Leave always stands up.
+            foreach (var customer in customers.ToArray())
+            {
+                if (customer.State != CustomerState.Leaving) continue;
+                customers.Remove(customer);
+                customer.gameObject.SetActive(false);
+                Destroy(customer.gameObject);
+            }
             SessionCount = count;
             spawned = 0;
             started = Time.time;

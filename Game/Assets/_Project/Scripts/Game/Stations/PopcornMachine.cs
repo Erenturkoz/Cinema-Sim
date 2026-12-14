@@ -29,13 +29,14 @@ namespace Cinema.Game
             if (Game.Paused || Game.InputLocked || dt <= 0) return;
             var bucket = HeldBucket(who);
             if (bucket == null) return;
-            pouredFrame = Time.frameCount;
-            pouring ??= AudioHub.Instance?.Loop(Sfx.PopcornPour, transform);
             if (bucket.Pour(dt))
             {
                 Dirt.Spawn(spillPoint.position);
                 AudioHub.Instance?.Play(Sfx.Overflow, spillPoint.position);
             }
+            if (bucket.Fill.IsFull) { pouring?.Stop(); pouring = null; return; }
+            pouredFrame = Time.frameCount;
+            pouring ??= AudioHub.Instance?.Loop(Sfx.PopcornPour, transform);
         }
         public string PromptKey(Interactor who)
         {

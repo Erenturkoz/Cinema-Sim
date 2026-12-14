@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Cinema.Core;
 using UnityEngine;
 
 namespace Cinema.Game
@@ -15,6 +16,8 @@ namespace Cinema.Game
     {
         public const string VolumePref = "master-volume";
         [SerializeField] private AudioClip[] clips;
+        [SerializeField] private Bounds projectionBounds;
+        private AudioListener listener;
         private AudioSource[] shots;
         private int next;
         private CinemaGame game;
@@ -77,6 +80,7 @@ namespace Cinema.Game
             source.spatialBlend = ui ? 0 : 1;
             source.ignoreListenerPause = ui;
             source.clip = clip;
+            source.volume = RoomLevel(source);
             source.Play();
         }
 
@@ -89,6 +93,7 @@ namespace Cinema.Game
             source.transform.position = at.position;
             var handle = new LoopHandle { Owner = this, Source = source, Follow = at, Kind = kind };
             loops.Add(handle);
+            source.volume = RoomLevel(source);
             source.Play();
             return handle;
         }
@@ -96,7 +101,7 @@ namespace Cinema.Game
         public int ActiveLoops(Sfx kind)
         {
             int count = 0;
-            foreach (var loop in loops) if (loop.Kind == kind) count++;
+            foreach (var loop in loops) if (loop.Kind == kind && loop.Source != null && loop.Source.isPlaying) count++;
             return count;
         }
 
@@ -108,6 +113,24 @@ namespace Cinema.Game
                 if (loop.Follow == null || !loop.Follow.gameObject.activeInHierarchy) loop.Stop();
                 else loop.Source.transform.position = loop.Follow.position;
             }
+            float ease = 1 - Mathf.Exp(-Time.deltaTime / Mathf.Max(.001f, game.Config.AudioRoomEaseSeconds));
+            foreach (var source in shots) source.volume = Mathf.Lerp(source.volume, RoomLevel(source), ease);
+            foreach (var loop in loops) loop.Source.volume = Mathf.Lerp(loop.Source.volume, RoomLevel(loop.Source), ease);
+        }
+
+        private int Room(Vector3 position)
+        {
+            if (FilmSession.Instance != null && FilmSession.Instance.HallBounds.Contains(position)) return 1;
+            return projectionBounds.Contains(position) ? 2 : 0;
+        }
+
+        private float RoomLevel(AudioSource source)
+        {
+            if (source.spatialBlend == 0) return 1;
+            if (listener == null) listener = FindFirstObjectByType<AudioListener>();
+            if (listener == null) return 1;
+            // Unity applies the configured linear distance rolloff; volume adds only room attenuation.
+            return FilmPresentation.AudioLevel(0, Room(source.transform.position) != Room(listener.transform.position), game.Config);
         }
 
         public void SetVolume(float value)

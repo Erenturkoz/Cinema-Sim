@@ -5,6 +5,19 @@ namespace Cinema.Tests.EditMode
 {
     public class FilmPresentationTests
     {
+        [Test]
+        public void HallAudio_FoyerIsAtMostQuarterOfHallCentre_AndApproachIsAudible()
+        {
+            var c = new GameConfig();
+            Assert.AreEqual(3, c.AudioMinDistance);
+            Assert.AreEqual(30, c.AudioMaxDistance);
+            float centre = FilmPresentation.AudioLevel(8, false, c);
+            Assert.LessOrEqual(FilmPresentation.AudioLevel(10, true, c), centre * .25f);
+            Assert.Greater(FilmPresentation.AudioLevel(3, false, c),
+                FilmPresentation.AudioLevel(20, false, c) * 2);
+            Assert.Greater(FilmPresentation.AudioLevel(25, false, c), .1f);
+        }
+
         [TestCase(0, 0, false)]
         [TestCase(119, 2, false)]
         [TestCase(120, 2, true)]

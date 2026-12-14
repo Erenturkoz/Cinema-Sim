@@ -8,47 +8,45 @@ namespace Cinema.Game
     {
         private readonly VisualElement root;
         private readonly VisualElement screen;
-        private readonly VisualElement hit;
-        private readonly VisualElement rail;
-        private readonly float min, max;
-        private bool dragging;
-        private float value;
+        private readonly PauseSlider sensitivity, volume;
 
         public event System.Action ContinueClicked;
         public event System.Action QuitClicked;
         public event System.Action<string> LanguageChosen;
         public event System.Action<float> SensitivityChanged;
+        public event System.Action<float> VolumeChanged;
 
         public PauseView(VisualElement root, float min, float max)
         {
             this.root = root;
             screen = root.Q("pause");
-            this.min = min; this.max = max;
             root.Q<Button>("continue").clicked += () => ContinueClicked?.Invoke();
             root.Q<Button>("quit").clicked += () => QuitClicked?.Invoke();
             root.Q<Button>("lang-tr").clicked += () => LanguageChosen?.Invoke(Loc.Turkish);
             root.Q<Button>("lang-en").clicked += () => LanguageChosen?.Invoke(Loc.English);
-            hit = root.Q("slider-hit");
-            rail = root.Q("slider-rail");
-            hit.RegisterCallback<PointerDownEvent>(OnDown);
-            hit.RegisterCallback<PointerMoveEvent>(OnMove);
-            hit.RegisterCallback<PointerUpEvent>(OnUp);
-            hit.RegisterCallback<PointerCaptureOutEvent>(_ => dragging = false);
+            sensitivity = new PauseSlider(root, "slider", "v-sensitivity", min, max,
+                r => Mathf.Lerp(1, 10, r).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
+            volume = new PauseSlider(root, "volume", "v-volume", 0, 1, r => (r * 100).ToString("0"));
+            sensitivity.Changed += v => SensitivityChanged?.Invoke(v);
+            volume.Changed += v => VolumeChanged?.Invoke(v);
         }
 
         public bool IsVisible => !screen.ClassListContains("hidden");
-        public float Sensitivity => value;
-        public void SetVisible(bool visible) => screen.EnableInClassList("hidden", !visible);
-
-        public void SetSensitivity(float v)
+        public float Sensitivity => sensitivity.Value;
+        public void SetVisible(bool visible)
         {
-            value = Mathf.Clamp(v, min, max);
-            float ratio = Mathf.InverseLerp(min, max, value);
-            var percent = new Length(ratio * 100f, LengthUnit.Percent);
-            root.Q("slider-fill").style.width = percent;
-            root.Q("slider-knob").style.left = percent;
-            root.Q<Label>("v-sensitivity").text = Mathf.Lerp(1f, 10f, ratio).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+            if (!visible)
+            {
+                sensitivity.Release(); volume.Release();
+                (root.focusController?.focusedElement as Focusable)?.Blur();
+            }
+            screen.EnableInClassList("hidden", !visible);
         }
+
+        public void SetSensitivity(float v) => sensitivity.Set(v);
+        public void SetVolume(float v) => volume.Set(v);
+        public void DragVolumeToRatio(float ratio) => volume.DragToRatio(ratio);
+        public void DragToRatio(float ratio) => sensitivity.DragToRatio(ratio);
 
         public void Refresh()
         {
@@ -65,19 +63,53 @@ namespace Cinema.Game
             root.Q<Label>("hint").text = Loc.T("pause.hint");
         }
 
+    }
+
+    /// <summary>Shared pointer control and appearance for sensitivity and volume.</summary>
+    internal sealed class PauseSlider
+    {
+        private readonly VisualElement hit, rail, fill, knob;
+        private readonly Label label;
+        private readonly float min, max;
+        private readonly System.Func<float, string> format;
+        private int pointer = -1;
+        public float Value { get; private set; }
+        public event System.Action<float> Changed;
+
+        public PauseSlider(VisualElement root, string prefix, string valueName, float min, float max, System.Func<float, string> format)
+        {
+            this.min = min; this.max = max; this.format = format;
+            hit = root.Q(prefix + "-hit"); rail = root.Q(prefix + "-rail");
+            fill = root.Q(prefix + "-fill"); knob = root.Q(prefix + "-knob"); label = root.Q<Label>(valueName);
+            hit.focusable = false;
+            hit.RegisterCallback<PointerDownEvent>(OnDown);
+            hit.RegisterCallback<PointerMoveEvent>(e => { if (pointer == e.pointerId) Drag(e.position); });
+            hit.RegisterCallback<PointerUpEvent>(e => Release());
+            hit.RegisterCallback<PointerCaptureOutEvent>(_ => pointer = -1);
+        }
+
+        public void Set(float v)
+        {
+            Value = Mathf.Clamp(v, min, max);
+            float ratio = Mathf.InverseLerp(min, max, Value);
+            var percent = Length.Percent(ratio * 100);
+            fill.style.width = percent; knob.style.left = percent;
+            label.text = format(ratio);
+        }
+
+        public void Release()
+        {
+            int captured = pointer; pointer = -1;
+            if (captured >= 0 && hit.HasPointerCapture(captured)) hit.ReleasePointer(captured);
+            hit.Blur();
+        }
+
         private void OnDown(PointerDownEvent e)
         {
-            dragging = true;
+            pointer = e.pointerId;
             hit.CapturePointer(e.pointerId);
             Drag(e.position);
             e.StopPropagation();
-        }
-        private void OnMove(PointerMoveEvent e) { if (dragging) Drag(e.position); }
-        private void OnUp(PointerUpEvent e)
-        {
-            if (!dragging) return;
-            dragging = false;
-            hit.ReleasePointer(e.pointerId);
         }
 
         private void Drag(Vector2 panelPosition)
@@ -90,8 +122,8 @@ namespace Cinema.Game
         /// <summary>Moves the slider to a position between 0 (slowest) and 1 (fastest), as a drag would.</summary>
         public void DragToRatio(float ratio)
         {
-            SetSensitivity(Mathf.Lerp(min, max, Mathf.Clamp01(ratio)));
-            SensitivityChanged?.Invoke(value);
+            Set(Mathf.Lerp(min, max, Mathf.Clamp01(ratio)));
+            Changed?.Invoke(Value);
         }
     }
 
@@ -111,9 +143,8 @@ namespace Cinema.Game
             var config = game.Config;
             view = new PauseView(GetComponent<UIDocument>().rootVisualElement, config.MouseSensitivityMin, config.MouseSensitivityMax);
             view.SetSensitivity(config.MouseSensitivity);
-            var volume = GetComponent<UIDocument>().rootVisualElement.Q<Slider>("volume");
-            volume.SetValueWithoutNotify(AudioHub.Instance.Volume);
-            volume.RegisterValueChangedCallback(e => AudioHub.Instance.SetVolume(e.newValue));
+            view.SetVolume(AudioHub.Instance.Volume);
+            view.VolumeChanged += value => AudioHub.Instance.SetVolume(value);
             view.Refresh();
             view.ContinueClicked += () => game.SetPaused(false);
             view.QuitClicked += Quit;
