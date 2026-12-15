@@ -24,6 +24,7 @@ namespace Cinema.Tests.PlayMode
             game = CinemaGame.Instance;
             game.Seed = 17;
             game.Config.SneakerChance = 1;
+            game.Config.CustomerCountVariation = 0; // capacity tests choose the exact paid audience
             game.Config.PopcornShare = 0;
             game.Config.BaseCustomers[1] = expected;
             game.Config.ProblemsPerFilm[1] = 0;
@@ -34,12 +35,14 @@ namespace Cinema.Tests.PlayMode
             Assert.IsTrue(game.Flow.TryStartFilm());
             game.Flow.Tick(game.Config.FilmSeconds + game.Config.CleanupSeconds);
             Assert.IsFalse(Door.IsOpen);
+            yield return WaitUntil(() => Spawner.Customers.Count > 0, 3, "first paid arrival");
             normal = Spawner.Customers.Single();
         }
 
-        private void Admit()
+        private IEnumerator Admit()
         {
             Door.Interact(null);
+            yield return WaitUntil(() => Spawner.Customers.Any(c => c.IsSneaker), 3, "safely spaced sneaker arrival");
             guest = Spawner.Customers.Single(c => c.IsSneaker);
             sneaker = guest.GetComponent<Sneaker>();
             Assert.IsNotNull(sneaker);
@@ -52,7 +55,7 @@ namespace Cinema.Tests.PlayMode
             Assert.IsTrue(normal.GetComponent<NavMeshAgent>().Warp(Spawner.Layout.TicketQueue[0].position));
             Assert.IsTrue(normal.TryGiveTicket());
             game.Ledger.SellTicket();
-            Admit();
+            yield return Admit();
             if (sell) sneaker.SellTicketAtDoor();
             foreach (var c in new[] { normal, guest })
                 Assert.IsTrue(c.GetComponent<NavMeshAgent>().Warp(c.Seat.StandPoint.position));
@@ -110,7 +113,7 @@ namespace Cinema.Tests.PlayMode
             yield return Open();
             // Disable the fallback beyond this test's deadline; keep real walking speed and route.
             game.Config.CustomerWarpSeconds = 101;
-            Admit();
+            yield return Admit();
             Assert.That(Vector3.Distance(guest.transform.position, Spawner.Layout.Entrance.position), Is.LessThan(.1f));
             Assert.IsTrue(Door.IsOpen);
             var agent = guest.GetComponent<NavMeshAgent>();
@@ -149,7 +152,7 @@ namespace Cinema.Tests.PlayMode
         public IEnumerator AtMostOnePerSession_AndNoneOnDay1Session0()
         {
             yield return Open();
-            Admit();
+            yield return Admit();
             Door.Close();
             Door.Interact(null);
             Assert.AreEqual(1, Spawner.Customers.Count(c => c.IsSneaker));
@@ -174,7 +177,7 @@ namespace Cinema.Tests.PlayMode
         public IEnumerator CaughtBeforeSeat_PaysTenAndActsNormal()
         {
             yield return Open();
-            Admit();
+            yield return Admit();
             var seat = guest.Seat;
             Assert.AreEqual("prompt.sell_at_door", guest.PromptKey(null));
             guest.Interact(null);
@@ -334,7 +337,7 @@ namespace Cinema.Tests.PlayMode
             yield return SeatPair();
             Assert.AreEqual("hint.sneaker", Hud.HintFor(game));
             game.Flow.Tick(game.Config.FilmSeconds + game.Config.CleanupSeconds);
-            Admit();
+            yield return Admit();
             Assert.IsTrue(guest.GetComponent<NavMeshAgent>().Warp(guest.Seat.StandPoint.position));
             yield return WaitUntil(() => guest.State == CustomerState.Seated, 5, "next guest seated");
             Assert.AreEqual("", Hud.HintFor(game));

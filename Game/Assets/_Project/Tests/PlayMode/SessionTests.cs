@@ -107,19 +107,21 @@ namespace Cinema.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Bucket_NotFull_DisappearsWhenDropped()
+        public IEnumerator Bucket_NotFull_KeepsFillWhenDropped()
         {
             yield return Open(); var bucket = TakeBucket();
             machine.HoldUse(who, 1);
+            float fill = bucket.Fill.Fill;
             who.Hand.Drop(); yield return null;
-            Assert.IsTrue(bucket == null);
+            Assert.IsNotNull(bucket);
+            Assert.AreEqual(fill, bucket.Fill.Fill);
             Assert.AreEqual(ToolType.None, who.Hand.Held);
             Assert.AreEqual(game.Config.DailyCost, game.Ledger.Expenses);
             Assert.IsNotNull(TakeBucket());
         }
 
         [UnityTest]
-        public IEnumerator FullBucket_CanBePickedUp_AndLooseBucketsClearNextSession()
+        public IEnumerator FullBucket_CanBePickedUp_AndSoldNextSession()
         {
             yield return Open(); var bucket = TakeBucket(); Fill();
             var tool = who.Hand.Current;
@@ -130,7 +132,54 @@ namespace Cinema.Tests.PlayMode
             door.Interact(who); Assert.IsTrue(projector.TryStart());
             game.Flow.Tick(game.Config.FilmSeconds + game.Config.CleanupSeconds);
             yield return null;
+            Assert.IsNotNull(bucket);
+            Assert.AreEqual("prompt.take_full_bucket", tool.PromptKey(who));
+            Assert.IsTrue(who.Hand.TryTake(tool));
+            yield return Ticket();
+            yield return WaitUntil(() => spawner.PopcornQueue.FrontReady, 30, "next session popcorn customer");
+            machine.Interact(who);
+            Assert.AreEqual(game.Config.PopcornPrice, game.Ledger.PopcornIncome);
+            Assert.AreEqual(game.Config.DailyCost + game.Config.BucketCost, game.Ledger.Expenses);
+            yield return null;
             Assert.IsTrue(bucket == null);
+        }
+
+        [UnityTest]
+        public IEnumerator Buckets_ClearAtSummary_IncludingHeldBucket()
+        {
+            yield return Open();
+            // One short session exercises the end-of-day event, without simulating a day.
+            game.Config.BaseCustomers = new[] { 1 };
+            var loose = TakeBucket(); Fill(); who.Hand.Drop();
+            var held = TakeBucket();
+            door.Interact(who); Assert.IsTrue(projector.TryStart());
+            machine.HoldUse(who, game.Config.PopcornFillSeconds / 2);
+            Assert.Greater(held.Fill.Fill, 0);
+            game.Flow.Tick(game.Config.FilmSeconds);
+            machine.HoldUse(who, game.Config.PopcornFillSeconds / 2);
+            Assert.IsTrue(held.Fill.IsFull);
+            game.Flow.Tick(game.Config.CleanupSeconds);
+            Assert.AreEqual(DayPhase.Summary, game.Flow.Phase);
+            yield return null;
+            Assert.IsTrue(loose == null && held == null);
+            Assert.AreEqual(ToolType.None, who.Hand.Held);
+        }
+
+        [UnityTest]
+        public IEnumerator BucketStack_RefusesAtWorldCap_WithMessage()
+        {
+            yield return Open();
+            for (int i = 0; i < game.Config.MaxWorldBuckets; i++)
+            {
+                var bucket = TakeBucket();
+                bucket.GetComponent<HeldTool>().DropAt(new Vector3(22 + i * .4f, 0, 12), 0);
+            }
+            string message = null;
+            game.MessageShown += key => message = key;
+            Object.FindFirstObjectByType<BucketStack>().Interact(who);
+            Assert.AreEqual(ToolType.None, who.Hand.Held);
+            Assert.AreEqual("msg.bucket_limit", message);
+            Assert.AreEqual(game.Config.MaxWorldBuckets, HeldTool.All.Count(t => t.GetComponent<Bucket>() != null));
         }
 
         [UnityTest]
@@ -337,7 +386,8 @@ namespace Cinema.Tests.PlayMode
                 spawner.PopcornQueue.Front.Interact(who);
             }
             var customers = spawner.Customers.ToArray();
-            var points = customers.Select(c => c.Seat.StandPoint.position).ToArray();
+            var points = spawner.Layout.Seats.Where(s => customers.Any(c => c.Seat == s))
+                .Select(s => s.StandPoint.position).ToArray();
             door.Interact(who);
             yield return WaitUntil(() => customers.All(c => c.State == CustomerState.Seated), 45, "all seated");
             projector.TryStart(); game.Flow.Tick(game.Config.FilmSeconds);

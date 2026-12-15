@@ -1,4 +1,7 @@
 key,tr,en
+msg.cannot_place,Burada yer yok. Başka bir yere bak.,No room here. Look somewhere else.
+prompt.take_full_bucket,Dolu kovayı al,Take full bucket
+msg.bucket_limit,Kova sınırına ulaştın. Önce yerdeki kovalardan birini al.,Bucket limit reached. Pick up a stored bucket first.
 prompt.take_bucket,Boş kova al,Take an empty bucket
 prompt.fill,Mısır doldur,Fill popcorn
 prompt.give_popcorn,Mısır ver,Give popcorn

@@ -9,6 +9,14 @@ namespace Cinema.Game
         public void Interact(Interactor who)
         {
             if (who.Hand.Held != ToolType.None) return;
+            int count = 0;
+            foreach (var tool in HeldTool.All)
+                if (!tool.IsHeld && tool.GetComponent<Bucket>() != null) count++;
+            if (count >= CinemaGame.Instance.Config.MaxWorldBuckets)
+            {
+                CinemaGame.Instance.ShowMessage("msg.bucket_limit");
+                return;
+            }
             var bucket = Instantiate(bucketPrefab, transform.position, transform.rotation, null);
             if (!who.Hand.TryTake(bucket.GetComponent<HeldTool>())) Destroy(bucket);
         }

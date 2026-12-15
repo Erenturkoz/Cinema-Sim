@@ -22,6 +22,11 @@ namespace Cinema.Tests.PlayMode
         private Customer[] audience;
         private Customer Talker => audience.Single(c => c.GetComponent<PhoneTalk>().IsTalking);
 
+        private void MakeNeighbours()
+        {
+            audience[1].transform.position = audience[0].transform.position + Vector3.right;
+        }
+
         private IEnumerator Film(int count = 1)
         {
             void Configure(Scene scene, LoadSceneMode mode)
@@ -31,6 +36,7 @@ namespace Cinema.Tests.PlayMode
                 game.Config.BaseCustomers = new[] { count, count, count };
                 game.Config.PopcornShare = 0;
                 game.Config.SpawnWindowSeconds = 0;
+                game.Config.PatienceSeconds = 600;
                 game.Config.PhoneResumeMinSeconds = game.Config.PhoneResumeMaxSeconds = 2;
             }
             SceneManager.sceneLoaded += Configure;
@@ -41,12 +47,17 @@ namespace Cinema.Tests.PlayMode
             projector = Object.FindFirstObjectByType<Projector>();
             who = Object.FindFirstObjectByType<Interactor>();
             var spawner = game.Spawner;
+            yield return WaitUntil(() => spawner.RemainingToSpawn == 0, count * game.Config.ArrivalMinimumSeconds + 10,
+                "staggered audience arrivals");
             audience = spawner.Customers.ToArray();
             Assert.AreEqual(count, audience.Length);
-            FilmSession.Instance.Door.Interact(who);
             foreach (var c in audience)
+                if (c.State == CustomerState.Entering) spawner.TicketQueue.TryJoin(c);
+            FilmSession.Instance.Door.Interact(who);
+            for (int i = 0; i < count; i++)
             {
-                Assert.IsTrue(spawner.TicketQueue.TryJoin(c));
+                yield return WaitUntil(() => spawner.TicketQueue.Front != null, 15, "audience joins ticket queue");
+                var c = spawner.TicketQueue.Front;
                 var agent = c.GetComponent<NavMeshAgent>();
                 Assert.IsTrue(agent.Warp(spawner.Layout.TicketQueue[0].position));
                 Assert.IsTrue(c.TryGiveTicket());
@@ -79,6 +90,8 @@ namespace Cinema.Tests.PlayMode
             yield return Film(4);
             runner.Start(ProblemType.Spill);
             var point = Dirt.All.Single().transform.position;
+            audience[0].transform.position = point + Vector3.right * .5f;
+            audience[1].transform.position = point + Vector3.right * 4;
             PathLength(game.Spawner.Layout.Entrance.position, point, out var status);
             Assert.AreEqual(NavMeshPathStatus.PathComplete, status);
             game.Flow.Tick(4);
@@ -92,6 +105,8 @@ namespace Cinema.Tests.PlayMode
         public IEnumerator PhoneTalker_HurtsNeighboursNotSelf()
         {
             yield return Film(2);
+            // Random reservations can be far apart. This test specifically needs neighbours.
+            MakeNeighbours();
             runner.Start(ProblemType.Phone);
             game.Flow.Tick(4);
             Assert.AreEqual(80, Talker.Mood.Value);
@@ -117,11 +132,13 @@ namespace Cinema.Tests.PlayMode
             runner.Start(ProblemType.Spill);
             game.Flow.Tick(2);
             var dirt = Dirt.All.Single();
+            var affected = audience.Where(c => Vector3.Distance(c.transform.position, dirt.transform.position) <= game.Config.NearMeters).ToArray();
             dirt.Clean(2);
             dirt.Clean(2);
             game.Flow.Tick(1);
             Assert.AreEqual(0, runner.ActiveCount);
-            foreach (var c in audience) Assert.AreEqual(84, c.Mood.Value);
+            foreach (var c in audience) Assert.AreEqual(affected.Contains(c) ? 84 : 80, c.Mood.Value);
+            Assert.IsNotEmpty(affected);
         }
 
         private void OpenPanel()
@@ -213,6 +230,7 @@ namespace Cinema.Tests.PlayMode
         public IEnumerator WarnSuccess_StopsForGood()
         {
             yield return Film(2);
+            MakeNeighbours();
             game.Config.WarnSuccessProbability = 1;
             runner.Start(ProblemType.Phone);
             var caller = Talker;
@@ -273,6 +291,8 @@ namespace Cinema.Tests.PlayMode
         public IEnumerator EjectInnocent_OneStar_Refund_NeighboursLose10()
         {
             yield return Film(3);
+            MakeNeighbours();
+            audience[2].transform.position = audience[0].transform.position + Vector3.right * 4;
             audience[0].AltInteract(who);
             Assert.AreEqual(20, game.Ledger.TicketIncome);
             Assert.AreEqual(1, game.Review.Average);
@@ -359,6 +379,7 @@ namespace Cinema.Tests.PlayMode
         public IEnumerator ResumedPhone_UsesLatestStartForBonus_AndCannotResumeAtFilmEdge()
         {
             yield return Film(2);
+            MakeNeighbours();
             game.Config.FilmEdge = 50;
             game.Config.WarnSuccessProbability = 0;
             runner.Start(ProblemType.Phone);
@@ -404,10 +425,17 @@ namespace Cinema.Tests.PlayMode
             runner.Start(ProblemType.Spill);
             Assert.AreEqual(2, runner.ActiveCount);
             Assert.Greater(Vector3.Distance(Dirt.All[0].transform.position, Dirt.All[1].transform.position), .8f);
+            Vector3 first = Dirt.All[0].transform.position, second = Dirt.All[1].transform.position;
             Dirt.All[0].Clean(2);
             Assert.AreEqual(1, runner.ActiveCount);
             game.Flow.Tick(2);
-            foreach (var c in audience) Assert.AreEqual(84, c.Mood.Value);
+            foreach (var c in audience)
+            {
+                float expected = 80;
+                if (Vector3.Distance(c.transform.position, first) <= game.Config.NearMeters) expected += game.Config.FastFixBonus;
+                if (Vector3.Distance(c.transform.position, second) <= game.Config.NearMeters) expected -= 2 * game.Config.SufferPerSecond;
+                Assert.AreEqual(expected, c.Mood.Value);
+            }
         }
 
         [UnityTest]
@@ -449,6 +477,7 @@ namespace Cinema.Tests.PlayMode
             foreach (float chance in new[] { 0f, 1f })
             {
                 yield return Film(2);
+                MakeNeighbours();
                 game.Config.WarnSuccessProbability = chance;
                 runner.Start(ProblemType.Phone);
                 var caller = Talker;
@@ -544,7 +573,7 @@ namespace Cinema.Tests.PlayMode
         [UnityTest]
         public IEnumerator MiddleSeat_WithNeighboursAndFullFrontRow_RayFromBehindAndAisle()
         {
-            yield return Film(12);
+            yield return Film(24);
             var c = audience.Single(x => x.Seat.Row == 1 && x.Seat.Column == 2);
             var player = who.GetComponentInParent<PlayerController>();
             Assert.AreEqual(6, audience.Count(x => x.Seat.Row == 0));

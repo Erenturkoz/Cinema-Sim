@@ -50,6 +50,83 @@ namespace Cinema.Tests.PlayMode
             yield return WaitUntil(() => spawner.TicketQueue.FrontReady, 30, "customer at slot zero");
         }
 
+        [UnityTest]
+        public IEnumerator RandomReservations_SeatMiddleSeatsWithoutRecovery()
+        {
+            yield return Open(24, 0, 5000);
+            game.Config.CustomerWarpSeconds = 120;
+            FilmSession.Instance.Door.Interact(null);
+            var reserved = new List<Seat>();
+            for (int i = 0; i < 24; i++)
+            {
+                yield return Ready();
+                var customer = Front;
+                yield return Print();
+                desk.Interact(null);
+                reserved.Add(customer.Seat);
+                customer.EnterHall();
+                var mover = customer.GetComponent<CustomerMover>();
+                yield return WaitUntil(() =>
+                {
+                    Assert.IsFalse(mover.Repathed, "middle-seat route must not need stall recovery");
+                    return customer.State == CustomerState.Seated;
+                }, 45, "random seat reached");
+                Assert.AreEqual(customer.GetComponent<NavMeshAgent>().radius, customer.GetComponent<CapsuleCollider>().radius,
+                    "Sitting must retain the full aiming capsule");
+            }
+            Assert.IsFalse(reserved.SequenceEqual(spawner.Layout.Seats));
+            Assert.AreEqual(24, reserved.Distinct().Count());
+            Assert.IsTrue(reserved.Any(s => s.Column == 2 || s.Column == 3), "seed exercises middle seats");
+            foreach (var seat in spawner.Layout.Seats)
+            {
+                PathLength(spawner.Layout.HallDoorWait.position, seat.StandPoint.position, out var status);
+                Assert.AreEqual(NavMeshPathStatus.PathComplete, status, seat.name);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Arrivals_NeverShareFrameOrSpawnInstant_WithCorrectRemainingAndPopcornShare()
+        {
+            yield return Open(6, .5f, 600);
+            float previous = -100;
+            int seen = 0;
+            float deadline = Time.realtimeSinceStartup + 30;
+            while (spawner.RemainingToSpawn > 0 || seen < spawner.SessionCount)
+            {
+                Assert.Less(Time.realtimeSinceStartup, deadline, "arrival schedule timed out");
+                int count = spawner.Customers.Count;
+                Assert.LessOrEqual(count - seen, 1, "one entrance spawn per frame");
+                if (count > seen)
+                {
+                    float appeared = spawner.Customers[count - 1].SpawnedAt;
+                    if (seen > 0) Assert.GreaterOrEqual(appeared - previous, game.Config.ArrivalMinimumSeconds - .001f);
+                    previous = appeared;
+                    seen = count;
+                }
+                Assert.AreEqual(spawner.SessionCount - count, spawner.RemainingToSpawn);
+                yield return null;
+            }
+            Assert.AreEqual(6, spawner.SessionCount, "tutorial count is exact");
+            Assert.AreEqual(3, spawner.Customers.Count(c => c.WantsPopcorn));
+        }
+
+        [UnityTest]
+        public IEnumerator NextSession_UsesSeededVariableCountAndExactPopcornShare()
+        {
+            yield return Open(10, .5f, 600);
+            game.Config.BaseCustomers = new[] { 10, 10 };
+            game.Config.SpawnWindowSeconds = 15;
+            Assert.IsTrue(game.Flow.TryStartFilm());
+            game.Flow.Tick(game.Config.FilmSeconds);
+            game.Seed = 123;
+            int expected = Demand.SessionCustomers(10, new System.Random(123), game.Config);
+            game.Flow.Tick(game.Config.CleanupSeconds);
+            Assert.AreEqual(expected, spawner.SessionCount);
+            yield return WaitUntil(() => spawner.RemainingToSpawn == 0, 15, "next session irregular arrivals");
+            Assert.AreEqual(expected, spawner.Customers.Count);
+            Assert.AreEqual(Mathf.RoundToInt(expected * .5f + .0001f), spawner.Customers.Count(c => c.WantsPopcorn));
+        }
+
         private IEnumerator Print()
         {
             Assert.AreEqual("prompt.print_ticket", desk.PromptKey(null));
@@ -353,11 +430,14 @@ namespace Cinema.Tests.PlayMode
             float average = game.Review.Average;
             Assert.IsTrue(game.Flow.TryStartFilm());
             game.Flow.Tick(game.Config.FilmSeconds + game.Config.CleanupSeconds);
+            game.Seed = 123;
+            int expected = Demand.SessionCustomers(Demand.CustomersFor(6, average, game.Config), new System.Random(123), game.Config);
             game.Flow.StartNextDay();
             Assert.AreEqual(average, game.PreviousAverage);
             Assert.AreEqual(0, game.Review.Count);
             Assert.AreEqual(0, game.Ledger.TicketIncome);
-            Assert.AreEqual(Demand.CustomersFor(6, average, game.Config), spawner.SessionCount);
+            Assert.AreEqual(expected, spawner.SessionCount);
+            yield return WaitUntil(() => spawner.Customers.Count > 0, 3, "first arrival on next day");
             Assert.Greater(spawner.Customers.Last().Id, id);
         }
     }

@@ -15,7 +15,10 @@ namespace Cinema.Game
         private int spawned;
         private int popcornLeft;
         private float started;
-        private float spacing;
+        private float[] arrivals;
+        private float lastSpawnAt = float.NegativeInfinity;
+        private int lastSpawnFrame = -1;
+        private bool pendingSneaker;
         private bool checkedDoor;
         private bool hintShown;
         private float hintUntil;
@@ -61,11 +64,12 @@ namespace Cinema.Game
                 Destroy(customer.gameObject);
             }
             checkedDoor = false;
+            pendingSneaker = false;
             hintUntil = 0;
             SessionCount = count;
             spawned = 0;
             started = Time.time;
-            spacing = count > 0 ? game.Config.SpawnWindowSeconds / count : 0;
+            arrivals = ArrivalSchedule.Create(count, game.Flow.Day == 1 && game.Flow.Session == 0, game.Random, game.Config);
             popcornLeft = (int)Math.Round(count * game.Config.PopcornShare, MidpointRounding.AwayFromZero);
             SpawnDue();
         }
@@ -77,12 +81,18 @@ namespace Cinema.Game
 
         private void SpawnDue()
         {
-            while (spawned < SessionCount && Time.time - started >= spawned * spacing)
+            if (Time.frameCount == lastSpawnFrame || Time.time - lastSpawnAt < game.Config.ArrivalMinimumSeconds) return;
+            if (spawned < SessionCount && Time.time - started >= arrivals[spawned])
             {
                 bool wants = game.Random.Next(SessionCount - spawned) < popcornLeft;
                 if (wants) popcornLeft--;
                 Spawn(wants, false);
                 spawned++;
+            }
+            else if (pendingSneaker)
+            {
+                pendingSneaker = false;
+                Spawn(false, true);
             }
         }
 
@@ -97,11 +107,16 @@ namespace Cinema.Game
             int taken = Layout.Seats.Length - Seats.FreeCount();
             int free = Math.Min(Layout.Seats.Length, game.Config.Seats) - taken;
             if (Demand.AllowSneaker(flow.Day, flow.Session, free, expected, game.Random.NextDouble, game.Config))
-                Spawn(false, true);
+            {
+                pendingSneaker = true;
+                SpawnDue();
+            }
         }
 
         private void Spawn(bool wantsPopcorn, bool sneaker)
         {
+            lastSpawnAt = Time.time;
+            lastSpawnFrame = Time.frameCount;
             var entrance = Layout.Entrance;
             var root = Instantiate(Layout.CustomerPrefab, entrance.position, entrance.rotation, null);
             var customer = root.GetComponent<Customer>();

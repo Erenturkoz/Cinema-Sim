@@ -32,7 +32,7 @@ namespace Cinema.Editor
         public const float RowDepth = 2f;
         public const float RowStep = 0.25f;
         public const float SeatPitch = 1.1f;
-        public const float SeatLaneOffset = 1.3f;
+        public static readonly float SeatLaneOffset = new Cinema.Core.GameConfig().CustomerSeatLaneOffset;
 
         public const float CeilingThickness = 0.2f;
         /// <summary>Looks-only objects (ceiling, carpet, posters) live here so the NavMesh bake and ray casts skip them.</summary>

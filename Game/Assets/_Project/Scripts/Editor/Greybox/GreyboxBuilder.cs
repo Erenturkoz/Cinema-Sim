@@ -59,6 +59,7 @@ namespace Cinema.Editor
             GameObject desk = Instance(prefabs.TicketDesk, stations, new Vector3(L.TicketDeskX, 0, L.DeskZ), 0);
             var machine = Instance(prefabs.PopcornMachine, stations, new Vector3(L.PopcornX, 0, L.DeskZ), 0).GetComponent<PopcornMachine>();
             Instance(prefabs.BucketStack, stations, new Vector3(L.PopcornX + 2.3f, 0, L.DeskZ), 0);
+            BuildBucketShelf(stations);
             var door = Instance(prefabs.HallDoor, stations, new Vector3(L.HallDoorX - L.DoorWidth * 0.5f, 0, L.FoyerDepth), 0).GetComponent<HallDoor>();
             var projector = Instance(prefabs.Projector, stations, new Vector3(14.6f, 0, 22f), 90).GetComponent<Cinema.Game.Projector>();
             var lights = Instance(prefabs.LightSwitch, stations, new Vector3(28.4f, 1.1f, L.FoyerDepth + 0.2f), 0).GetComponent<LightSwitch>();
@@ -197,6 +198,21 @@ namespace Cinema.Editor
             go.transform.SetParent(parent, false);
             go.transform.SetPositionAndRotation(worldPosition, Quaternion.Euler(0, yaw, 0));
             return go.transform;
+        }
+
+        private static void BuildBucketShelf(Transform parent)
+        {
+            var config = new Cinema.Core.GameConfig();
+            var root = GreyboxKit.Empty("PopcornStorageShelf", parent, new Vector3(L.PopcornX - 2.8f, 0, L.StandZ));
+            var box = root.AddComponent<BoxCollider>();
+            box.center = Vector3.up * (config.BucketShelfHeight - config.BucketShelfThickness / 2);
+            box.size = new Vector3(config.BucketShelfWidth, config.BucketShelfThickness, config.BucketShelfDepth);
+            Transform visual = GreyboxKit.Empty("Visual", root.transform, Vector3.zero).transform;
+            GreyboxKit.Box("Top", visual, box.center, box.size, GreyboxMaterials.Shelf, false);
+            foreach (float side in new[] { -1f, 1f })
+                GreyboxKit.Box("Leg", visual, new Vector3(side * (config.BucketShelfWidth / 2 - config.BucketShelfThickness),
+                    config.BucketShelfHeight / 2, 0), new Vector3(config.BucketShelfThickness,
+                    config.BucketShelfHeight, config.BucketShelfDepth), GreyboxMaterials.Shelf, false);
         }
 
         private static void BakeNavMesh()

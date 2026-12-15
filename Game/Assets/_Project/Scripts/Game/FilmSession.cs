@@ -48,8 +48,6 @@ namespace Cinema.Game
             if (phase == DayPhase.BoxOffice)
             {
                 door.Close();
-                foreach (var tool in HeldTool.All.ToArray())
-                    if (!tool.IsHeld && tool.GetComponent<Bucket>() != null) tool.GetComponent<Bucket>().Consume();
             }
             else if (phase == DayPhase.Film)
             {

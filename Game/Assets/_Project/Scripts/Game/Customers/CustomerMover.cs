@@ -79,6 +79,7 @@ namespace Cinema.Game
         {
             moving = false;
             agent.enabled = false;
+            // Retain the full capsule for aiming. StandPoint keeps walkers in the row's clear lane.
             Vector3 oldPosition = transform.position;
             Quaternion oldRotation = transform.rotation;
             if (look != null) look.VisualPose(out oldPosition, out oldRotation);

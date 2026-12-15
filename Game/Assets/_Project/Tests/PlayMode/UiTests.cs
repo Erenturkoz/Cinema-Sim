@@ -245,11 +245,13 @@ namespace Cinema.Tests.PlayMode
             float average = game.Review.Average;
             int expected = Demand.CustomersFor(10, average, game.Config);
             Assert.Greater(expected, 10, "a good day brings more customers");
+            game.Seed = 123;
+            int randomized = Demand.SessionCustomers(expected, new System.Random(123), game.Config);
             Submit(Root("DayEnd").Q<Button>("next"));
             yield return null;
             Assert.AreEqual(2, game.Flow.Day);
             Assert.AreEqual(DayPhase.BoxOffice, game.Flow.Phase);
-            Assert.AreEqual(expected, game.Spawner.SessionCount);
+            Assert.AreEqual(randomized, game.Spawner.SessionCount);
             Assert.IsFalse(Shown("DayEnd", "dayend"));
             Assert.IsFalse(game.InputLocked);
             Assert.IsFalse(game.CursorFree);

@@ -145,6 +145,7 @@ namespace Cinema.Tests.PlayMode
             yield return null; yield return null;
             Release(keyboard.eKey);
             Assert.AreEqual(ToolType.Flashlight, hand.Held, "E on a looked-at tool should pick it up");
+            yield return null; // let the released E arrive: the G event would otherwise carry E as pressed again
 
             Press(keyboard.gKey);
             yield return null; yield return null;

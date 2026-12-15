@@ -21,6 +21,7 @@ namespace Cinema.Game
         private bool ejected;
 
         public int Id { get; private set; }
+        public float SpawnedAt { get; private set; }
         public CustomerState State { get; private set; }
         public CustomerMood Mood { get; private set; }
         public bool HasTicket { get; private set; }
@@ -38,6 +39,7 @@ namespace Cinema.Game
             spawner = owner;
             game = CinemaGame.Instance;
             Id = id;
+            SpawnedAt = Time.time;
             WantsPopcorn = wantsPopcorn;
             Mood = new CustomerMood(game.Config);
             Mover = GetComponent<CustomerMover>();

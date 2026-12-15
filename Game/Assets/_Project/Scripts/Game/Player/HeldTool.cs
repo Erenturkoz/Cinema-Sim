@@ -91,19 +91,15 @@ namespace Cinema.Game
         public void DropAt(Vector3 position, float yaw)
         {
             Release();
-            var bucket = GetComponent<Bucket>();
-            if (bucket != null && !bucket.Fill.IsFull)
-            {
-                bucket.Consume();
-                return;
-            }
             transform.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
+            // Interactor can raycast this frame, before the next physics step.
+            Physics.SyncTransforms();
         }
 
         public void ReturnHome()
         {
             var bucket = GetComponent<Bucket>();
-            if (bucket != null) { bucket.Consume(); return; } // buckets have no shelf: a lost one is simply gone
+            if (bucket != null) { bucket.Consume(); return; } // a lost bucket has no individual home pose
             Release();
             transform.SetParent(homeParent, true);
             transform.SetPositionAndRotation(homePosition, homeRotation);
@@ -113,13 +109,29 @@ namespace Cinema.Game
         public void ReturnHomeIfUnreachable(float reachMeters)
         {
             if (IsHeld) return;
-            if (!NavMesh.SamplePosition(transform.position, out _, reachMeters, NavMesh.AllAreas)) ReturnHome();
+            var config = CinemaGame.Instance.Config;
+            // Search at floor height as well: a counter top is not itself walkable.
+            Vector3 ground = transform.position;
+            if (Physics.Raycast(ground + Vector3.up * config.PlacementSkin, Vector3.down, out var hit,
+                config.PlacementFloorProbeDepth, ~((1 << GameLayers.ToolIndex) | (1 << GameLayers.PlayerIndex) |
+                (1 << GameLayers.CustomerIndex) | Physics.IgnoreRaycastLayer), QueryTriggerInteraction.Ignore))
+                ground.y = hit.point.y;
+            bool reachable = NavMesh.SamplePosition(ground, out var nav, reachMeters + config.BucketShelfHeight, NavMesh.AllAreas);
+            if (reachable)
+            {
+                Vector3 horizontal = nav.position - transform.position;
+                horizontal.y = 0;
+                reachable = horizontal.magnitude <= reachMeters && Mathf.Abs(nav.position.y - transform.position.y) <= config.InteractDistance;
+            }
+            if (!reachable) ReturnHome();
         }
 
         public string PromptKey(Interactor who)
         {
             if (IsHeld) return "";
-            return who.Hand.Held == ToolType.None ? "prompt.take_tool" : "prompt.hands_full";
+            if (who.Hand.Held != ToolType.None) return "prompt.hands_full";
+            var bucket = GetComponent<Bucket>();
+            return bucket != null && bucket.Fill.IsFull ? "prompt.take_full_bucket" : "prompt.take_tool";
         }
 
         public void Interact(Interactor who) { who.Hand.TryTake(this); }

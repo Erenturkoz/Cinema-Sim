@@ -61,6 +61,7 @@ namespace Cinema.Game
         private void BeginBoxOffice()
         {
             int count = Demand.CustomersFor(Config.BaseCustomers[Flow.Session], PreviousAverage, Config);
+            if (Flow.Day != 1 || Flow.Session != 0) count = Demand.SessionCustomers(count, Random, Config);
             spawner.BeginSession(count);
         }
 
@@ -120,6 +121,9 @@ namespace Cinema.Game
 
         private void OnPhaseChanged(DayPhase phase)
         {
+            if (phase == DayPhase.Summary)
+                foreach (var tool in HeldTool.All.ToArray())
+                    if (tool.TryGetComponent<Bucket>(out var bucket)) bucket.Consume();
             if (phase == DayPhase.BoxOffice)
             {
                 if (Flow.Session == 0)

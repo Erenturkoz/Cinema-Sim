@@ -26,7 +26,7 @@ namespace Cinema.Game
         {
             seat = null;
             if (customer == null) return false;
-            int free = -1;
+            int freeCount = 0;
             for (int i = 0; i < seats.Length; i++)
             {
                 if (owners[i] == customer)
@@ -34,12 +34,19 @@ namespace Cinema.Game
                     seat = seats[i];
                     return true;
                 }
-                if (free < 0 && owners[i] == null && !seats[i].Occupied) free = i;
+                if (owners[i] == null && !seats[i].Occupied) freeCount++;
             }
-            if (free < 0) return false;
-            owners[free] = customer;
-            seat = seats[free];
-            return true;
+            if (freeCount == 0) return false;
+            int choice = CinemaGame.Instance.Random.Next(freeCount);
+            for (int i = 0; i < seats.Length; i++)
+            {
+                if (owners[i] != null || seats[i].Occupied) continue;
+                if (choice-- != 0) continue;
+                owners[i] = customer;
+                seat = seats[i];
+                return true;
+            }
+            return false;
         }
 
         internal void Release(Customer customer)

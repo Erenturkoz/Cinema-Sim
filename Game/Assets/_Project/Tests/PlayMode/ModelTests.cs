@@ -96,6 +96,7 @@ namespace Cinema.Tests.PlayMode
             for (int run = 0; run < 2; run++)
             {
                 yield return Open(8, 0);
+                yield return WaitUntil(() => spawner.RemainingToSpawn == 0, 15, "all seeded looks spawned");
                 runs[run] = spawner.Customers.Select(c => c.GetComponent<CustomerVisual>().Look.name).ToArray();
             }
             Assert.AreEqual(8, runs[0].Length);
@@ -204,6 +205,7 @@ namespace Cinema.Tests.PlayMode
         public IEnumerator Customer_LooksAreChosenFromTheSeededRandom()
         {
             yield return Open(8, 0);
+            yield return WaitUntil(() => spawner.RemainingToSpawn == 0, 15, "all looks spawned");
             var looks = spawner.Customers.Select(c => c.GetComponent<CustomerVisual>().Look).ToArray();
             Assert.IsTrue(looks.All(l => l != null));
             Assert.Greater(looks.Distinct().Count(), 1, "eight customers should not all look alike");
