@@ -1,0 +1,36 @@
+using Cinema.Core;
+using NUnit.Framework;
+
+namespace Cinema.Tests.EditMode
+{
+    public class DemandTests
+    {
+        [TestCase(10, 3f, 10)]
+        [TestCase(10, 5f, 13)]
+        [TestCase(10, 1f, 7)]
+        [TestCase(40, 5f, 24)]
+        [TestCase(0, 3f, 1)]
+        [TestCase(10, 4f, 12)]
+        [TestCase(10, 2f, 9)]
+        public void CustomersFor_RoundsAwayFromZeroAndClamps(int baseCount, float stars, int expected)
+        {
+            Assert.AreEqual(expected, Demand.CustomersFor(baseCount, stars, new GameConfig()));
+        }
+
+        [TestCase(1, 0, 24, 0, 0, false)]
+        [TestCase(1, 1, 10, 10, 0, false)]
+        [TestCase(1, 1, 11, 10, .599, true)]
+        [TestCase(1, 1, 11, 10, .60, false)]
+        [TestCase(2, 0, 1, 0, .5, true)]
+        public void Sneaker_RespectsTutorialCapacityAndChance(int day, int session, int free, int expected, double roll, bool allowed)
+        {
+            Assert.AreEqual(allowed, Demand.AllowSneaker(day, session, free, expected, () => roll, new GameConfig()));
+        }
+
+        [Test]
+        public void CustomersFor_UsesConfiguration()
+        {
+            Assert.AreEqual(15, Demand.CustomersFor(10, 5, new GameConfig { DemandPerStar = .25f, Seats = 16 }));
+        }
+    }
+}

@@ -1,0 +1,57 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Cinema.uss" />
+    <ui:VisualElement name="hud" class="screen" picking-mode="Ignore">
+        <ui:VisualElement class="hint-wrap" picking-mode="Ignore">
+            <ui:VisualElement name="hint" class="hint hidden" picking-mode="Ignore">
+                <ui:VisualElement class="hint-dot" picking-mode="Ignore" />
+                <ui:Label name="hint-text" class="hint-text" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="clock-card" class="card top-left" picking-mode="Ignore">
+            <ui:Label name="day-label" class="small muted" picking-mode="Ignore" />
+            <ui:Label name="clock-label" class="small muted clock-label" picking-mode="Ignore" />
+            <ui:Label name="clock-time" class="clock" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="trouble" class="card trouble hidden" picking-mode="Ignore" />
+        <ui:VisualElement name="money-card" class="card top-right" picking-mode="Ignore">
+            <ui:Label name="money-label" class="small muted" picking-mode="Ignore" />
+            <ui:Label name="money" class="money" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="held-card" class="card bottom-left" picking-mode="Ignore">
+            <ui:Label name="held-label" class="small muted" picking-mode="Ignore" />
+            <ui:Label name="held" class="held" picking-mode="Ignore" />
+            <ui:VisualElement name="row-drop" class="drop-row hidden" picking-mode="Ignore">
+                <ui:VisualElement class="keycap" picking-mode="Ignore"><ui:Label name="drop-key" text="G" picking-mode="Ignore" /></ui:VisualElement>
+                <ui:Label name="text-drop" class="small" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="bucket-bar" class="bar hidden" picking-mode="Ignore">
+                <ui:VisualElement name="bucket-fill" class="bar-fill" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="crosshair" class="crosshair" picking-mode="Ignore" />
+
+        <ui:VisualElement name="prompts" class="prompts" picking-mode="Ignore">
+            <ui:VisualElement name="row-e" class="prompt-row hidden" picking-mode="Ignore">
+                <ui:VisualElement class="keycap" picking-mode="Ignore"><ui:Label text="E" picking-mode="Ignore" /></ui:VisualElement>
+                <ui:Label name="text-e" class="prompt-text" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="row-f" class="prompt-row hidden" picking-mode="Ignore">
+                <ui:VisualElement class="keycap" picking-mode="Ignore"><ui:Label text="F" picking-mode="Ignore" /></ui:VisualElement>
+                <ui:Label name="text-f" class="prompt-text" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="row-use" class="prompt-row hidden" picking-mode="Ignore">
+                <ui:VisualElement name="mouse-icon" class="keycap" picking-mode="Ignore" />
+                <ui:Label name="text-use" class="prompt-text" picking-mode="Ignore" />
+                <ui:Label name="text-hold" class="prompt-hold" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="toast" class="toast hidden" picking-mode="Ignore">
+            <ui:Label name="toast-text" class="toast-text" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

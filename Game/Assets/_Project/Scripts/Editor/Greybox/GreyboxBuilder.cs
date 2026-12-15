@@ -1,0 +1,214 @@
+using System.Collections.Generic;
+using System.IO;
+using Cinema.Game;
+using Unity.AI.Navigation;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using L = Cinema.Editor.GreyboxLayout;
+
+namespace Cinema.Editor
+{
+    /// <summary>
+    /// Batch: tools/unity.ps1 -Method Cinema.Editor.GreyboxBuilder.Build
+    /// Builds layers, materials, prefabs, the NavMesh and Scenes/Cinema.unity from code. Safe to run twice.
+    /// </summary>
+    public static class GreyboxBuilder
+    {
+        private const string InputPath = "Assets/_Project/Input/Controls.inputactions";
+        private const string NavMeshPath = "Assets/_Project/Scenes/CinemaNavMesh.asset";
+
+        public static void Build()
+        {
+            GreyboxProject.Apply();
+            GreyboxMaterials.CreateAll();
+            GreyboxPrefabs prefabs = GreyboxPrefabs.CreateAll();
+
+            Directory.CreateDirectory("Assets/_Project/Scenes");
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            GreyboxScenery.Configure();
+
+            var controls = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputPath);
+            if (controls == null) throw new FileNotFoundException("Missing " + InputPath);
+            var game = new GameObject("CinemaGame").AddComponent<CinemaGame>();
+            GreyboxKit.SetField(game, "controls", controls);
+            BuildAudio(game);
+
+            GreyboxScenery.BuildShell();
+            Light[] hallLights = GreyboxScenery.BuildLights();
+            var layout = PlaceObjects(prefabs, game, hallLights);
+            GreyboxKit.SetField(game, "spawner", layout.GetComponent<CustomerSpawner>());
+            var panel = GreyboxUi.Build();
+            GreyboxKit.SetField(game.GetComponent<ProblemRunner>(), "panel", panel);
+            BakeNavMesh();
+
+            EditorSceneManager.SaveScene(scene, GreyboxProject.ScenePath);
+            GreyboxProject.RegisterScene();
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[Cinema] Greybox built: {layout.Seats.Length} seats, scene {GreyboxProject.ScenePath}");
+        }
+
+        private static SceneLayout PlaceObjects(GreyboxPrefabs prefabs, CinemaGame game, Light[] hallLights)
+        {
+            Transform stations = new GameObject("Stations").transform;
+            Transform tools = new GameObject("Tools").transform;
+            Transform seatRoot = new GameObject("Seats").transform;
+
+            GameObject desk = Instance(prefabs.TicketDesk, stations, new Vector3(L.TicketDeskX, 0, L.DeskZ), 0);
+            var machine = Instance(prefabs.PopcornMachine, stations, new Vector3(L.PopcornX, 0, L.DeskZ), 0).GetComponent<PopcornMachine>();
+            Instance(prefabs.BucketStack, stations, new Vector3(L.PopcornX + 2.3f, 0, L.DeskZ), 0);
+            var door = Instance(prefabs.HallDoor, stations, new Vector3(L.HallDoorX - L.DoorWidth * 0.5f, 0, L.FoyerDepth), 0).GetComponent<HallDoor>();
+            var projector = Instance(prefabs.Projector, stations, new Vector3(14.6f, 0, 22f), 90).GetComponent<Cinema.Game.Projector>();
+            var lights = Instance(prefabs.LightSwitch, stations, new Vector3(28.4f, 1.1f, L.FoyerDepth + 0.2f), 0).GetComponent<LightSwitch>();
+            var screen = Instance(prefabs.FilmScreen, stations, new Vector3((L.HallLeft + L.HallRight) * 0.5f, L.PitTop + 1.2f, L.HallTop - 0.25f), 0).GetComponent<FilmScreen>();
+            GreyboxKit.SetField(projector, "door", door);
+            GreyboxKit.SetField(projector, "screen", screen);
+            GreyboxKit.SetObjectArray(lights, "hallLights", hallLights);
+            var session = game.gameObject.AddComponent<FilmSession>();
+            GreyboxKit.SetField(game.gameObject.AddComponent<ProblemRunner>(), "projector", projector);
+            var hallSound = Marker("HallSound", game.transform, new Vector3(
+                (L.HallLeft + L.HallRight) * .5f, 1.5f, (L.FoyerDepth + L.HallTop) * .5f));
+            GreyboxKit.SetField(game.GetComponent<ProblemRunner>(), "hallSound", hallSound);
+            GreyboxKit.SetField(session, "door", door);
+            GreyboxKit.SetField(session, "lights", lights);
+            GreyboxKit.SetField(session, "screen", screen);
+            GreyboxKit.SetField(session, "machine", machine);
+            GreyboxKit.SetField(session, "dirtPrefab", prefabs.Dirt);
+            var sessionData = new SerializedObject(session);
+            sessionData.FindProperty("hallBounds").boundsValue = new Bounds(
+                new Vector3((L.HallLeft + L.HallRight) * .5f, 0, (L.FoyerDepth + L.HallTop) * .5f),
+                new Vector3(L.HallRight - L.HallLeft, L.WallHeight * 2, L.HallDepth));
+            sessionData.ApplyModifiedPropertiesWithoutUndo();
+
+            Instance(prefabs.Flashlight, tools, new Vector3(1.8f, 1f, 23.55f), 180);
+            Instance(prefabs.Mop, tools, new Vector3(3.5f, 1f, 23.55f), 90);
+            Instance(prefabs.RepairKit, tools, new Vector3(5.2f, 1f, 23.55f), 180);
+
+            var seats = new List<Seat>();
+            for (int row = 0; row < L.Rows; row++)
+            for (int column = 0; column < L.Columns; column++)
+            {
+                GameObject go = Instance(prefabs.Seat, seatRoot,
+                    new Vector3(L.SeatX(column), L.RowTop(row), L.RowMinZ(row) + 0.5f), 0);
+                go.name = $"Seat_r{row}_c{column}";
+                var seat = go.GetComponent<Seat>();
+                seat.Row = row;
+                seat.Column = column;
+                EditorUtility.SetDirty(seat);
+                seats.Add(seat);
+            }
+
+            SceneLayout layout = BuildMarkers(seats);
+            GreyboxKit.SetField(layout, "CustomerPrefab", prefabs.Customer);
+            GameObject player = Instance(prefabs.Player, null, layout.BoxOfficeStand.position, 180);
+            player.name = "Player";
+            layout.gameObject.AddComponent<SeatMap>();
+            var spawner = layout.gameObject.AddComponent<CustomerSpawner>();
+            GreyboxKit.SetField(spawner, "desk", desk.GetComponent<TicketDesk>());
+            GreyboxKit.SetField(spawner, "view", player.GetComponentInChildren<Camera>().transform);
+            return layout;
+        }
+
+        private static GameObject Instance(GameObject prefab, Transform parent, Vector3 position, float yaw)
+        {
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            go.transform.SetParent(parent, false);
+            go.transform.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
+            return go;
+        }
+
+        private static void BuildAudio(CinemaGame game)
+        {
+            var hub = game.gameObject.AddComponent<AudioHub>();
+            var hubData = new SerializedObject(hub);
+            hubData.FindProperty("projectionBounds").boundsValue = new Bounds(
+                new Vector3((L.DepotRight + L.ProjectionRight) * .5f, 0, (L.FoyerDepth + L.ProjectionTop) * .5f),
+                new Vector3(L.ProjectionRight - L.DepotRight, L.WallHeight * 2, L.ProjectionTop - L.FoyerDepth));
+            hubData.ApplyModifiedPropertiesWithoutUndo();
+            var kinds = (Sfx[])System.Enum.GetValues(typeof(Sfx));
+            var clips = new AudioClip[kinds.Length];
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                string path = "Assets/_Project/Audio/" + kinds[i] + ".wav";
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+                var importer = (AudioImporter)AssetImporter.GetAtPath(path);
+                if (importer == null) throw new FileNotFoundException("Run tools/make_sfx.py first: " + path);
+                importer.forceToMono = true;
+                var settings = importer.defaultSampleSettings;
+                settings.preloadAudioData = true;
+                settings.loadType = AudioClipLoadType.DecompressOnLoad;
+                settings.compressionFormat = AudioCompressionFormat.PCM;
+                settings.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate;
+                importer.defaultSampleSettings = settings;
+                importer.SaveAndReimport();
+                clips[i] = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+                if (clips[i] == null) throw new FileNotFoundException(path);
+            }
+            GreyboxKit.SetObjectArray(hub, "clips", clips);
+        }
+
+        private static SceneLayout BuildMarkers(List<Seat> seats)
+        {
+            var root = new GameObject("Layout");
+            var layout = root.AddComponent<SceneLayout>();
+
+            Transform entrance = Marker("Entrance", root.transform, new Vector3(L.EntranceX, 0, -6f));
+            Transform exit = Marker("Exit", root.transform, new Vector3(L.EntranceX + 9f, 0, -6f));
+            Transform boxStand = Marker("BoxOfficeStand", root.transform, new Vector3(L.TicketDeskX, 0, L.StandZ), 180);
+            Transform popStand = Marker("PopcornStand", root.transform, new Vector3(L.PopcornX, 0, L.StandZ), 180);
+            Transform doorWait = Marker("HallDoorWait", root.transform, new Vector3(L.HallDoorX, 0, L.FoyerDepth - 1.6f));
+
+            Transform ticketRoot = Marker("TicketQueue", root.transform, new Vector3(L.TicketDeskX, 0, L.QueueFirstZ));
+            Transform popcornRoot = Marker("PopcornQueue", root.transform, new Vector3(L.PopcornX, 0, L.QueueFirstZ));
+            Transform foyerRoot = Marker("Foyer", root.transform, new Vector3(25f, 0, 12.4f));
+            var ticket = new Transform[8];
+            var popcorn = new Transform[8];
+            for (int i = 0; i < 8; i++)
+            {
+                float z = L.QueueFirstZ - i * L.QueueSpacing;
+                ticket[i] = Marker($"TicketQueue_{i}", ticketRoot, new Vector3(L.TicketDeskX, 0, z));
+                popcorn[i] = Marker($"PopcornQueue_{i}", popcornRoot, new Vector3(L.PopcornX, 0, z));
+            }
+            var foyer = new Transform[24];
+            for (int i = 0; i < 24; i++)
+            {
+                int column = i % 6, row = i / 6;
+                foyer[i] = Marker($"Foyer_{i}", foyerRoot, new Vector3(22f + 1.2f * column, 0, 10.6f + 1.2f * row));
+            }
+
+            GreyboxKit.SetField(layout, "Entrance", entrance);
+            GreyboxKit.SetField(layout, "Exit", exit);
+            GreyboxKit.SetField(layout, "Foyer", foyerRoot);
+            GreyboxKit.SetField(layout, "BoxOfficeStand", boxStand);
+            GreyboxKit.SetField(layout, "PopcornStand", popStand);
+            GreyboxKit.SetField(layout, "HallDoorWait", doorWait);
+            GreyboxKit.SetObjectArray(layout, "TicketQueue", ticket);
+            GreyboxKit.SetObjectArray(layout, "PopcornQueue", popcorn);
+            GreyboxKit.SetObjectArray(layout, "FoyerSpots", foyer);
+            GreyboxKit.SetObjectArray(layout, "Seats", seats.ToArray());
+            return layout;
+        }
+
+        private static Transform Marker(string name, Transform parent, Vector3 worldPosition, float yaw = 0)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.SetPositionAndRotation(worldPosition, Quaternion.Euler(0, yaw, 0));
+            return go.transform;
+        }
+
+        private static void BakeNavMesh()
+        {
+            var go = new GameObject("NavMesh");
+            var surface = go.AddComponent<NavMeshSurface>();
+            surface.collectObjects = CollectObjects.All;
+            surface.layerMask = 1 << 0;
+            surface.useGeometry = UnityEngine.AI.NavMeshCollectGeometry.RenderMeshes;
+            surface.BuildNavMesh();
+            AssetDatabase.DeleteAsset(NavMeshPath);
+            AssetDatabase.CreateAsset(surface.navMeshData, NavMeshPath);
+        }
+    }
+}

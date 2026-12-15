@@ -1,0 +1,161 @@
+/* Cinema Simulator UI: near-black warm panels, cream text, one gold accent, red only for trouble.
+   Sizes are for a 1920x1080 reference; the panel scales with the screen. */
+:root {
+    --panel: rgba(16, 12, 10, 0.88);
+    --panel-edge: rgba(231, 176, 74, 0.38);
+    --cream: rgb(243, 230, 200);
+    --cream-dim: rgba(243, 230, 200, 0.64);
+    --gold: rgb(231, 176, 74);
+    --gold-hover: rgb(247, 200, 110);
+    --red: rgb(235, 96, 86);
+    --ink: rgb(20, 15, 12);
+}
+
+.screen {
+    position: absolute;
+    left: 0; right: 0; top: 0; bottom: 0;
+    color: var(--cream);
+    font-size: 32px;
+}
+.hidden { display: none; }
+.card.trouble { right: 36px; top: 180px; border-left-color: var(--red); border-left-width: 6px; }
+.trouble-symptom { font-size: 30px; -unity-font-style: bold; margin-top: 4px; }
+.trouble-guide { font-size: 24px; color: var(--gold); margin-bottom: 6px; }
+.repair-track { margin: 42px 0 32px 0; height: 40px; background-color: rgba(243, 230, 200, 0.18); }
+.repair-zone { position: absolute; top: 0; bottom: 0; background-color: rgb(52, 165, 95); }
+.repair-needle { position: absolute; top: -12px; bottom: -12px; width: 8px; margin-left: -4px; background-color: var(--cream); }
+.repair-progress { -unity-text-align: middle-center; -unity-font-style: bold; }
+.repair-progress.miss { color: var(--red); }
+.repair-overlay { align-items: center; justify-content: center; }
+.dim { background-color: rgba(6, 4, 3, 0.74); align-items: center; justify-content: center; }
+
+.card {
+    position: absolute;
+    background-color: var(--panel);
+    border-radius: 16px;
+    border-width: 2px;
+    border-color: var(--panel-edge);
+    padding: 12px 24px 14px 24px;
+}
+.top-left { left: 36px; top: 32px; min-width: 330px; }
+.top-right { right: 36px; top: 32px; min-width: 190px; align-items: flex-end; }
+.bottom-left { left: 36px; bottom: 32px; min-width: 280px; }
+.small { font-size: 26px; }
+.muted { color: var(--cream-dim); }
+.clock { font-size: 68px; -unity-font-style: bold; letter-spacing: 1px; }
+.money { font-size: 52px; -unity-font-style: bold; color: var(--gold); }
+.held { font-size: 40px; -unity-font-style: bold; }
+.late .clock, .late .clock-label { color: var(--red); }
+.bar { height: 14px; width: 250px; margin-top: 8px; border-radius: 7px; background-color: rgba(243, 230, 200, 0.16); }
+.bar-fill { height: 100%; border-radius: 7px; background-color: var(--gold); }
+
+.hint-wrap { position: absolute; left: 0; right: 0; top: 28px; align-items: center; }
+.hint {
+    flex-direction: row; align-items: center;
+    max-width: 960px;
+    background-color: var(--panel);
+    border-radius: 34px;
+    border-width: 2px; border-color: var(--gold);
+    padding: 10px 34px 12px 22px;
+}
+.hint-dot { width: 16px; height: 16px; border-radius: 8px; margin-right: 16px; background-color: var(--gold); }
+.hint-text { font-size: 34px; white-space: normal; }
+
+.crosshair {
+    position: absolute; left: 50%; top: 50%;
+    width: 12px; height: 12px; margin-left: -6px; margin-top: -6px;
+    border-radius: 6px;
+    background-color: rgba(243, 230, 200, 0.9);
+    border-width: 2px; border-color: rgba(14, 10, 8, 0.8);
+}
+.crosshair.aiming { width: 18px; height: 18px; margin-left: -9px; margin-top: -9px; border-radius: 9px; background-color: var(--gold); }
+
+.prompts { position: absolute; left: 0; right: 0; top: 56%; align-items: center; }
+.prompt-row {
+    flex-direction: row; align-items: center;
+    margin-top: 10px;
+    padding: 8px 28px 8px 10px;
+    background-color: var(--panel);
+    border-radius: 14px;
+    border-width: 2px; border-color: var(--panel-edge);
+}
+.keycap {
+    width: 58px; height: 58px;
+    margin-right: 18px;
+    align-items: center; justify-content: center;
+    background-color: rgb(46, 36, 28);
+    border-radius: 10px;
+    border-width: 2px; border-bottom-width: 6px;
+    border-color: var(--gold);
+}
+.keycap Label { font-size: 34px; -unity-font-style: bold; color: var(--cream); }
+.prompt-text { font-size: 38px; -unity-font-style: bold; }
+.prompt-text.muted { color: var(--cream-dim); -unity-font-style: normal; }
+.drop-row { flex-direction: row; align-items: center; margin-top: 10px; }
+.prompt-hold { font-size: 26px; margin-left: 16px; color: var(--cream-dim); }
+
+.toast {
+    position: absolute; left: 0; right: 0; bottom: 150px;
+    align-items: center;
+}
+.toast-text {
+    font-size: 34px;
+    background-color: var(--panel);
+    border-radius: 14px;
+    border-width: 2px; border-color: var(--panel-edge);
+    padding: 10px 30px 12px 30px;
+    -unity-text-align: middle-center;
+}
+
+/* Panels shared by the day-end and pause screens */
+.panel {
+    width: 840px;
+    background-color: rgb(20, 15, 12);
+    border-radius: 24px;
+    border-width: 3px; border-color: var(--panel-edge);
+    padding: 26px 46px 30px 46px;
+}
+.title { font-size: 54px; -unity-font-style: bold; color: var(--gold); -unity-text-align: middle-center; letter-spacing: 2px; }
+.rule { height: 2px; margin-top: 12px; margin-bottom: 12px; background-color: rgba(243, 230, 200, 0.2); }
+.row { flex-direction: row; justify-content: space-between; align-items: center; margin-top: 6px; margin-bottom: 6px; }
+.row-label { font-size: 34px; }
+.row-value { font-size: 34px; -unity-font-style: bold; }
+.row-total .row-label { font-size: 44px; -unity-font-style: bold; color: var(--gold); }
+.row-total .row-value { font-size: 52px; color: var(--gold); }
+.row-total.loss .row-label, .row-total.loss .row-value { color: var(--red); }
+.stars { width: 270px; height: 50px; }
+.score-value { font-size: 40px; -unity-font-style: bold; margin-left: 18px; min-width: 70px; -unity-text-align: middle-right; }
+.comments-title { font-size: 24px; color: var(--cream-dim); margin-top: 10px; margin-bottom: 4px; letter-spacing: 1px; }
+.comment { font-size: 28px; -unity-font-style: italic; white-space: normal; margin-top: 8px; padding-left: 16px; border-left-width: 4px; border-color: var(--gold); }
+
+.btn {
+    margin: 0;
+    padding: 14px 48px 16px 48px;
+    border-width: 0;
+    border-radius: 14px;
+    background-color: var(--gold);
+    color: var(--ink);
+    font-size: 38px; -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+.btn:hover { background-color: var(--gold-hover); }
+.btn:active { background-color: rgb(200, 148, 52); }
+.btn-wide { align-self: center; margin-top: 20px; }
+.btn-ghost { background-color: rgba(243, 230, 200, 0.1); color: var(--cream); }
+.btn-ghost:hover { background-color: rgba(243, 230, 200, 0.2); }
+.btn-ghost:active { background-color: rgba(243, 230, 200, 0.28); }
+.btn-chip { font-size: 32px; padding: 8px 28px 10px 28px; margin-left: 10px; }
+.btn-chip.on { background-color: var(--gold); color: var(--ink); }
+.btn-chip.on:hover { background-color: var(--gold-hover); }
+
+.slider-hit { width: 330px; height: 48px; padding-left: 16px; padding-right: 16px; justify-content: center; }
+.slider-rail { height: 12px; border-radius: 6px; background-color: rgba(243, 230, 200, 0.2); }
+.slider-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background-color: var(--gold); }
+.slider-knob {
+    position: absolute; top: -10px; margin-left: -16px;
+    width: 32px; height: 32px; border-radius: 16px;
+    background-color: var(--cream);
+    border-width: 3px; border-color: var(--gold);
+}
+.slider-value { font-size: 32px; -unity-font-style: bold; margin-left: 18px; min-width: 56px; -unity-text-align: middle-right; }
+.pause-hint { font-size: 26px; color: var(--cream-dim); -unity-text-align: middle-center; margin-top: 22px; }

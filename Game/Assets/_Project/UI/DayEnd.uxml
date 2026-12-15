@@ -1,0 +1,41 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Cinema.uss" />
+    <ui:VisualElement name="dayend" class="screen dim hidden">
+        <ui:VisualElement class="panel">
+            <ui:Label name="title" class="title" />
+            <ui:VisualElement class="rule" />
+            <ui:VisualElement class="row">
+                <ui:Label name="l-tickets" class="row-label" />
+                <ui:Label name="v-tickets" class="row-value" />
+            </ui:VisualElement>
+            <ui:VisualElement class="row">
+                <ui:Label name="l-popcorn" class="row-label" />
+                <ui:Label name="v-popcorn" class="row-value" />
+            </ui:VisualElement>
+            <ui:VisualElement class="row">
+                <ui:Label name="l-expenses" class="row-label" />
+                <ui:Label name="v-expenses" class="row-value" />
+            </ui:VisualElement>
+            <ui:VisualElement class="rule" />
+            <ui:VisualElement name="row-profit" class="row row-total">
+                <ui:Label name="l-profit" class="row-label" />
+                <ui:Label name="v-profit" class="row-value" />
+            </ui:VisualElement>
+            <ui:VisualElement class="rule" />
+            <ui:VisualElement class="row">
+                <ui:Label name="l-score" class="row-label" />
+                <ui:VisualElement style="flex-direction: row; align-items: center;">
+                    <ui:VisualElement name="stars" class="stars" />
+                    <ui:Label name="v-score" class="score-value" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="row-sneakers" class="row hidden">
+                <ui:Label name="l-sneakers" class="row-label" />
+                <ui:Label name="v-sneakers" class="row-value" />
+            </ui:VisualElement>
+            <ui:Label name="comments-title" class="comments-title" />
+            <ui:VisualElement name="comments" />
+            <ui:Button name="next" class="btn btn-wide" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
