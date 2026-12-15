@@ -110,3 +110,14 @@ Alınan her şey uzaktan bakınca fark edilmelidir. Alışveriş ve ilk sabah g�
 ## 12. Yapana bırakılanlar
 
 Ekran yerleşimi, çalışanların duracağı yerler, sesler, kayıt dosyasının biçimi.
+
+## 13. Oynanış değişiklikleri (kullanıcının isteği, 2026-12-15)
+
+İlk oynayıştan sonra istendi ve büyümeden önce yapılır. İlk sürüm tasarımındaki ilgili kuralların yerine geçer.
+
+- **Bilet ekranı:** Sıranın önündeki müşteri boş bir koltuk söyler ("D4 olsun lütfen"). Oyuncu gişe bilgisayarında salon planından o koltuğu seçip bileti keser. Yanlış koltukta satış olmaz, müşteri 5 memnuniyet kaybeder. Ekran açıkken zaman durmaz. Gişe görevlisi aynı satışı ekransız yapar.
+- **Eşya bırakma:** `G` eşyayı bakılan yüzeye koyar; yeri önceden gösterilir.
+- **Mısır depolama:** Kovalar doluluğunu koruyarak bırakılır, aynı günün sonraki seanslarında satılır, gün sonunda atılır. Büfede 8 kovalık raf vardır, ortada en çok 12 kova durur.
+- **Koltuklar:** Müşteriler sırayla değil rastgele koltuklara oturur.
+- **Geliş:** Seansın müşteri sayısı beklenenin %30 altı ile üstü arasında değişir; müşteriler düzensiz aralıklarla, tek tek ya da 2-4 kişilik gruplarla gelir. İlk günün ilk seansında sayı sabittir.
+- **Gişe görevlisinin hızı** (bölüm 6 ve 11) bu düzensiz gelişe göre yeniden ölçülür.
