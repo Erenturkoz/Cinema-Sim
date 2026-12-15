@@ -8,15 +8,31 @@ namespace Cinema.Game
         private Seat[] seats;
         private Renderer[] lamps;
         private SeatMap map;
+        private SceneLayout layout;
         [SerializeField] private Material lampMaterial; // an asset, so the build contains its shader
         private MaterialPropertyBlock block;
         private int lastRevision = -1;
         private void Start()
         {
-            var layout = FindFirstObjectByType<SceneLayout>();
+            layout = FindFirstObjectByType<SceneLayout>();
             if (layout == null) return;
             map = layout.GetComponent<SeatMap>();
-            PreparePlan(layout.Seats, map.IsSold);
+            layout.SeatsChanged += Rebuild;
+            Rebuild();
+        }
+        private void OnDestroy()
+        {
+            if (layout != null) layout.SeatsChanged -= Rebuild;
+        }
+        private void Rebuild()
+        {
+            if (lamps != null)
+                foreach (var lamp in lamps)
+                {
+                    lamp.gameObject.SetActive(false);
+                    Destroy(lamp.gameObject);
+                }
+            PreparePlan(layout.ActiveSeats, map.IsSold);
         }
         public void PreparePlan(Seat[] plan, System.Func<Seat, bool> sold)
         {

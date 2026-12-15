@@ -53,7 +53,7 @@ namespace Cinema.Tests.PlayMode
             FilmSession.Instance.Door.Interact(null);
             Assert.IsTrue(game.Flow.TryStartFilm());
             var before = glow.color;
-            foreach (var seat in game.Spawner.Layout.Seats)
+            foreach (var seat in game.Spawner.Layout.ActiveSeats)
             {
                 if (seat.Row != 0) continue;
                 float d = Vector3.Distance(glow.transform.position, seat.SitPoint.position + Vector3.up);

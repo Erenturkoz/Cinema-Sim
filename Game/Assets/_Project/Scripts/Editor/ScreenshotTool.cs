@@ -143,10 +143,10 @@ namespace Cinema.Editor
 
             // Hall with house lights on and mixed seated customers.
             string[] seated = { "SitIdle", "Eat", "SitIdle", "PhoneSit", "Eat", "SitIdle" };
-            for (int i = 0; i < layout.Seats.Length; i++)
+            for (int i = 0; i < layout.ActiveSeats.Length; i++)
             {
                 if (i % 3 == 2) continue;
-                Seat seat = layout.Seats[i];
+                Seat seat = layout.ActiveSeats[i];
                 string clip = seated[i % seated.Length];
                 Person(seat.SitPoint.position, seat.SitPoint.rotation, clip, (i * 0.37f) % 1f, clip == "Eat", clip == "PhoneSit");
             }
@@ -164,17 +164,17 @@ namespace Cinema.Editor
                 if (l.transform.parent != null && l.transform.parent.name == "HallLights") l.enabled = false;
             PaintFilm(Object.FindFirstObjectByType<FilmScreen>(), config, 1, 7f);
             Clear(spawned);
-            for (int i = 0; i < layout.Seats.Length; i++)
+            for (int i = 0; i < layout.ActiveSeats.Length; i++)
             {
                 if (i % 3 == 2) continue;
-                Seat seat = layout.Seats[i];
+                Seat seat = layout.ActiveSeats[i];
                 string clip = seated[i % seated.Length];
                 Person(seat.SitPoint.position, seat.SitPoint.rotation, clip, (i * 0.37f) % 1f, clip == "Eat", clip == "PhoneSit");
             }
             Shoot(camera, "task-12b-film-back", new Vector3(24f, 1.7f, 17.6f), new Vector3(24f, 1.4f, 33f));
             Shoot(camera, "task-12b-film-aisle", new Vector3(30.5f, 1.6f, 17.2f), new Vector3(23f, 0.8f, 28f));
-            Shoot(camera, "task-12b-phone-aisle", new Vector3(30.2f, 1.5f, 21f), layout.Seats[10].SitPoint.position + Vector3.up * .8f);
-            Shoot(camera, "task-12b-phone-close", new Vector3(26.2f, 1.5f, 19.4f), layout.Seats[10].SitPoint.position + Vector3.up * .9f);
+            Shoot(camera, "task-12b-phone-aisle", new Vector3(30.2f, 1.5f, 21f), layout.ActiveSeats[10].SitPoint.position + Vector3.up * .8f);
+            Shoot(camera, "task-12b-phone-close", new Vector3(26.2f, 1.5f, 19.4f), layout.ActiveSeats[10].SitPoint.position + Vector3.up * .9f);
             Clear(spawned);
 
             // Phone talker alone in lit surroundings, for the hand position.

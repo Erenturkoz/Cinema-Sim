@@ -25,7 +25,7 @@ namespace Cinema.Core
         public float PreviousAverage { get; private set; }
         public event Action Changed;
         public bool Owns(Upgrade upgrade) => owned.Contains(upgrade);
-        internal bool IsActive(Upgrade upgrade) => active.Contains(upgrade);
+        public bool IsActive(Upgrade upgrade) => active.Contains(upgrade);
         public bool IsHired(StaffRole role) => hired.Contains(role);
         public bool WorksToday(StaffRole role) => working.Contains(role);
 
@@ -134,7 +134,7 @@ namespace Cinema.Core
             ReadNames(save.Upgrades, career.owned);
             ReadNames(save.Staff, career.hired);
             career.ended = save.AtDayEnd;
-            if (career.ended) career.active.UnionWith(career.owned);
+            career.active.UnionWith(career.owned);
             return career;
         }
 

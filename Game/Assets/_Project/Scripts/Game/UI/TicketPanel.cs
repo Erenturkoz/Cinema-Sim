@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Cinema.Core;
@@ -15,6 +15,12 @@ namespace Cinema.Game
         public TicketPanelView(VisualElement root, Seat[] seats, Action<Seat, bool> select, Action sell)
         {
             this.root = root;
+            root.Q<Button>("sell").clicked += sell;
+            SetSeats(seats, select);
+        }
+        public void SetSeats(Seat[] seats, Action<Seat, bool> select)
+        {
+            buttons.Clear();
             var grid = root.Q("seats"); grid.Clear();
             foreach (var row in seats.GroupBy(s => s.Row).OrderBy(g => g.Key))
             {
@@ -31,7 +37,6 @@ namespace Cinema.Game
                 }
                 grid.Add(line);
             }
-            root.Q<Button>("sell").clicked += sell;
         }
         public void Apply(Func<Seat, bool> sold, Seat selected, int occupied, int waiting, int price, string message, bool busy)
         {
@@ -72,7 +77,7 @@ namespace Cinema.Game
         private int openedFrame;
         private Customer serving;
         private string messageKey = "ticket.choose";
-        private string messageSeat = "";
+        private SceneLayout layout;
         /// <summary>View over the monitor, relative to the desk: the customer's face left, the hall plan right.</summary>
         public static readonly Vector3 EyeOffset = new Vector3(-.45f, 1.85f, 1.0f);
         public static readonly Vector3 LookOffset = new Vector3(-1.0f, 1.45f, -1.1f);
@@ -86,9 +91,12 @@ namespace Cinema.Game
             root.pickingMode = PickingMode.Ignore;
             cameraView = game.Spawner.View.GetComponent<Camera>();
             arms = cameraView.GetComponentInParent<PlayerArms>();
-            view = new TicketPanelView(root, game.Spawner.Layout.Seats, Select, Sell);
+            layout = game.Spawner.Layout;
+            view = new TicketPanelView(root, layout.ActiveSeats, Select, Sell);
+            layout.SeatsChanged += Rebuild;
             game.EscapePressed += Close; game.InputLockAdded += OnLock; game.Flow.PhaseChanged += OnPhase;
         }
+        private void Rebuild() => view.SetSeats(layout.ActiveSeats, Select);
         private void OnLock(object owner) { if (!ReferenceEquals(owner, this)) Close(); }
         private void OnPhase(DayPhase phase) { if (phase != DayPhase.BoxOffice) Close(); }
         public void Open(TicketDesk source)
@@ -128,7 +136,6 @@ namespace Cinema.Game
             if (!IsOpen || desk.IsPrinting) return;
             SyncCustomer();
             if (Selected == null) return;
-            messageSeat = serving != null ? serving.RequestedSeatName : "";
             var result = desk.TrySell(Selected);
             messageKey = result == TicketSaleResult.Sold ? "ticket.printing" : result == TicketSaleResult.WrongSeat ?
                 "ticket.objection" : result == TicketSaleResult.AlreadySold ? "ticket.already_sold" : "ticket.no_customer";
@@ -158,7 +165,7 @@ namespace Cinema.Game
             if (!IsOpen) return;
             var queue = game.Spawner.TicketQueue;
             view.Apply(game.Spawner.Seats.IsSold, Selected, game.Spawner.Seats.Sales.SoldCount,
-                queue.Count + queue.WaitingCount, game.Config.TicketPrice, Loc.T(messageKey, messageSeat), desk.IsPrinting);
+                queue.Count + queue.WaitingCount, game.Config.TicketPrice, Loc.T(messageKey, serving != null ? serving.RequestedSeatName : ""), desk.IsPrinting);
         }
         private void LateUpdate()
         {
@@ -178,6 +185,7 @@ namespace Cinema.Game
         private void OnDisable() => Close();
         private void OnDestroy()
         {
+            if (layout != null) layout.SeatsChanged -= Rebuild;
             if (game == null) return;
             game.EscapePressed -= Close; game.InputLockAdded -= OnLock; game.Flow.PhaseChanged -= OnPhase;
         }

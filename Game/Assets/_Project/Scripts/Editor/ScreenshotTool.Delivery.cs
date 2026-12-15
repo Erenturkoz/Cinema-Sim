@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -15,6 +15,37 @@ namespace Cinema.Editor
 {
     public static partial class ScreenshotTool
     {
+        private static void CaptureUpgrades(Camera camera, SceneLayout layout)
+        {
+            float fov = camera.fieldOfView;
+            var machine = Object.FindFirstObjectByType<PopcornMachine>().transform;
+            var projector = Object.FindFirstObjectByType<Cinema.Game.Projector>().transform;
+            var screen = Object.FindFirstObjectByType<FilmScreen>().GetComponent<Collider>().bounds.center;
+            try
+            {
+                foreach (bool upgraded in new[] { false, true })
+                {
+                    foreach (var visual in layout.Upgrades) visual.Apply(upgraded);
+                    string state = upgraded ? "after" : "before";
+                    string hall = upgraded ? "e-hall-5rows" : "e-hall-4rows";
+                    camera.fieldOfView = GreyboxLayout.SurveyFov;
+                    Shoot(camera, hall, GreyboxLayout.HallSurveyEye, GreyboxLayout.HallSurveyTarget);
+                    Seat front = (upgraded ? layout.FifthRowSeats : layout.ActiveSeats)[GreyboxLayout.Columns / 2];
+                    Shoot(camera, hall + "-front", front.transform.position + Vector3.up * GreyboxLayout.SeatedEyeHeight, screen);
+                    Shoot(camera, "e-entrance-" + state, GreyboxLayout.EntranceSurveyEye, GreyboxLayout.EntranceSurveyTarget);
+                    Shoot(camera, "e-popcorn-" + state, machine.position + GreyboxLayout.MachineSurveyOffset,
+                        machine.position + Vector3.up);
+                    Shoot(camera, "e-projector-" + state, projector.position + GreyboxLayout.ProjectorSurveyOffset,
+                        projector.position + Vector3.up);
+                }
+            }
+            finally
+            {
+                foreach (var visual in layout.Upgrades) visual.Apply(false);
+                camera.fieldOfView = fov;
+            }
+        }
+
         public static Vector2Int DeliveryResolution => new Vector2Int(1920, 1080);
 
         /// <summary>Use the real player's base camera with its depth-clearing arms overlay.</summary>
@@ -64,6 +95,7 @@ namespace Cinema.Editor
                 Shoot(camera, "c2-warmup", new Vector3(25, 1.6f, 11), new Vector3(27, 1.7f, 16));
                 Shoot(camera, "c2-foyer-hall-door", new Vector3(25, 1.6f, 11), new Vector3(27, 1.7f, 16));
                 Shoot(camera, "c2-entrance-outside", new Vector3(13, 1.6f, -6), new Vector3(13, 2.5f, 0));
+                CaptureUpgrades(camera, Object.FindFirstObjectByType<SceneLayout>());
                 Shoot(camera, "c2-tool-shelf", new Vector3(3.5f, 1.6f, 20.2f), new Vector3(3.5f, .65f, 23.55f));
                 var lights = Object.FindFirstObjectByType<LightSwitch>();
                 Vector3 switchFace = lights.transform.position + Vector3.up * .1f;
@@ -116,9 +148,9 @@ namespace Cinema.Editor
             var look = customer.GetComponent<CustomerVisual>(); look.SelectBody(0); look.SetLook(2); Sample(look.Animator, "Idle", .3f);
             foreach (Transform child in customer.GetComponentsInChildren<Transform>(true))
                 if (child.name == "Icons") child.gameObject.SetActive(false);
-            var sold = new HashSet<Seat>(layout.Seats.Take(5));
-            desk.GetComponentInChildren<TicketMonitor>().PreparePlan(layout.Seats, sold.Contains);
-            Seat selected = layout.Seats.First(s => s.Row == 3 && s.Column == 3);
+            var sold = new HashSet<Seat>(layout.ActiveSeats.Take(5));
+            desk.GetComponentInChildren<TicketMonitor>().PreparePlan(layout.ActiveSeats, sold.Contains);
+            Seat selected = layout.ActiveSeats.First(s => s.Row == 3 && s.Column == 3);
             var settings = GreyboxUi.CreatePanelSettings();
             string language = Loc.Language;
             try
@@ -138,7 +170,7 @@ namespace Cinema.Editor
                         new HudView(hudRoot).Apply(new HudState { Visible = true, Day = 1, Session = 0, Sessions = 3,
                             ClockKey = "hud.clock.box", ClockSeconds = 63, Money = 50, HeldKey = "hud.held.None", BucketPercent = -1, CursorFree = true });
                         root.Q("ticket-panel").RemoveFromClassList("hidden");
-                        new TicketPanelView(root, layout.Seats, (_, __) => { }, () => { }).Apply(sold.Contains, selected, 5, 3, 10,
+                        new TicketPanelView(root, layout.ActiveSeats, (_, __) => { }, () => { }).Apply(sold.Contains, selected, 5, 3, 10,
                             Loc.T("ticket.choose"), false);
                         var bubble = root.Q<UnityEngine.UIElements.Label>("seat-bubble");
                         bubble.RemoveFromClassList("hidden"); bubble.text = Loc.T("ticket.request.1", selected.Name);

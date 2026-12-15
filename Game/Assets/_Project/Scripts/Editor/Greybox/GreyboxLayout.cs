@@ -31,6 +31,21 @@ namespace Cinema.Editor
         public const int Columns = 6;
         public const float RowDepth = 2f;
         public const float RowStep = 0.25f;
+        public const float SeatInset = .5f;
+        public const float PitSeatInset = .75f;
+        public const float SeatedEyeHeight = 1.2f;
+        public const float ExtraFoyerZ = 9.4f;
+        public const float EntranceSignY = 2.8f;
+        public const float FacadeZ = -WallThickness / 2;
+        public const float InnerPosterOffset = 2.8f;
+        public const float OuterPosterOffset = 4.5f;
+        public const float SurveyFov = 55;
+        public static readonly UnityEngine.Vector3 HallSurveyEye = new UnityEngine.Vector3(21, 2.8f, 16.7f);
+        public static readonly UnityEngine.Vector3 HallSurveyTarget = new UnityEngine.Vector3(24, .3f, 26);
+        public static readonly UnityEngine.Vector3 EntranceSurveyEye = new UnityEngine.Vector3(EntranceX, 1.6f, -7);
+        public static readonly UnityEngine.Vector3 EntranceSurveyTarget = new UnityEngine.Vector3(EntranceX, 2, 0);
+        public static readonly UnityEngine.Vector3 MachineSurveyOffset = new UnityEngine.Vector3(1.2f, 1.6f, -2.3f);
+        public static readonly UnityEngine.Vector3 ProjectorSurveyOffset = new UnityEngine.Vector3(-1.5f, 1.6f, -2);
         public const float SeatPitch = 1.1f;
         public static readonly float SeatLaneOffset = new Cinema.Core.GameConfig().CustomerSeatLaneOffset;
 

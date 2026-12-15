@@ -42,13 +42,13 @@ namespace Cinema.Editor
             GreyboxKit.SetField(game, "spawner", layout.GetComponent<CustomerSpawner>());
             var panel = GreyboxUi.Build();
             GreyboxKit.SetField(game.GetComponent<ProblemRunner>(), "panel", panel);
-            try { BakeNavMesh(); }
+            try { BakeNavMesh(layout); }
             finally { GreyboxFoyer.RemoveBakeProxies(); }
 
             EditorSceneManager.SaveScene(scene, GreyboxProject.ScenePath);
             GreyboxProject.RegisterScene();
             AssetDatabase.SaveAssets();
-            Debug.Log($"[Cinema] Greybox built: {layout.Seats.Length} seats, scene {GreyboxProject.ScenePath}");
+            Debug.Log($"[Cinema] Greybox built: {layout.ActiveSeats.Length} seats, scene {GreyboxProject.ScenePath}");
         }
 
         private static SceneLayout PlaceObjects(GreyboxPrefabs prefabs, CinemaGame game, Light[] hallLights)
@@ -90,20 +90,32 @@ namespace Cinema.Editor
             Instance(prefabs.RepairKit, tools, new Vector3(5.2f, 1f, 23.55f), 180);
 
             var seats = new List<Seat>();
-            for (int row = 0; row < L.Rows; row++)
+            var extra = new List<Seat>();
+            var pit = GreyboxKit.Empty("FifthRow", seatRoot, Vector3.zero);
+            var rowVisual = seatRoot.gameObject.AddComponent<UpgradeVisual>();
+            rowVisual.upgrade = Cinema.Core.Upgrade.FifthRow;
+            rowVisual.after = pit;
+            for (int row = 0; row <= L.Rows; row++)
             for (int column = 0; column < L.Columns; column++)
             {
-                GameObject go = Instance(prefabs.Seat, seatRoot,
-                    new Vector3(L.SeatX(column), L.RowTop(row), L.RowMinZ(row) + 0.5f), 0);
+                bool inPit = row == L.Rows;
+                float height = inPit ? L.PitTop : L.RowTop(row);
+                float z = inPit ? L.PitMinZ + L.PitSeatInset : L.RowMinZ(row) + L.SeatInset;
+                GameObject go = Instance(prefabs.Seat, inPit ? pit.transform : seatRoot,
+                    new Vector3(L.SeatX(column), height, z), 0);
                 go.name = $"Seat_r{row}_c{column}";
                 var seat = go.GetComponent<Seat>();
                 seat.Row = row;
                 seat.Column = column;
                 EditorUtility.SetDirty(seat);
-                seats.Add(seat);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(seat);
+                (inPit ? extra : seats).Add(seat);
             }
 
             SceneLayout layout = BuildMarkers(seats);
+            GreyboxKit.SetObjectArray(layout, "FifthRowSeats", extra.ToArray());
+            GreyboxKit.SetObjectArray(layout, "Upgrades", Object.FindObjectsByType<UpgradeVisual>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None));
             GreyboxKit.SetField(layout, "CustomerPrefab", prefabs.Customer);
             GameObject player = Instance(prefabs.Player, null, layout.BoxOfficeStand.position, 180);
             player.name = "Player";
@@ -174,11 +186,11 @@ namespace Cinema.Editor
                 ticket[i] = Marker($"TicketQueue_{i}", ticketRoot, new Vector3(L.TicketDeskX, 0, z));
                 popcorn[i] = Marker($"PopcornQueue_{i}", popcornRoot, new Vector3(L.PopcornX, 0, z));
             }
-            var foyer = new Transform[24];
-            for (int i = 0; i < 24; i++)
+            var foyer = new Transform[(L.Rows + 1) * L.Columns];
+            for (int i = 0; i < foyer.Length; i++)
             {
-                int column = i % 6, row = i / 6;
-                foyer[i] = Marker($"Foyer_{i}", foyerRoot, new Vector3(22f + 1.2f * column, 0, 10.6f + 1.2f * row));
+                int column = i % L.Columns, row = i / L.Columns;
+                foyer[i] = Marker($"Foyer_{i}", foyerRoot, new Vector3(22f + 1.2f * column, 0, row == L.Rows ? L.ExtraFoyerZ : 10.6f + 1.2f * row));
             }
 
             GreyboxKit.SetField(layout, "Entrance", entrance);
@@ -190,7 +202,7 @@ namespace Cinema.Editor
             GreyboxKit.SetObjectArray(layout, "TicketQueue", ticket);
             GreyboxKit.SetObjectArray(layout, "PopcornQueue", popcorn);
             GreyboxKit.SetObjectArray(layout, "FoyerSpots", foyer);
-            GreyboxKit.SetObjectArray(layout, "Seats", seats.ToArray());
+            GreyboxKit.SetObjectArray(layout, "baseSeats", seats.ToArray());
             return layout;
         }
 
@@ -217,16 +229,31 @@ namespace Cinema.Editor
                     config.BucketShelfHeight, config.BucketShelfDepth), GreyboxMaterials.Shelf, false);
         }
 
-        private static void BakeNavMesh()
+        private static void BakeNavMesh(SceneLayout layout)
         {
             var go = new GameObject("NavMesh");
             var surface = go.AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.All;
             surface.layerMask = 1 << 0;
             surface.useGeometry = UnityEngine.AI.NavMeshCollectGeometry.RenderMeshes;
-            surface.BuildNavMesh();
-            AssetDatabase.DeleteAsset(NavMeshPath);
-            AssetDatabase.CreateAsset(surface.navMeshData, NavMeshPath);
+            var navigation = go.AddComponent<NavMeshSwitch>();
+            layout.Navigation = navigation;
+            var pit = layout.FifthRowSeats[0].transform.parent.gameObject;
+            pit.SetActive(true);
+            navigation.fiveRows = Bake("Assets/_Project/Scenes/CinemaNavMeshFiveRows.asset");
+            pit.SetActive(false);
+            navigation.fourRows = Bake(NavMeshPath);
+
+            UnityEngine.AI.NavMeshData Bake(string path)
+            {
+                var previous = surface.navMeshData;
+                surface.BuildNavMesh();
+                if (surface.navMeshData == null || surface.navMeshData == previous)
+                    throw new System.InvalidOperationException("NavMesh bake failed for " + path);
+                AssetDatabase.DeleteAsset(path);
+                AssetDatabase.CreateAsset(surface.navMeshData, path);
+                return surface.navMeshData;
+            }
         }
     }
 }

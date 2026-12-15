@@ -125,6 +125,11 @@ namespace Cinema.Tests.PlayMode
                 var sign = Models(name).Single();
                 Assert.Less(sign.forward.z, -.99f);
                 var mat = sign.GetComponentInChildren<Renderer>().sharedMaterial;
+                if (name == "EntranceSign")
+                {
+                    Assert.IsFalse(mat.IsKeywordEnabled("_EMISSION"));
+                    continue;
+                }
                 Assert.IsTrue(mat.IsKeywordEnabled("_EMISSION"));
                 Assert.AreSame(mat.GetTexture("_BaseMap"), mat.GetTexture("_EmissionMap"));
                 Assert.AreEqual(.8f, mat.GetColor("_EmissionColor").r, .001f);

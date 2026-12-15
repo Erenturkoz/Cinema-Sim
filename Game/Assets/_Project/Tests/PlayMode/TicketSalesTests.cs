@@ -43,7 +43,7 @@ namespace Cinema.Tests.PlayMode
         [UnityTest] public IEnumerator WrongAndSoldSeats_LeaveClearsSelectionAndBubble()
         {
             yield return Open(); var c = game.Spawner.TicketQueue.Front;
-            var wrong = game.Spawner.Layout.Seats.First(s => s != c.Seat); float mood = c.Mood.Value;
+            var wrong = game.Spawner.Layout.ActiveSeats.First(s => s != c.Seat); float mood = c.Mood.Value;
             Panel.Select(wrong); Panel.Sell();
             Assert.AreEqual(mood - 5, c.Mood.Value); Assert.IsNull(Panel.Selected);
             Panel.Sell(); Assert.AreEqual(mood - 5, c.Mood.Value, "cleared selection cannot repeat the penalty");
@@ -87,7 +87,7 @@ namespace Cinema.Tests.PlayMode
             var c = game.Spawner.TicketQueue.Front;
             var root = Panel.GetComponent<UIDocument>().rootVisualElement;
             var button = root.Q<Button>("seat-" + c.Seat.Name);
-            Assert.IsNotNull(button); Assert.Greater(button.worldBound.width, 30);
+            Assert.IsNotNull(button);
             Debug.Log($"[Cinema] Ticket pointer check at {Screen.width}x{Screen.height}");
             yield return Click(button, root);
             Assert.AreSame(c.Seat, Panel.Selected, "real UI pointer chooses the seat");
@@ -96,6 +96,7 @@ namespace Cinema.Tests.PlayMode
         }
         private IEnumerator Click(VisualElement button, VisualElement root)
         {
+            yield return WaitUntil(() => button.worldBound.width > 30, 3, button.name + " layout");
             Vector2 centre = button.worldBound.center, size = root.panel.visualTree.layout.size;
             Set(mouse.position, new Vector2(centre.x / size.x * Screen.width, Screen.height - centre.y / size.y * Screen.height));
             yield return null; yield return null;
@@ -133,9 +134,9 @@ namespace Cinema.Tests.PlayMode
             var extra = new GameObject("ExtraSceneSeat").AddComponent<Seat>();
             try
             {
-                extra.Row = game.Spawner.Layout.Seats.Max(s => s.Row) + 1; extra.Column = 0;
+                extra.Row = game.Spawner.Layout.ActiveSeats.Max(s => s.Row) + 1; extra.Column = 0;
                 var root = Panel.GetComponent<UIDocument>().rootVisualElement;
-                new TicketPanelView(root, game.Spawner.Layout.Seats.Concat(new[] { extra }).ToArray(), (_, __) => { }, () => { });
+                new TicketPanelView(root, game.Spawner.Layout.ActiveSeats.Concat(new[] { extra }).ToArray(), (_, __) => { }, () => { });
                 Assert.IsNotNull(root.Q<Button>("seat-" + extra.Name));
             }
             finally { Object.Destroy(extra.gameObject); }

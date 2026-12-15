@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Linq;
 using Cinema.Core;
 using Cinema.Game;
@@ -289,7 +289,7 @@ namespace Cinema.Tests.PlayMode
         public IEnumerator CleanupDirt_StaysIntoNextSession()
         {
             yield return Open();
-            var dirt = Dirt.Spawn(spawner.Layout.Seats[0].StandPoint.position);
+            var dirt = Dirt.Spawn(spawner.Layout.ActiveSeats[0].StandPoint.position);
             door.Interact(who); projector.TryStart();
             game.Flow.Tick(game.Config.FilmSeconds + game.Config.CleanupSeconds);
             Assert.Contains(dirt, Dirt.All.ToArray());
@@ -450,7 +450,7 @@ namespace Cinema.Tests.PlayMode
         public IEnumerator Dirt_RequiresMop_AndStaticListsResetOnSceneLoad()
         {
             yield return Open();
-            var dirt = Dirt.Spawn(spawner.Layout.Seats[0].StandPoint.position);
+            var dirt = Dirt.Spawn(spawner.Layout.ActiveSeats[0].StandPoint.position);
             Assert.AreEqual("prompt.need_mop", dirt.UseKey(who));
             dirt.HoldUse(who, 3);
             Assert.Contains(dirt, Dirt.All.ToArray());
@@ -500,7 +500,7 @@ namespace Cinema.Tests.PlayMode
         public IEnumerator UncleanedDirt_StaysUntilSummary_AndIsGoneNextMorning()
         {
             yield return Open();
-            var dirt = Dirt.Spawn(spawner.Layout.Seats[0].StandPoint.position);
+            var dirt = Dirt.Spawn(spawner.Layout.ActiveSeats[0].StandPoint.position);
             for (int session = 0; session < 3; session++)
             {
                 door.Interact(who); Assert.IsTrue(projector.TryStart());
@@ -517,7 +517,7 @@ namespace Cinema.Tests.PlayMode
         public IEnumerator DirtSpawn_VariesYawAndOffsetWithinJitter()
         {
             yield return Open();
-            Vector3 point = spawner.Layout.Seats[0].StandPoint.position;
+            Vector3 point = spawner.Layout.ActiveSeats[0].StandPoint.position;
             var spawned = Enumerable.Range(0, 8).Select(_ => Dirt.Spawn(point)).ToArray();
             foreach (var dirt in spawned)
             {

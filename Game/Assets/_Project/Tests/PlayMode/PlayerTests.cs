@@ -66,7 +66,7 @@ namespace Cinema.Tests.PlayMode
             Assert.IsNull(mop.GetComponentInChildren<NavMeshObstacle>());
 
             Vector3 start = layout.BoxOfficeStand.position;
-            Vector3 goal = layout.Seats.Last().StandPoint.position;
+            Vector3 goal = layout.ActiveSeats.Last().StandPoint.position;
             var path = new NavMeshPath();
             Assert.IsTrue(NavMesh.CalculatePath(start, goal, NavMesh.AllAreas, path));
             Vector3 middle = path.corners[path.corners.Length / 2];
@@ -123,10 +123,10 @@ namespace Cinema.Tests.PlayMode
         {
             yield return LoadCinema();
             var layout = Object.FindFirstObjectByType<SceneLayout>();
-            Assert.AreEqual(24, layout.Seats.Length);
+            Assert.AreEqual(24, layout.ActiveSeats.Length);
             float runSpeed = CinemaGame.Instance.Config.RunSpeed;
             float farthest = 0;
-            foreach (Seat seat in layout.Seats)
+            foreach (Seat seat in layout.ActiveSeats)
             {
                 float length = PathLength(layout.BoxOfficeStand.position, seat.StandPoint.position, out NavMeshPathStatus status);
                 Assert.AreEqual(NavMeshPathStatus.PathComplete, status, $"Seat r{seat.Row} c{seat.Column} is unreachable");
@@ -160,7 +160,7 @@ namespace Cinema.Tests.PlayMode
                 Assert.IsFalse(Physics.CheckCapsule(slot.position + Vector3.up * 0.4f, slot.position + Vector3.up * 1.4f, 0.3f,
                     ~(1 << GameLayers.PlayerIndex), QueryTriggerInteraction.Ignore), $"{slot.name} is blocked by dressing");
             }
-            foreach (Seat seat in layout.Seats)
+            foreach (Seat seat in layout.ActiveSeats)
             {
                 PathLength(layout.Entrance.position, seat.StandPoint.position, out NavMeshPathStatus status);
                 Assert.AreEqual(NavMeshPathStatus.PathComplete, status, $"{seat.name} unreachable from the entrance");

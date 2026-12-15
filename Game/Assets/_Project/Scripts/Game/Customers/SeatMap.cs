@@ -11,9 +11,9 @@ namespace Cinema.Game
         public int IndexOf(Seat seat) => System.Array.IndexOf(seats, seat);
         public bool IsSold(Seat seat) => Sales.IsSold(IndexOf(seat));
 
-        private void Awake()
+        internal void SetSeats(Seat[] plan)
         {
-            seats = GetComponent<SceneLayout>().Seats;
+            seats = plan;
             owners = new Customer[seats.Length];
             Sales = new Cinema.Core.TicketSales(seats.Length);
         }

@@ -176,7 +176,7 @@ namespace Cinema.Tests.PlayMode
             Assert.AreEqual("hint.clean", Hud.HintFor(game), "lights are still off");
             lights.SetOn(true);
             Assert.AreEqual("", Hud.HintFor(game));
-            Dirt.Spawn(game.Spawner.Layout.Seats[0].StandPoint.position);
+            Dirt.Spawn(game.Spawner.Layout.ActiveSeats[0].StandPoint.position);
             Assert.AreEqual("hint.clean", Hud.HintFor(game));
             game.Flow.Tick(game.Config.CleanupSeconds);
             Assert.AreEqual(1, game.Flow.Session);

@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using Cinema.Game;
 using Unity.AI.Navigation;
 using UnityEditor;
@@ -58,6 +58,20 @@ namespace Cinema.Editor
         {
             Material props = CinemaModelAssets.Props();
             return props != null && GreyboxModels.Place(visual, assetName, localPosition, props) != null;
+        }
+
+        // Duplicate only the body mesh. Interaction, colliders and spinning reels stay on the original rig.
+        private static void Variant(Transform visual, Cinema.Core.Upgrade upgrade, Material material, string fallback)
+        {
+            var change = visual.parent.gameObject.AddComponent<UpgradeVisual>();
+            change.upgrade = upgrade;
+            var body = visual.Find(fallback) ?? visual.GetChild(0);
+            change.before = body.gameObject;
+            change.after = Object.Instantiate(change.before, visual, false);
+            change.after.name = upgrade.ToString();
+            foreach (var renderer in change.after.GetComponentsInChildren<Renderer>())
+                renderer.sharedMaterial = material;
+            change.Apply(false);
         }
 
         private static GameObject Save(GameObject root)
@@ -123,6 +137,7 @@ namespace Cinema.Editor
                 GreyboxKit.Box("Cabinet", v, new Vector3(0.65f, 1.3f, 0), new Vector3(0.6f, 0.6f, 0.7f), GreyboxMaterials.Machine, false);
                 GreyboxKit.Box("Glass", v, new Vector3(0.65f, 1.75f, 0), new Vector3(0.55f, 0.3f, 0.65f), GreyboxMaterials.Glass, false);
             }
+            Variant(v, Cinema.Core.Upgrade.FastPopcorn, GreyboxMaterials.Cobalt, "Cabinet");
             var machine = root.AddComponent<Cinema.Game.PopcornMachine>();
             var spill = GreyboxKit.Empty("SpillPoint", root.transform, new Vector3(1.3f, 0, .8f));
             GreyboxKit.SetField(machine, "spillPoint", spill.transform);
@@ -175,6 +190,7 @@ namespace Cinema.Editor
                 GreyboxKit.Box("Body", v, new Vector3(0, 1.1f, 0), new Vector3(0.9f, 0.4f, 0.6f), GreyboxMaterials.Projector, false);
                 GreyboxKit.Box("Lens", v, new Vector3(0, 1.1f, 0.35f), new Vector3(0.25f, 0.25f, 0.15f), GreyboxMaterials.Switch, false);
             }
+            Variant(v, Cinema.Core.Upgrade.SturdyProjector, GreyboxMaterials.Copper, "Body");
             return Save(root);
         }
 
@@ -232,7 +248,8 @@ namespace Cinema.Editor
                 GreyboxKit.Box("Back", v, new Vector3(0, 0.7f, -0.25f), new Vector3(0.6f, 0.6f, 0.1f), GreyboxMaterials.SeatBack, false);
                 GreyboxKit.Box("Base", v, new Vector3(0, 0.15f, 0), new Vector3(0.4f, 0.3f, 0.4f), GreyboxMaterials.Concrete, false);
             }
-            Transform stand = GreyboxKit.Empty("StandPoint", root.transform, new Vector3(0, 0, GreyboxLayout.SeatLaneOffset - 0.5f)).transform;
+            Variant(v, Cinema.Core.Upgrade.ComfySeats, GreyboxMaterials.Velvet, "Back");
+            Transform stand = GreyboxKit.Empty("StandPoint", root.transform, new Vector3(0, 0, GreyboxLayout.SeatLaneOffset - GreyboxLayout.SeatInset)).transform;
             Transform sit = GreyboxKit.Empty("SitPoint", root.transform, model ? new Vector3(0, 0, 0.30f) : new Vector3(0, 0.45f, 0)).transform;
             var seat = root.AddComponent<Seat>();
             GreyboxKit.SetField(seat, "StandPoint", stand);

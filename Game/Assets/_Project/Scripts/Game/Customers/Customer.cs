@@ -193,7 +193,7 @@ namespace Cinema.Game
                 EnterHall();
                 return;
             }
-            int index = System.Array.IndexOf(spawner.Layout.Seats, Seat);
+            int index = spawner.Seats.IndexOf(Seat);
             Mover.MoveTo(spawner.Layout.FoyerSpots[index].position);
         }
 

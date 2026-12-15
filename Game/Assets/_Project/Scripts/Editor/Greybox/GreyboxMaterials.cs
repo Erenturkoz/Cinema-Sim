@@ -13,6 +13,7 @@ namespace Cinema.Editor
         public static Material Desk, DeskTop, Machine, Glass, Bucket, StackWhite;
         public static Material Door, Projector, Switch, Screen, Seat, SeatBack;
         public static Material Dirt;
+        public static Material Velvet, Copper, Cobalt, UnlitSign;
         public static Material Flashlight, Mop, RepairKit, PlayerBody, Customer;
         public static Material HallWall, HallCeiling;
         public static Material Ceiling, Carpet, PosterRed, PosterBlue, PosterGreen, PosterYellow, Wood, Leaf, Pot, Barrier, SignDark, SignGlow, MonitorLamp;
@@ -60,7 +61,49 @@ namespace Cinema.Editor
             SignDark = Make("SignDark", new Color(0.08f, 0.08f, 0.1f));
             SignGlow = Make("SignGlow", new Color(0.5f, 0.8f, 1f), new Color(0.25f, 0.5f, 0.8f));
             MonitorLamp = Make("MonitorLamp", Color.white, shader: "Universal Render Pipeline/Unlit");
+            Velvet = TintedProps("Velvet", new Color(1.35f, .45f, .85f));
+            // Only the paint changes; popcorn, wood, metal and dials keep their own colours.
+            Copper = RepaintedProps("Copper", .40f, .58f, .25f, .065f, .75f);
+            Cobalt = RepaintedProps("Cobalt", .93f, 1.03f, .5f, .60f, .8f);
+            UnlitSign = TintedProps("UnlitSign", new Color(.35f, .35f, .4f));
             AssetDatabase.SaveAssets();
+        }
+
+        private static Material TintedProps(string name, Color tint)
+        {
+            var material = Make(name, tint);
+            var props = CinemaModelAssets.Props();
+            if (props != null) material.SetTexture("_BaseMap", props.GetTexture("_BaseMap"));
+            return material;
+        }
+
+        /// <summary>The shared palette with one hue range replaced. Hue runs past 1 so red can wrap.</summary>
+        private static Material RepaintedProps(string name, float fromHue, float toHue, float minSaturation, float hue, float saturation)
+        {
+            var material = Make(name, Color.white);
+            var props = CinemaModelAssets.Props();
+            var source = props != null ? props.GetTexture("_BaseMap") : null;
+            if (source == null) return material;
+            string sourcePath = AssetDatabase.GetAssetPath(source), path = $"{Folder}/T_{name}.png";
+            if (!File.Exists(path)) AssetDatabase.CopyAsset(sourcePath, path); // keeps the import settings
+            var palette = new Texture2D(2, 2);
+            palette.LoadImage(File.ReadAllBytes(sourcePath));
+            var pixels = palette.GetPixels();
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                Color.RGBToHSV(pixels[i], out float h, out float s, out float v);
+                bool paint = s >= minSaturation && (h >= fromHue && h <= toHue || h + 1 <= toHue);
+                if (!paint) continue;
+                var changed = Color.HSVToRGB(hue, saturation, v);
+                changed.a = pixels[i].a;
+                pixels[i] = changed;
+            }
+            palette.SetPixels(pixels);
+            File.WriteAllBytes(path, palette.EncodeToPNG());
+            Object.DestroyImmediate(palette);
+            AssetDatabase.ImportAsset(path);
+            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(path));
+            return material;
         }
 
         private static Color Hex(int r, int g, int b) => new Color(r / 255f, g / 255f, b / 255f);

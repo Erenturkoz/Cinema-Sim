@@ -5,6 +5,19 @@ namespace Cinema.Tests.EditMode
 {
     public class CareerTests
     {
+        [TestCase(false)]
+        [TestCase(true)]
+        public void LoadedUpgradesApplyBeforeTheMenuContinues(bool summary)
+        {
+            var config = new GameConfig();
+            var career = Career.FromSave(new SaveData
+            {
+                AtDayEnd = summary, Upgrades = new[] { "FifthRow", "Sign" }
+            }, config);
+            Assert.AreEqual(config.Seats + config.FifthRowSeats, new Balance(config, career).Seats);
+            Assert.IsTrue(career.IsActive(Upgrade.Sign));
+        }
+
         private static Career Fund(GameConfig config, int cash)
         {
             var career = new Career(config);

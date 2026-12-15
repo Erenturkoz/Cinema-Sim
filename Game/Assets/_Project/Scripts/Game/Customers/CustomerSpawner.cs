@@ -53,7 +53,7 @@ namespace Cinema.Game
             PopcornQueue = new QueueLine(Layout.PopcornQueue);
         }
 
-        public void BeginSession(int count)
+        internal void ClearDepartures()
         {
             // A phase jump or blocked exit must not carry departing customers into the next session.
             // Real removal bypasses animation; normal film-end Leave always stands up.
@@ -64,6 +64,11 @@ namespace Cinema.Game
                 customer.gameObject.SetActive(false);
                 Destroy(customer.gameObject);
             }
+        }
+
+        public void BeginSession(int count)
+        {
+            ClearDepartures();
             checkedDoor = false;
             pendingSneaker = false;
             hintUntil = 0;
@@ -105,8 +110,8 @@ namespace Cinema.Game
             int expected = RemainingToSpawn;
             foreach (var c in customers)
                 if (c.State == CustomerState.Entering || c.State == CustomerState.TicketQueue) expected++;
-            int taken = Layout.Seats.Length - Seats.FreeCount();
-            int free = Math.Min(Layout.Seats.Length, game.Balance.Seats) - taken;
+            int taken = Layout.ActiveSeats.Length - Seats.FreeCount();
+            int free = Math.Min(Layout.ActiveSeats.Length, game.Balance.Seats) - taken;
             if (Demand.AllowSneaker(flow.Day, flow.Session, free, expected, game.Random.NextDouble, game.Config))
             {
                 pendingSneaker = true;

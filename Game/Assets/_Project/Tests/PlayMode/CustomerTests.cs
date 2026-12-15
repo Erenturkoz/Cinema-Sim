@@ -74,10 +74,10 @@ namespace Cinema.Tests.PlayMode
                 Assert.AreEqual(customer.GetComponent<NavMeshAgent>().radius, customer.GetComponent<CapsuleCollider>().radius,
                     "Sitting must retain the full aiming capsule");
             }
-            Assert.IsFalse(reserved.SequenceEqual(spawner.Layout.Seats));
+            Assert.IsFalse(reserved.SequenceEqual(spawner.Layout.ActiveSeats));
             Assert.AreEqual(24, reserved.Distinct().Count());
             Assert.IsTrue(reserved.Any(s => s.Column == 2 || s.Column == 3), "seed exercises middle seats");
-            foreach (var seat in spawner.Layout.Seats)
+            foreach (var seat in spawner.Layout.ActiveSeats)
             {
                 PathLength(spawner.Layout.HallDoorWait.position, seat.StandPoint.position, out var status);
                 Assert.AreEqual(NavMeshPathStatus.PathComplete, status, seat.name);
@@ -249,7 +249,7 @@ namespace Cinema.Tests.PlayMode
             Vector3 slot = spawner.Layout.TicketQueue[0].position;
             Vector3 farthest = slot;
             float longest = 0;
-            foreach (var seat in spawner.Layout.Seats)
+            foreach (var seat in spawner.Layout.ActiveSeats)
             {
                 float length = PathLength(slot, seat.StandPoint.position, out var status);
                 Assert.AreEqual(NavMeshPathStatus.PathComplete, status);

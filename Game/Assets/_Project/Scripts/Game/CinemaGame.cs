@@ -150,6 +150,7 @@ namespace Cinema.Game
             }
             Ledger.PayWages(Career.BeginDay());
             SaveNow();
+            spawner.ClearDepartures();
             DayStarted?.Invoke();
             bool clerk = Career.IsHired(StaffRole.Clerk) && !Career.WorksToday(StaffRole.Clerk);
             bool cleaner = Career.IsHired(StaffRole.Cleaner) && !Career.WorksToday(StaffRole.Cleaner);
@@ -160,7 +161,7 @@ namespace Cinema.Game
 
         private void BeginBoxOffice()
         {
-            int seats = Math.Min(Balance.Seats, spawner.Layout.Seats.Length);
+            int seats = Math.Min(Balance.Seats, spawner.Layout.ActiveSeats.Length);
             int count = Demand.CustomersFor(Balance.BaseCustomers(Flow.Session), PreviousAverage, seats, Config);
             if (Flow.Day != 1 || Flow.Session != 0) count = Demand.SessionCustomers(count, Random, seats, Config);
             spawner.BeginSession(count);

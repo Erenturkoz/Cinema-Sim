@@ -37,7 +37,18 @@ namespace Cinema.Editor
             var frame = GreyboxFoyer.Part(root, "DoorFrame", new Vector3(L.HallDoorX, 0, L.FoyerDepth));
             GreyboxDoorLining.Build(root, frame);
             GreyboxFoyer.Part(root, "HallSign", new Vector3(L.HallDoorX, 2.7f, 15.85f), 180, CinemaModelAssets.Sign());
-            GreyboxFoyer.Part(root, "EntranceSign", new Vector3(L.EntranceX, 2.8f, -.15f), 180, CinemaModelAssets.Sign());
+            var sign = root.gameObject.AddComponent<Cinema.Game.UpgradeVisual>();
+            sign.upgrade = Cinema.Core.Upgrade.Sign;
+            var position = new Vector3(L.EntranceX, L.EntranceSignY, L.FacadeZ);
+            sign.before = GreyboxFoyer.Part(root, "EntranceSign", position, 180, M.UnlitSign);
+            sign.after = GreyboxKit.Empty("Marquee", root, Vector3.zero);
+            var facade = sign.after.transform;
+            GreyboxFoyer.Part(facade, "EntranceSign", position, 180, CinemaModelAssets.Sign());
+            Poster(facade, "Space", new Vector3(L.EntranceX - L.OuterPosterOffset, PosterY, L.FacadeZ), 180);
+            Poster(facade, "Monster", new Vector3(L.EntranceX - L.InnerPosterOffset, PosterY, L.FacadeZ), 180);
+            Poster(facade, "Love", new Vector3(L.EntranceX + L.InnerPosterOffset, PosterY, L.FacadeZ), 180);
+            Poster(facade, "Desert", new Vector3(L.EntranceX + L.OuterPosterOffset, PosterY, L.FacadeZ), 180);
+            sign.Apply(false);
 
             Barrier(root, L.TicketDeskX);
             Barrier(root, L.PopcornX);
