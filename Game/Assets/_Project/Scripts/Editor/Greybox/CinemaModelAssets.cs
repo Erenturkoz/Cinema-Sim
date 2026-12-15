@@ -15,6 +15,21 @@ namespace Cinema.Editor
         /// <summary>One shared material for every prop.</summary>
         public static Material Props() => TextureMaterial("M_CinemaProps", VisualImporter.Root + "/Props/CinemaProps.png");
 
+        public static Material Poster(string film) => TextureMaterial("M_Poster_" + film,
+            VisualImporter.Root + "/Props/Poster_" + film + ".png");
+
+        public static Material Sign()
+        {
+            Material material = TextureMaterial("M_CinemaSign", VisualImporter.Root + "/Props/CinemaProps.png");
+            if (material == null) return null;
+            material.EnableKeyword("_EMISSION");
+            material.SetTexture("_EmissionMap", material.GetTexture("_BaseMap"));
+            material.SetColor("_EmissionColor", Color.white * .8f);
+            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
         /// <summary>One material per customer look, never an instance per customer.</summary>
         public static Material[] CustomerLooks() =>
             Looks.Select(l => TextureMaterial("M_Customer_" + l, $"{VisualImporter.Root}/Customer/Customer_{l}.png")).ToArray();
@@ -46,6 +61,8 @@ namespace Cinema.Editor
                 AssetDatabase.CreateAsset(material, path);
             }
             material.SetTexture("_BaseMap", texture);
+            material.SetTextureScale("_BaseMap", Vector2.one);
+            material.SetTextureOffset("_BaseMap", Vector2.zero);
             material.SetColor("_BaseColor", Color.white);
             material.SetFloat("_Smoothness", 0.2f);
             material.SetFloat("_Metallic", 0f);

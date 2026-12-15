@@ -1,6 +1,6 @@
 # Asset listesi
 
-15 Aralık 2026 teslimatı: kod hazır, asset kopyalama/import ve sahne üretimi conductor tarafından yapılacak. Aşağıdaki eski “bitti” durumları önceki teslimata aittir; yeni dosyalar bu görevde kopyalanmadı.
+15 Aralık 2026 teslimatı: C1 commit edildi, yeni dosyalar Art/CinemaAssets altında içe aktarıldı (C2 başlangıç durumu). C2 yapı/fuaye bağlantı kodu ve testleri hazır; sahne üretimi, Unity testleri ve görsel kontrol conductor tarafından yapılacak. Bu görevde asset kopyalanmadı.
 
 Yeni müşteri sözleşmesi: aynı iskelette `Customer_Hoodie`, `Customer_Ponytail`, `Customer_Curly`, `Customer_Cap`, `Customer_Elder`, `Customer_Bob`; doğarken yalnızca biri açık. A-J görünüm, Elder için E/J. Her gövdede Happy, Angry, Sad, Surprised, Bored, Blink, MouthOpen zorunlu. Eski dokuz klibe IdleCarry, WalkCarry, Take, IdleImpatient, WalkAngry, LaughSit, ClapSit, ScaredSit, AnnoyedSit eklendi; 18 klibin herhangi biri eksikse import engellenir. Customer_Mesh artık kullanılmaz.
 
@@ -12,22 +12,24 @@ PlayerArms: Generic, kamera altında sıfır konum/dönüş, HandAnchor korunur.
 | Flashlight | .09 x .31 x .09, taban orta | model, lens (.0,.045,.16) |
 | Mop | .30 x 1.22 x .09, taban orta | model ve kol tutuşu |
 | RepairKit | .35 x .16 x .25, taban orta | model ve kol tutuşu |
-| HallDoor | 1.19 x .18 x 2.18, alt menteşe | tablo; bağlantı sonraki görev |
-| LightSwitch | .15 x .07 x .25, taban orta | tablo; bağlantı sonraki görev |
-| DoorFrame | 1.56 x .39 x 2.35, taban orta | tablo |
-| LightSwitchToggle | .05 x .04 x .10 | tablo |
-| ToolShelf | 5.20 x .60 x 1, taban orta | tablo |
-| QueueRope | .30 x 5 x 1, taban orta | tablo |
-| Bench | .49 x 1.98 x .45, taban orta | tablo |
-| Plant | .73 x .76 x 1.15, taban orta | tablo |
-| PosterFrame | 1.20 x .05 x 1.70, orta | tablo |
-| PosterArt | 1.10 x 1.60 düzlem, orta | tablo |
-| HallSign | 1.40 x .11 x .50, orta | tablo |
-| EntranceSign | 4.26 x .86 x .97 | tablo |
-| Poster_Space/Love/Monster/Desert.png | ayrı poster dokuları | tablo |
-| CinemaProps.png | güncellenmiş ortak palet | conductor import edecek |
+| HallDoor | 1.19 x .18 x 2.18, alt menteşe | C2: model Visual altında bağlı; davranış/collider korunur |
+| LightSwitch | .15 x .07 x .25, taban orta | C2: model Visual altında bağlı; davranış/collider korunur |
+| DoorFrame | 1.56 x .39 x 2.35, taban orta | C2: sahne üretiminde bağlı |
+| LightSwitchToggle | .05 x .04 x .10 | C2: sahne üretiminde bağlı |
+| ToolShelf | 5.20 x .60 x 1, taban orta | C2: sahne üretiminde bağlı |
+| QueueRope | .30 x 5 x 1, taban orta | C2: sahne üretiminde bağlı |
+| Bench | .49 x 1.98 x .45, taban orta | C2: sahne üretiminde bağlı |
+| Plant | .73 x .76 x 1.15, taban orta | C2: sahne üretiminde bağlı |
+| PosterFrame | 1.20 x .05 x 1.70, orta | C2: sahne üretiminde bağlı |
+| PosterArt | 1.10 x 1.60 düzlem, orta | C2: sahne üretiminde bağlı |
+| HallSign | 1.40 x .11 x .50, orta | C2: sahne üretiminde bağlı |
+| EntranceSign | 4.26 x .86 x .97 | C2: sahne üretiminde bağlı |
+| Poster_Space/Love/Monster/Desert.png | ayrı poster dokuları | C2: sahne üretiminde bağlı |
+| CinemaProps.png | güncellenmiş ortak palet | C2 başlangıcında içe aktarılmış; ortak materyal boyut/renk indeksine bağlı değil |
 
-URP üretimi: Shadow Distance 25, Cascade Count 4. PlayerArms katmanı, oyuncunun kollarını ve tuttuğu eşyayı Render Objects ile dünya derinliğinin üstüne çizer; diğer kameralar kol görselini çizmez. Tezgâh/duvar yakınında ve HUD üstünde görsel kontrol conductor’da.
+C2: DoorFrame kapıdan bağımsız (30,0,16); anahtar açık X 0 / kapalı X -18; raf üstü y 1.00. Dört halatın görsel merkezleri sıra merkezinden ±.86 m: eski 1.42 m açıklık korunur, collider yerleri ±.75 m olarak kalır. Üç film afişi ve Desert salon kapısının batısında fuayeye bakar; 12 eski afişin tamamı Frame/Art ile değiştirilir. Tabelalar CINEMA / HALL 1 metinlerini modelden kullanır, ortak paletle emission .8. Kapı görünümü açıkken ek -3° döner; kök -90°, collider ve HallDoor.cs korunur. Yeni modeller bake dışında; önceki render geometrisinin geçici kopyaları bake sonrasında kaldırılır. CaptureDelivery komutu gerçek oyuncu kamerasıyla 75°, 1920×1080 kol çekimlerini ve fuaye/cephe/raf/anahtar/altı gövde çekimlerini üretir. Unity henüz bu worker tarafından çalıştırılmadı.
+
+URP üretimi: Shadow Distance 25, Cascade Count 4. C2 Fix round 1: PlayerArms katmanı yalnızca oyuncunun depth-clear URP overlay kamerasında çizilir; base kamera bu katmanı dışlar. Kol/eşya kendi aralarında normal derinlikle sıralanır. Eski Always Render Objects geçişi yeniden üretimde kaldırılır; overlay FOV/clip/pozisyon/dönüşü base kamerayı izler. Diğer kameralarda kollar gizli, HUD üstte, AudioListener yalnızca base kamerada. Tezgâh/duvar yakınında ve HUD üstünde görsel kontrol conductor’da.
 
 Blender oturumuna verilir. Ölçüler metre, "G x D x Y" = genişlik (x) x derinlik (z) x yükseklik (y). 1 birim = 1 metre.
 Yön: eşyanın önü **+Z**. Gişe ve büfede +Z çalışan (oyuncu) tarafıdır, -Z müşteri tarafı.
@@ -81,3 +83,5 @@ Salon yüzeyleri (duvar #2E3037, zemin #26272D, tavan #1A1B1F) ve ışıklar oyu
 ## Sonraki
 
 Yapı parçaları (duvar, kapı çerçevesi, tavan) ve oyuncu kolları. Ad ve ölçü kararlaştırılınca tabloya eklenir.
+
+C2 Fix round 1: aynı editör karesindeki kol çekimleri CPU BakeMesh snapshot kullanır; runtime GPU ile BakeMesh karşılaştırması ve iki el/alet temas testleri eklendi. A/B ayrımı grafik açık PlayMode testinin sonucunu bekler. Fener yakında 2.2 şiddete yumuşar, 3.5 m ve sonrasında eski 25 şiddetini korur; 8 m / 15 derece sneaker kuralı değişmez. Kapı boşluğuna çerçeveden örneklenen ahşap UV ile 2 mm, collidersız iç kaplamalar eklendi. Anahtar çekimleri yaklaşık 31 derece yandan. Yeniden build/test/render conductor tarafından yapılmalıdır.

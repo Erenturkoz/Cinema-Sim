@@ -68,7 +68,9 @@ namespace Cinema.Editor
             BuildInvisibleWalls();
 
             // Tool shelf in the depot.
-            GreyboxKit.Box("ToolShelf", env, new Vector3(3.5f, 0.5f, 23.55f), new Vector3(5.2f, 1f, 0.6f), M.Shelf, true);
+            // Preserve the old collider and bake source, with the open face looking into the depot.
+            GreyboxFoyer.CollisionBox("ToolShelf", env, new Vector3(3.5f, .5f, 23.55f), new Vector3(5.2f, 1f, .6f));
+            GreyboxFoyer.Part(env, "ToolShelf", new Vector3(3.5f, 0, 23.55f), 180);
         }
 
         private static void Lintel(string name, float centerX, float width, float z)

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using Cinema.Game;
 using NUnit.Framework;
 using UnityEngine;
@@ -16,7 +17,7 @@ namespace Cinema.Tests.PlayMode
             yield return LoadCinema();
             var player = Object.FindFirstObjectByType<PlayerController>();
             var hand = Object.FindFirstObjectByType<Hand>();
-            var shelf = GameObject.Find("ToolShelf").GetComponent<BoxCollider>();
+            var shelf = Object.FindObjectsByType<BoxCollider>(FindObjectsSortMode.None).Single(c => c.name == "ToolShelf");
             foreach (ToolType type in new[] { ToolType.Mop, ToolType.Flashlight, ToolType.RepairKit })
             {
                 var tool = Tool(type);

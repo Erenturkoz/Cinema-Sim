@@ -7,7 +7,8 @@
 param(
     [ValidateSet('EditMode', 'PlayMode')]
     [string]$Platform = 'EditMode',
-    [string]$Filter
+    [string]$Filter,
+    [switch]$Graphics
 )
 
 $ErrorActionPreference = 'Stop'
@@ -35,12 +36,13 @@ $log = Join-Path $logs 'test-run.log'
 Remove-Item $results -ErrorAction SilentlyContinue
 
 $unityArgs = @(
-    '-batchmode', '-nographics',
+    '-batchmode',
     '-projectPath', "`"$repo`"",
     '-runTests', '-testPlatform', $Platform,
     '-testResults', "`"$results`"",
     '-logFile', "`"$log`""
 )
+if (-not $Graphics) { $unityArgs += '-nographics' }
 if ($Filter) { $unityArgs += @('-testFilter', "`"$Filter`"") }
 $proc = Start-Process -FilePath $unity -ArgumentList $unityArgs -Wait -PassThru -NoNewWindow
 

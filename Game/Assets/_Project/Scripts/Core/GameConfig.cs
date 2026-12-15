@@ -79,6 +79,11 @@ namespace Cinema.Core
         public float SneakClipSpeed = .41f;
         public float FlashlightMeters = 8f;
         public float FlashlightHalfAngle = 15f;
+        public float FlashlightIntensity = 25f;
+        public float FlashlightNearIntensity = 2.2f;
+        public float FlashlightNearDistance = 1.6f;
+        public float FlashlightFullDistance = 3.5f;
+        public float FlashlightInnerAngle = 8f;
         public float SneakerHideSeconds = .65f;
         public float SneakerBlendSeconds = .2f;
         public float SneakerHintSeconds = 7f;
@@ -126,6 +131,10 @@ namespace Cinema.Core
         public float PopcornOverflowFill = 1.25f;
         public float DoorSwingSeconds = .5f;
         public float DoorSwingDegrees = 90f;
+        public float DoorVisualClearanceDegrees = 3f;
+        // The exported mesh's upper edge projects toward +Z by 9 degrees at rest (up/on).
+        // -18 tips it through neutral so the lower edge projects for down/off.
+        public float LightSwitchOffDegrees = -18f;
         public float DirtCleanSeconds = 2f;
         public float DirtSpawnJitter = .15f;
         public int PopcornDirtEvery = 2;

@@ -60,7 +60,20 @@ namespace Cinema.Game
         private void LateUpdate()
         {
             if (Beam != null && Holder != null)
+            {
                 Beam.transform.rotation = Holder.GetComponentInChildren<Camera>().transform.rotation;
+                RefreshBeamLighting(Beam, CinemaGame.Instance.Config);
+            }
+        }
+
+        public static void RefreshBeamLighting(Light beam, Cinema.Core.GameConfig config)
+        {
+            int mask = ~((1 << GameLayers.ToolIndex) | (1 << GameLayers.PlayerIndex) |
+                (1 << GameLayers.PlayerArmsIndex) | Physics.IgnoreRaycastLayer);
+            float distance = Physics.Raycast(beam.transform.position, beam.transform.forward, out var hit,
+                config.FlashlightMeters, mask, QueryTriggerInteraction.Ignore) ? hit.distance : float.PositiveInfinity;
+            beam.intensity = Cinema.Core.FlashlightPresentation.Intensity(distance, config);
+            beam.innerSpotAngle = config.FlashlightInnerAngle;
         }
 
         internal void SetHeld(Hand hand, Transform anchor)
@@ -77,6 +90,7 @@ namespace Cinema.Game
                 var config = CinemaGame.Instance.Config;
                 heldLight.range = config.FlashlightMeters;
                 heldLight.spotAngle = 2 * config.FlashlightHalfAngle;
+                heldLight.gameObject.layer = 0; // the base camera must cull world light even though the held mesh is overlay-only
                 heldLight.enabled = true;
             }
         }
@@ -98,6 +112,8 @@ namespace Cinema.Game
             if (heldLight != null) heldLight.enabled = false;
             transform.SetParent(null, true);
             SetLayer(gameObject, GameLayers.ToolIndex);
+            // AfterCamera hides held renderers between camera renders; released world tools must not inherit that flag.
+            foreach (var renderer in GetComponentsInChildren<Renderer>(true)) renderer.forceRenderingOff = false;
             SetCollidersEnabled(true);
         }
 

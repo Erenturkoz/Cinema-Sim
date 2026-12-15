@@ -9,8 +9,8 @@ namespace Cinema.Game
     {
         [SerializeField] private Animator animator;
         [SerializeField] private Transform anchor;
-        [SerializeField] private Camera view;
         private Hand hand;
+        private PlayerArmsCamera cameras;
         private string action;
         private float actionUntil, contactAt;
         private int useFrame = -10;
@@ -21,9 +21,14 @@ namespace Cinema.Game
         public string Playing { get; private set; } = "";
         private Cinema.Core.GameConfig Config => CinemaGame.Instance.Config;
 
-        private void Awake() => hand = GetComponent<Hand>();
+        private void Awake()
+        {
+            hand = GetComponent<Hand>();
+            cameras = GetComponent<PlayerArmsCamera>();
+        }
         private void OnEnable()
         {
+            cameras = GetComponent<PlayerArmsCamera>();
             RenderPipelineManager.beginCameraRendering += BeforeCamera;
             RenderPipelineManager.endCameraRendering += AfterCamera;
         }
@@ -35,8 +40,9 @@ namespace Cinema.Game
             CancelAction();
             SetCameraVisibility(true);
         }
-        private void BeforeCamera(ScriptableRenderContext context, Camera camera) => SetCameraVisibility(camera == view);
-        private void AfterCamera(ScriptableRenderContext context, Camera camera) => SetCameraVisibility(true);
+        private void BeforeCamera(ScriptableRenderContext context, Camera camera) =>
+            SetCameraVisibility(cameras != null && camera == cameras.ArmsCamera);
+        private void AfterCamera(ScriptableRenderContext context, Camera camera) => SetCameraVisibility(false);
         private void SetCameraVisibility(bool visible)
         {
             if (animator == null) return;

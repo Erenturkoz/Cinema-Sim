@@ -15,7 +15,7 @@ namespace Cinema.Editor
     /// Renders fixed views of the greybox to Game/Logs/shots/.
     /// Batch: tools/unity.ps1 -Method Cinema.Editor.ScreenshotTool.Capture -Graphics
     /// </summary>
-    public static class ScreenshotTool
+    public static partial class ScreenshotTool
     {
         private const int Width = 1280;
         private const int Height = 720;
@@ -395,18 +395,24 @@ namespace Cinema.Editor
             flashlight.transform.SetPositionAndRotation(oldPosition, oldRotation);
         }
 
-        private static void Shoot(Camera camera, string name, Vector3 position, Vector3 target, Vector3? up = null)
+        private static void Shoot(Camera camera, string name, Vector3 position, Vector3 target, Vector3? up = null,
+            int width = Width, int height = Height)
         {
             camera.transform.position = position;
             camera.transform.rotation = Quaternion.LookRotation(target - position, up ?? Vector3.up);
 
-            var texture = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var texture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             camera.targetTexture = texture;
-            camera.Render();
+            // StandardRequest renders the complete URP camera stack, including the depth-clearing arms overlay.
+            if (UnityEngine.Rendering.RenderPipelineManager.currentPipeline == null) camera.Render(); // initialise the batch graphics pipeline
+            var request = new UnityEngine.Rendering.RenderPipeline.StandardRequest { destination = texture };
+            if (!UnityEngine.Rendering.RenderPipeline.SupportsRenderRequest(camera, request))
+                throw new InvalidOperationException("The active render pipeline cannot capture camera stacks.");
+            UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(camera, request);
             RenderTexture previous = RenderTexture.active;
             RenderTexture.active = texture;
-            var image = new Texture2D(Width, Height, TextureFormat.RGB24, false);
-            image.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
+            var image = new Texture2D(width, height, TextureFormat.RGB24, false);
+            image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
             image.Apply();
             RenderTexture.active = previous;
             camera.targetTexture = null;

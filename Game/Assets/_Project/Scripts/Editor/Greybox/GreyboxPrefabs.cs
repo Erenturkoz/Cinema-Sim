@@ -4,6 +4,7 @@ using Unity.AI.Navigation;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Cinema.Editor
 {
@@ -132,6 +133,7 @@ namespace Cinema.Editor
             GameObject root = Root("HallDoor", new Vector3(0.6f, 1.1f, 0), new Vector3(1.2f, 2.2f, 0.1f), out Transform v);
             GreyboxKit.Box("Leaf", v, new Vector3(0.6f, 1.1f, 0), new Vector3(1.2f, 2.2f, 0.1f), GreyboxMaterials.Door, false);
             GreyboxKit.Box("Handle", v, new Vector3(1.05f, 1.05f, 0.08f), new Vector3(0.1f, 0.05f, 0.08f), GreyboxMaterials.Switch, false);
+            if (GreyboxModels.Swap(v, "HallDoor", CinemaModelAssets.Props())) v.gameObject.AddComponent<HallDoorVisual>();
             root.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
             root.AddComponent<Cinema.Game.HallDoor>();
             return Save(root);
@@ -168,7 +170,14 @@ namespace Cinema.Editor
             GameObject root = Root("LightSwitch", new Vector3(0, 0.1f, 0), new Vector3(0.2f, 0.3f, 0.1f), out Transform v);
             GreyboxKit.Box("Plate", v, new Vector3(0, 0.1f, 0), new Vector3(0.15f, 0.25f, 0.04f), GreyboxMaterials.Switch, false);
             GreyboxKit.Box("Toggle", v, new Vector3(0, 0.12f, 0.03f), new Vector3(0.05f, 0.1f, 0.04f), GreyboxMaterials.Projector, false);
-            root.AddComponent<Cinema.Game.LightSwitch>();
+            var lights = root.AddComponent<Cinema.Game.LightSwitch>();
+            if (GreyboxModels.Exists("LightSwitchToggle") && GreyboxModels.Swap(v, "LightSwitch", CinemaModelAssets.Props()))
+            {
+                var toggle = GreyboxModels.Place(v, "LightSwitchToggle", new Vector3(0, .10f, .024f), CinemaModelAssets.Props());
+                GreyboxKit.SetField(lights, "toggle", toggle.transform);
+                GreyboxFoyer.MarkStatic(v.GetChild(0).gameObject);
+                GreyboxKit.SetLayerRecursive(v.gameObject, GreyboxLayout.VisualOnlyLayer);
+            }
             return Save(root);
         }
 
@@ -254,10 +263,11 @@ namespace Cinema.Editor
             var beam = GreyboxKit.Empty("Beam", root.transform, new Vector3(0, 0.045f, 0.16f));
             var light = beam.AddComponent<Light>();
             light.type = LightType.Spot;
-            light.range = 8f;
-            light.spotAngle = 30f;
-            light.innerSpotAngle = 20f;
-            light.intensity = 25f;
+            var config = new Cinema.Core.GameConfig();
+            light.range = config.FlashlightMeters;
+            light.spotAngle = 2 * config.FlashlightHalfAngle;
+            light.innerSpotAngle = config.FlashlightInnerAngle;
+            light.intensity = config.FlashlightIntensity;
             light.color = new Color(1f, 0.95f, 0.8f);
             light.shadows = LightShadows.Soft;
             light.enabled = false;
@@ -468,6 +478,11 @@ namespace Cinema.Editor
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.03f, 0.03f, 0.04f);
             eye.AddComponent<AudioListener>();
+            var overlay = GreyboxKit.Empty("ArmsCamera", eye.transform, Vector3.zero).AddComponent<Camera>();
+            root.AddComponent<PlayerArmsCamera>().Configure(camera, overlay);
+            var overlaySettings = new SerializedObject(overlay.GetUniversalAdditionalCameraData());
+            overlaySettings.FindProperty("m_ClearDepth").boolValue = true;
+            overlaySettings.ApplyModifiedPropertiesWithoutUndo();
 
             GameObject anchor = GreyboxKit.Empty("HandAnchor", eye.transform, new Vector3(0.3f, -0.3f, 0.6f));
             GameObject armsModel = GreyboxModels.Place(eye.transform, "PlayerArms", Vector3.zero, CinemaModelAssets.Props());
@@ -486,11 +501,11 @@ namespace Cinema.Editor
                     skin.shadowCastingMode = ShadowCastingMode.Off;
                     skin.receiveShadows = false;
                     skin.updateWhenOffscreen = true;
+                    skin.forceMatrixRecalculationPerRender = true;
                 }
                 var arms = root.AddComponent<PlayerArms>();
                 GreyboxKit.SetField(arms, "animator", animator);
                 GreyboxKit.SetField(arms, "anchor", handBone);
-                GreyboxKit.SetField(arms, "view", camera);
             }
 
             var hand = root.AddComponent<Hand>();

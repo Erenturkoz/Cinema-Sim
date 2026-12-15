@@ -4,6 +4,7 @@
   "references": [
     "Cinema.Core",
     "Cinema.Game",
+    "Unity.Collections",
     "Unity.InputSystem",
     "UnityEngine.UI",
     "Unity.AI.Navigation",

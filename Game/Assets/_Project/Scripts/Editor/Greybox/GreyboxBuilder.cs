@@ -42,7 +42,8 @@ namespace Cinema.Editor
             GreyboxKit.SetField(game, "spawner", layout.GetComponent<CustomerSpawner>());
             var panel = GreyboxUi.Build();
             GreyboxKit.SetField(game.GetComponent<ProblemRunner>(), "panel", panel);
-            BakeNavMesh();
+            try { BakeNavMesh(); }
+            finally { GreyboxFoyer.RemoveBakeProxies(); }
 
             EditorSceneManager.SaveScene(scene, GreyboxProject.ScenePath);
             GreyboxProject.RegisterScene();
@@ -63,6 +64,7 @@ namespace Cinema.Editor
             var door = Instance(prefabs.HallDoor, stations, new Vector3(L.HallDoorX - L.DoorWidth * 0.5f, 0, L.FoyerDepth), 0).GetComponent<HallDoor>();
             var projector = Instance(prefabs.Projector, stations, new Vector3(14.6f, 0, 22f), 90).GetComponent<Cinema.Game.Projector>();
             var lights = Instance(prefabs.LightSwitch, stations, new Vector3(28.4f, 1.1f, L.FoyerDepth + 0.2f), 0).GetComponent<LightSwitch>();
+            if (lights.Toggle != null) GreyboxFoyer.SwitchBakeSources(lights.transform);
             var screen = Instance(prefabs.FilmScreen, stations, new Vector3((L.HallLeft + L.HallRight) * 0.5f, L.PitTop + 1.2f, L.HallTop - 0.25f), 0).GetComponent<FilmScreen>();
             GreyboxKit.SetField(projector, "door", door);
             GreyboxKit.SetField(projector, "screen", screen);

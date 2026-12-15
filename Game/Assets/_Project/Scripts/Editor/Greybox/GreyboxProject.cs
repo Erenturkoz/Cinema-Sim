@@ -36,24 +36,25 @@ namespace Cinema.Editor
             var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>("Assets/_Project/Settings/CinemaRenderer.asset");
             renderer.renderingMode = RenderingMode.ForwardPlus;
             const int armsMask = 1 << 11;
-            renderer.opaqueLayerMask &= ~armsMask;
-            renderer.transparentLayerMask &= ~armsMask;
-            var armsPass = renderer.rendererFeatures.OfType<RenderObjects>().FirstOrDefault(f => f.name == "PlayerArms");
-            if (armsPass == null)
+            renderer.opaqueLayerMask |= armsMask;
+            renderer.transparentLayerMask |= armsMask;
+            foreach (var armsPass in renderer.rendererFeatures.OfType<RenderObjects>().Where(f => f.name == "PlayerArms").ToArray())
             {
-                armsPass = ScriptableObject.CreateInstance<RenderObjects>();
-                armsPass.name = "PlayerArms";
-                AssetDatabase.AddObjectToAsset(armsPass, renderer);
-                renderer.rendererFeatures.Add(armsPass);
+                renderer.rendererFeatures.Remove(armsPass);
+                Object.DestroyImmediate(armsPass, true);
             }
-            armsPass.settings.Event = RenderPassEvent.AfterRenderingTransparents;
-            armsPass.settings.filterSettings.LayerMask = armsMask;
-            armsPass.settings.overrideMode = RenderObjects.RenderObjectsSettings.OverrideMaterialMode.None;
-            armsPass.settings.overrideDepthState = true;
-            armsPass.settings.depthCompareFunction = UnityEngine.Rendering.CompareFunction.Always;
-            armsPass.settings.enableWrite = false;
-            armsPass.Create();
-            EditorUtility.SetDirty(armsPass);
+            var rendererSettings = new SerializedObject(renderer);
+            var featureMap = rendererSettings.FindProperty("m_RendererFeatureMap");
+            featureMap.arraySize = renderer.rendererFeatures.Count;
+            for (int i = 0; i < renderer.rendererFeatures.Count; i++)
+            {
+                var feature = renderer.rendererFeatures[i];
+                long localId = 0;
+                if (feature != null) AssetDatabase.TryGetGUIDAndLocalFileIdentifier(feature, out string guid, out localId);
+                featureMap.GetArrayElementAtIndex(i).longValue = localId;
+            }
+            rendererSettings.ApplyModifiedPropertiesWithoutUndo();
+            renderer.SetDirty();
             EditorUtility.SetDirty(renderer);
 
             var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/_Project/Settings/CinemaPipeline.asset");
