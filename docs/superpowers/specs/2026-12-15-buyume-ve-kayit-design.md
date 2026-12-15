@@ -1,7 +1,7 @@
 # Sinema Simulator: Büyüme ve Kayıt Tasarımı
 
 Tarih: 2026-12-15
-Durum: onay bekliyor
+Durum: onaylandı (2026-12-15)
 
 Yönü ("çalışan patron") ve dükkân listesini kullanıcı onayladı. **[Öneri]** işaretli maddeler Claude'un kararıdır. Sayılar başlangıç değeridir, oynayarak ayarlanır. İlk sürümün tasarımı geçerlidir; burada yalnızca değişenler yazar.
 
