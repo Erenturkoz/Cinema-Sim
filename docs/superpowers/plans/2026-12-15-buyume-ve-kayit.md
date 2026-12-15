@@ -90,7 +90,7 @@
 **Interfaces — Consumes:** `CinemaGame.DayStarted`, `Career.Owns`. **Produces:** `SceneLayout.ActiveSeats`; `UpgradeVisual` with fields `Upgrade upgrade`, `GameObject before`, `GameObject after`.
 
 - [ ] Write failing tests: each upgrade switches its objects in the morning; without the fifth row its 6 seats cannot be reserved, seen or walked into; with it 30 customers all reach their seats and leave within a bounded time; names are unique, row A is nearest the screen in both states, and the ticket screen agrees; the sneaker's seat arithmetic uses the active seats.
-- [ ] Implement. The fifth row stands in the free pit between today's front row and the screen, keeping a walkway of at least 1.5 m. Bake two NavMeshData assets and load the right one before the first customer of the day. Every consumer of `Layout.Seats` moves to `ActiveSeats`. Greybox looks: lit sign with posters at the entrance, machine and projector in a clearly different colour, seats in a richer fabric colour.
+- [ ] Implement. The fifth row stands in the free pit between today's front row and the screen, keeping a walkway of at least 1.5 m. Bake two NavMeshData assets and load the right one before the first customer of the day. Every consumer of `Layout.Seats` moves to `ActiveSeats`. Looks: the entrance sign and posters now exist from the start, so before the Sign upgrade the entrance sign is dark and the outer wall is bare, and after it the sign glows and posters hang outside; machine and projector in a clearly different colour, seats in a richer fabric colour.
 - [ ] Conductor regenerates the scene, runs the suite, opens pictures of the hall with 4 and 5 rows, commits `feat: show upgrades and add the fifth row`.
 
 ### Task 6: Clerk and cleaner — GPT Astra
