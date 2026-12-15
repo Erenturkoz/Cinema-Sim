@@ -88,6 +88,7 @@ namespace Cinema.Editor
                 Clear(spawned);
                 CaptureTicketDesk(spawned);
                 CaptureDeliveryArms(spawned);
+                CaptureGrowthScreens();
             }
             finally
             {

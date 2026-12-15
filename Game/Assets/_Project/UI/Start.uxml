@@ -1,0 +1,22 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Cinema.uss" />
+    <ui:VisualElement name="start-screen" class="screen dim start-dim hidden">
+        <ui:VisualElement class="panel start-panel">
+            <ui:Label name="title" class="title" />
+            <ui:VisualElement class="rule" />
+            <ui:Label name="notice" class="start-note" />
+            <ui:VisualElement name="choices">
+                <ui:Button name="continue" class="btn btn-wide" />
+                <ui:Button name="new" class="btn btn-wide btn-ghost" />
+            </ui:VisualElement>
+            <ui:VisualElement name="confirmation" class="hidden">
+                <ui:Label name="loss" class="start-note" />
+                <ui:Button name="cancel" class="btn btn-wide primary" />
+                <ui:Button name="confirm" class="btn btn-wide btn-ghost" />
+            </ui:VisualElement>
+            <ui:VisualElement class="rule" />
+            <ui:VisualElement class="row"><ui:Label name="l-language" class="row-label" /><ui:VisualElement class="row"><ui:Button name="lang-tr" class="btn btn-ghost btn-chip" /><ui:Button name="lang-en" class="btn btn-ghost btn-chip" /></ui:VisualElement></ui:VisualElement>
+            <ui:Button name="quit" class="btn btn-ghost btn-wide" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,9 +1,10 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:Style src="Cinema.uss" />
     <ui:VisualElement name="dayend" class="screen dim hidden">
-        <ui:VisualElement class="panel">
+        <ui:VisualElement class="panel dayend-panel">
             <ui:Label name="title" class="title" />
             <ui:VisualElement class="rule" />
+            <ui:Label name="cash" class="shop-cash" />
             <ui:VisualElement class="row">
                 <ui:Label name="l-tickets" class="row-label" />
                 <ui:Label name="v-tickets" class="row-value" />
@@ -16,6 +17,8 @@
                 <ui:Label name="l-expenses" class="row-label" />
                 <ui:Label name="v-expenses" class="row-value" />
             </ui:VisualElement>
+            <ui:VisualElement name="row-wages" class="row hidden"><ui:Label name="l-wages" class="row-label" /><ui:Label name="v-wages" class="row-value" /></ui:VisualElement>
+            <ui:VisualElement name="row-cleaning" class="row hidden"><ui:Label name="l-cleaning" class="row-label" /><ui:Label name="v-cleaning" class="row-value" /></ui:VisualElement>
             <ui:VisualElement class="rule" />
             <ui:VisualElement name="row-profit" class="row row-total">
                 <ui:Label name="l-profit" class="row-label" />
@@ -35,7 +38,7 @@
             </ui:VisualElement>
             <ui:Label name="comments-title" class="comments-title" />
             <ui:VisualElement name="comments" />
-            <ui:Button name="next" class="btn btn-wide" />
+            <ui:VisualElement class="row dayend-actions"><ui:Button name="shop" class="btn btn-ghost" /><ui:Button name="next" class="btn" /></ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

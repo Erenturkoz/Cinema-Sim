@@ -13,6 +13,7 @@ namespace Cinema.Game
         private int filledStars;
 
         public event System.Action NextDayClicked;
+        public event System.Action ShopClicked;
 
         public DayEndView(VisualElement root, GameConfig config)
         {
@@ -28,6 +29,7 @@ namespace Cinema.Game
                 comments.Add(label);
             }
             root.Q<Button>("next").clicked += () => NextDayClicked?.Invoke();
+            root.Q<Button>("shop").clicked += () => ShopClicked?.Invoke();
             root.Q("stars").generateVisualContent += mgc => UiDraw.Stars(mgc, mgc.visualElement.contentRect, filledStars);
         }
 
@@ -35,6 +37,7 @@ namespace Cinema.Game
 
         public bool IsVisible => !screen.ClassListContains("hidden");
         public void SetVisible(bool visible) => screen.EnableInClassList("hidden", !visible);
+        public void SetCash(int cash) => root.Q<Label>("cash").text = Loc.T("shop.cash", Money(cash));
 
         public static string Money(int value) => value < 0 ? "-" + (-value) + " $" : value + " $";
 
@@ -52,7 +55,13 @@ namespace Cinema.Game
             root.Q<Label>("l-popcorn").text = Loc.T("day.popcorn");
             root.Q<Label>("v-popcorn").text = Money(data.PopcornIncome);
             root.Q<Label>("l-expenses").text = Loc.T("day.expenses");
-            root.Q<Label>("v-expenses").text = Money(-data.Expenses);
+            root.Q<Label>("v-expenses").text = Money(-(data.Expenses - data.Wages - data.NightCleaning));
+            root.Q("row-wages").EnableInClassList("hidden", data.Wages == 0);
+            root.Q("row-cleaning").EnableInClassList("hidden", data.NightCleaning == 0);
+            root.Q<Label>("l-wages").text = Loc.T("day.wages");
+            root.Q<Label>("v-wages").text = Money(-data.Wages);
+            root.Q<Label>("l-cleaning").text = Loc.T("day.cleaning");
+            root.Q<Label>("v-cleaning").text = Money(-data.NightCleaning);
             root.Q<Label>("l-profit").text = Loc.T("day.profit");
             root.Q<Label>("v-profit").text = Money(data.Profit);
             root.Q("row-profit").EnableInClassList("loss", data.Profit < 0);
@@ -73,6 +82,7 @@ namespace Cinema.Game
                 else if (i == 0) label.text = Loc.T("day.no_comments");
             }
             root.Q<Button>("next").text = Loc.T("day.next");
+            root.Q<Button>("shop").text = Loc.T("shop.title");
         }
 
         public void Refresh() { if (last != null) Apply(last); }
@@ -93,6 +103,7 @@ namespace Cinema.Game
             game = CinemaGame.Instance;
             view = new DayEndView(GetComponent<UIDocument>().rootVisualElement, game.Config);
             view.NextDayClicked += NextDay;
+            view.ShopClicked += () => FindFirstObjectByType<ShopPanel>().Open();
             game.Flow.PhaseChanged += OnPhaseChanged;
             Loc.Changed += OnLanguageChanged;
             game.GameContinued += OnGameContinued;
@@ -113,7 +124,7 @@ namespace Cinema.Game
         private void OnGameContinued()
         { if (!game.WaitingInMenu && game.Flow.Phase == DayPhase.Summary) Open(); }
 
-        private void OnLanguageChanged() => view?.Refresh();
+        private void OnLanguageChanged() { view?.Refresh(); view?.SetCash(game.Career.Cash); }
 
         private void OnPhaseChanged(DayPhase phase)
         {
@@ -121,9 +132,14 @@ namespace Cinema.Game
             else Close();
         }
 
+        public void ShowSummary() => Open();
+        public void HideForShop() => Close();
+
         private void Open()
         {
+            if (game.WaitingInMenu) return;
             view.Apply(game.DayEndRecord);
+            view.SetCash(game.Career.Cash);
             view.SetVisible(true);
             game.LockInput(this);
         }
@@ -133,6 +149,8 @@ namespace Cinema.Game
             view.SetVisible(false);
             game.UnlockInput(this);
         }
+
+        private void OnDisable() { if (view != null) Close(); }
 
         private void NextDay()
         {

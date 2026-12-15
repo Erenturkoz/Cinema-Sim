@@ -17,7 +17,7 @@ namespace Cinema.Game
         public CustomerSpawner Spawner => spawner;
         public float PreviousAverage => Career.PreviousAverage;
         public static string SaveFolderOverride;
-        public static bool MenuEnabled = false;
+        public static bool MenuEnabled = true;
         private static bool newGameOnLoad;
         private SaveStore saveStore;
         private readonly HashSet<string> hintsSeen = new HashSet<string>();
@@ -52,6 +52,9 @@ namespace Cinema.Game
         public event Action<bool> PauseChanged;
         /// <summary>Raised instead of toggling pause when Esc is pressed while input is locked (a panel is open).</summary>
         public event Action EscapePressed;
+        public bool EscapeConsumed { get; private set; }
+        public void ConsumeEscape() => EscapeConsumed = true;
+        private void DispatchEscape() { EscapeConsumed = false; EscapePressed?.Invoke(); }
         public event Action<object> InputLockAdded;
         public void RestoreCursor(CursorLockMode mode, bool visible)
         { if (!CursorFree) { Cursor.lockState = mode; Cursor.visible = visible; } }
@@ -174,10 +177,15 @@ namespace Cinema.Game
 
         private void Update()
         {
-            if (WaitingInMenu || reloading) return;
+            if (reloading) return;
+            if (WaitingInMenu)
+            {
+                if (controls.FindActionMap("Gameplay")["Pause"].WasPressedThisFrame()) DispatchEscape();
+                return;
+            }
             if (controls.FindActionMap("Gameplay")["Pause"].WasPressedThisFrame())
             {
-                if (InputLocked) EscapePressed?.Invoke();
+                if (InputLocked) DispatchEscape();
                 else SetPaused(!Paused);
             }
             if (!Paused) Flow.Tick(Time.deltaTime);

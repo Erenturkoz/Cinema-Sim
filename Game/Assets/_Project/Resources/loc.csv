@@ -1,4 +1,47 @@
 key,tr,en
+start.title,Sinema,Cinema
+start.continue,Devam et · Gün {0} · {1},Continue · Day {0} · {1}
+start.new,Yeni oyun,New game
+start.loss,Gün {0} ve kasadaki {1} silinecek. Yeni oyun açılsın mı?,Day {0} and {1} in cash will be lost. Start a new game?
+start.cancel,Vazgeç,Cancel
+start.confirm,"Evet, yeni oyun","Yes, new game"
+start.unreadable,Kayıt açılamadı ve kenara ayrıldı. Yeni oyun açabilirsin.,The save could not be opened and was kept aside. You can start a new game.
+start.backup,Önceki kayıt açıldı.,The previous save was opened.
+shop.title,Dükkân,Shop
+shop.cash,Kasa · {0},Cash · {0}
+shop.arrival,Aldıkların yarın sabah gelir.,Purchases arrive tomorrow morning.
+shop.upgrades,Yükseltmeler,Upgrades
+shop.helpers,Yardımcılar,Helpers
+shop.back,Geri,Back
+shop.buy,Al,Buy
+shop.owned,Alındı,Owned
+shop.missing,{0} $ eksik,{0} $ short
+shop.available,Alınabilir,Available
+shop.hire,Tut,Hire
+shop.dismiss,Bırak,Dismiss
+shop.wage,{0} $ / gün,{0} $ / day
+shop.tomorrow,Yarın gelecek,Arrives tomorrow
+shop.not_hired,Tutulmadı,Not hired
+shop.both,{0} ve {1},{0} and {1}
+shop.stays_home,Yarın maaş yetmediği için evde kalacak: {0}.,Staying home tomorrow because wages exceed cash: {0}.
+shop.wages_ready,Maaşlar yarın sabah kasadan ödenir.,Wages are paid from cash tomorrow morning.
+shop.name.FastPopcorn,Hızlı mısır makinesi,Fast popcorn machine
+shop.name.Sign,Dış tabela ve afişler,Outdoor sign and posters
+shop.name.SturdyProjector,Sağlam projektör,Sturdy projector
+shop.name.ComfySeats,Rahat koltuklar,Comfortable seats
+shop.name.FifthRow,Ek koltuk sırası,Extra seat row
+shop.name.Clerk,Gişe görevlisi,Ticket clerk
+shop.name.Cleaner,Temizlikçi,Cleaner
+shop.effect.FastPopcorn,Kova {0} saniyede dolar.,Buckets fill in {0} seconds.
+shop.effect.Sign,Her seansın temel müşteri sayısı {0} artar.,Adds {0} base customers to each session.
+shop.effect.SturdyProjector,Arıza daha seyrek olur; tamir {0} isabet ister.,Breakdowns are less likely; repairs take {0} hits.
+shop.effect.ComfySeats,Müşterilerin memnuniyeti {0} ile başlar.,Customers start with {0} satisfaction.
+shop.effect.FifthRow,{0} koltuk ve her seansa {1} temel müşteri ekler.,Adds {0} seats and {1} base customers per session.
+shop.effect.Clerk,Gişe açıkken bilet keser; mısır vermez.,Sells tickets while the box office is open; does not serve popcorn.
+shop.effect.Cleaner,Gişe açıkken ve seans arasında kirleri siler.,Cleans dirt while the box office is open and between sessions.
+day.wages,Maaşlar,Wages
+day.cleaning,Gece temizliği,Night cleaning
+pause.restart,Çıkarsan bugün sabahtan yeniden başlayacak.,If you quit today will start again from the morning.
 msg.save_failed,Oyun kaydedilemedi. Bir sonraki kayıtta yeniden denenecek.,Could not save. The game will try again at the next save point.
 msg.staff_clerk_absent,Maaşa para yetmedi. Gişe görevlisi bugün gelmedi.,Not enough cash for wages. The ticket clerk stayed home today.
 msg.staff_cleaner_absent,Maaşa para yetmedi. Temizlikçi bugün gelmedi.,Not enough cash for wages. The cleaner stayed home today.

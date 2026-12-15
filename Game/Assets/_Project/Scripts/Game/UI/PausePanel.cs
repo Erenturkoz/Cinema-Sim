@@ -61,6 +61,7 @@ namespace Cinema.Game
             root.Q<Label>("l-volume").text = Loc.T("pause.volume");
             root.Q<Button>("quit").text = Loc.T("pause.quit");
             root.Q<Label>("hint").text = Loc.T("pause.hint");
+            root.Q<Label>("restart-note").text = Loc.T("pause.restart");
         }
 
     }
@@ -165,18 +166,21 @@ namespace Cinema.Game
 
         private void OnPauseChanged(bool paused)
         {
-            view.SetVisible(paused);
+            view.SetVisible(paused && !game.WaitingInMenu);
             if (paused) { view.SetSensitivity(game.Config.MouseSensitivity); view.Refresh(); }
         }
 
         // Esc while a panel holds the input lock: on the day-end screen it opens and closes the pause screen.
         private void OnEscape()
         {
+            if (game.WaitingInMenu || game.EscapeConsumed) return;
             if (game.Paused) game.SetPaused(false);
+            // A shop Escape belongs to its Back action, regardless of component subscription order.
+            else if (FindFirstObjectByType<ShopPanel>()?.IsOpen == true) return;
             else if (dayEnd != null && dayEnd.IsOpen) game.SetPaused(true);
         }
 
-        private static void Quit()
+        public static void Quit()
         {
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;

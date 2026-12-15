@@ -1,0 +1,17 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Cinema.uss" />
+    <ui:VisualElement name="shop-screen" class="screen dim hidden">
+        <ui:VisualElement class="panel shop-panel">
+            <ui:VisualElement class="row"><ui:Label name="title" class="title" /><ui:Label name="cash" class="shop-cash" /></ui:VisualElement>
+            <ui:Label name="arrival" class="shop-note" />
+            <ui:Label name="upgrades-title" class="shop-group" />
+            <ui:VisualElement name="upgrades" />
+            <ui:Label name="helpers-title" class="shop-group" />
+            <ui:VisualElement name="helpers" />
+            <ui:Label name="wage-warning" class="shop-note wage-warning" />
+            <ui:VisualElement class="row shop-footer">
+                <ui:Button name="back" class="btn btn-ghost" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

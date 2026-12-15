@@ -194,3 +194,38 @@
 .ticket-selected { font-size: 28px; }
 .ticket-message { min-height: 34px; font-size: 24px; }
 .ticket-panel .small { font-size: 24px; }
+
+/* Growth screens share the ticket desk's warm cream and gold. All seven rows fit one page. */
+.start-dim { background-color: rgba(6, 4, 3, 0.36); }
+.start-panel { width: 920px; }
+.start-panel .title { font-size: 76px; margin-bottom: 16px; }
+.start-panel .btn-wide { align-self: stretch; font-size: 32px; }
+.start-note { white-space: normal; font-size: 28px; margin-top: 12px; margin-bottom: 12px; }
+.primary { border-width: 2px; border-color: var(--gold-hover); }
+.shop-panel { width: 1640px; max-width: 96%; padding: 20px 32px; }
+.shop-panel .title { font-size: 46px; }
+.shop-cash { font-size: 34px; color: var(--gold); -unity-font-style: bold; }
+.shop-note { font-size: 25px; white-space: normal; color: var(--cream-dim); }
+.shop-group { font-size: 26px; color: var(--gold); margin-top: 12px; margin-bottom: 4px; -unity-font-style: bold; }
+.shop-row { flex-direction: row; align-items: center; height: 90px; flex-shrink: 0; border-top-width: 1px; border-color: var(--panel-edge); }
+.shop-copy { flex-grow: 1; flex-shrink: 1; margin-right: 20px; }
+.shop-name { font-size: 29px; -unity-font-style: bold; }
+.shop-name, .shop-effect, .shop-price, .shop-state { margin: 0; padding: 0; }
+.shop-effect { font-size: 24px; white-space: normal; color: var(--cream-dim); }
+.shop-amounts { width: 230px; margin-right: 18px; align-items: flex-end; }
+.shop-price { font-size: 29px; -unity-font-style: bold; }
+.shop-state { font-size: 23px; }
+.shop-action { width: 192px; padding: 12px 8px; font-size: 28px; }
+.shop-action:disabled { background-color: rgb(53, 46, 36); color: var(--cream-dim); }
+.wage-warning { margin-top: 10px; }
+.shop-footer { margin-top: 14px; }
+.shop-footer > .btn { padding: 10px 38px; font-size: 30px; }
+.dayend-panel { width: 940px; padding: 18px 36px; }
+.dayend-panel .title { font-size: 44px; }
+.dayend-panel .row { margin-top: 3px; margin-bottom: 3px; }
+.dayend-panel .row-label, .dayend-panel .row-value { font-size: 29px; }
+.dayend-panel .row-total .row-label, .dayend-panel .row-total .row-value { font-size: 38px; }
+.dayend-panel .rule { margin-top: 8px; margin-bottom: 8px; }
+.dayend-panel .comment { font-size: 25px; margin-top: 6px; }
+.dayend-panel .dayend-actions { margin-top: 24px; }
+.dayend-actions .btn { font-size: 30px; padding: 12px 30px; }

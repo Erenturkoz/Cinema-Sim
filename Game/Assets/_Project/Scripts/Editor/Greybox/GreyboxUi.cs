@@ -23,13 +23,15 @@ namespace Cinema.Editor
             Document<Hud>(root, "Hud", settings, "Hud.uxml", 0);
             Document<TicketPanel>(root, "TicketSales", settings, "Ticket.uxml", 4);
             Document<DayEndPanel>(root, "DayEnd", settings, "DayEnd.uxml", 10);
+            Document<ShopPanel>(root, "Shop", settings, "Shop.uxml", 11);
             Document<PausePanel>(root, "Pause", settings, "Pause.uxml", 20);
+            Document<StartPanel>(root, "Start", settings, "Start.uxml", 30);
             return Document<RepairPanel>(root, "Repair", settings, "Repair.uxml", 5);
         }
 
         public static PanelSettings CreatePanelSettings()
         {
-            foreach (string file in new[] { "CinemaTheme.tss", "Cinema.uss", "Hud.uxml", "DayEnd.uxml", "Pause.uxml", "Repair.uxml", "Ticket.uxml" })
+            foreach (string file in new[] { "CinemaTheme.tss", "Cinema.uss", "Hud.uxml", "DayEnd.uxml", "Pause.uxml", "Repair.uxml", "Ticket.uxml", "Shop.uxml", "Start.uxml" })
                 AssetDatabase.ImportAsset(Folder + "/" + file, ImportAssetOptions.ForceUpdate);
 
             var settings = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelSettingsPath);

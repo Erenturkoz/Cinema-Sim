@@ -38,6 +38,7 @@
                     <ui:Label name="v-volume" class="slider-value" />
                 </ui:VisualElement>
             </ui:VisualElement>
+            <ui:Label name="restart-note" class="pause-hint start-note" />
             <ui:Button name="quit" class="btn btn-ghost btn-wide" style="margin-top: 4px;" />
             <ui:Label name="hint" class="pause-hint" />
         </ui:VisualElement>

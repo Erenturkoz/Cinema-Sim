@@ -17,6 +17,24 @@ namespace Cinema.Tests.EditMode
         private static LocTable Load() => LocTable.Parse(File.ReadAllText(Path.Combine(Root(), "Resources", "loc.csv")));
 
         [Test]
+        public void ShopAndOpening_KeysAndDynamicRows_HaveBothLanguages()
+        {
+            var table = Load();
+            var keys = new System.Collections.Generic.HashSet<string>();
+            foreach (string file in Directory.GetFiles(Path.Combine(Root(), "Scripts"), "*.cs", SearchOption.AllDirectories))
+                foreach (Match match in Regex.Matches(File.ReadAllText(file), "\"((?:shop|start)\\.[A-Za-z0-9_.]+)\""))
+                    if (!match.Groups[1].Value.EndsWith(".")) keys.Add(match.Groups[1].Value);
+            foreach (Upgrade upgrade in Enum.GetValues(typeof(Upgrade)))
+            { keys.Add("shop.name." + upgrade); keys.Add("shop.effect." + upgrade); }
+            foreach (StaffRole role in Enum.GetValues(typeof(StaffRole)))
+            { keys.Add("shop.name." + role); keys.Add("shop.effect." + role); }
+            Assert.Greater(keys.Count, 25);
+            foreach (string key in keys)
+                foreach (string language in new[] { "tr", "en" })
+                    Assert.AreNotEqual("#" + key, table.Get(key, language), key + " / " + language);
+        }
+
+        [Test]
         public void DoorSale_ShowsConfiguredPriceInBothLanguages()
         {
             var table = Load();
