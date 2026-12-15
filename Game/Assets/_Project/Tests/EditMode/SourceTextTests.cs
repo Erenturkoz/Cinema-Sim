@@ -9,6 +9,17 @@ namespace Cinema.Tests.EditMode
     public class SourceTextTests
     {
         [Test]
+        public void GameCode_FindsNoShaderThatTheBuildStrips()
+        {
+            // Only always-included shaders may be looked up by name at run time; others must come from material assets.
+            string folder = Path.Combine(Application.dataPath, "_Project/Scripts/Game");
+            var bad = Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories)
+                .Where(f => File.ReadAllText(f).Replace("Shader.Find(\"Sprites/Default\")", "").Contains("Shader.Find("))
+                .Select(Path.GetFileName).ToArray();
+            Assert.IsEmpty(bad, string.Join(", ", bad));
+        }
+
+        [Test]
         public void PlayerFacingFiles_HaveNoDoublyEncodedText()
         {
             // UTF-8 read as Windows-1252 and saved again: a multiplication sign turns into U+00C3 U+2014.

@@ -8,7 +8,7 @@ namespace Cinema.Game
         private Seat[] seats;
         private Renderer[] lamps;
         private SeatMap map;
-        private Material material;
+        [SerializeField] private Material lampMaterial; // an asset, so the build contains its shader
         private MaterialPropertyBlock block;
         private int lastRevision = -1;
         private void Start()
@@ -23,7 +23,6 @@ namespace Cinema.Game
             seats = plan;
             int rows = seats.Max(s => s.Row) + 1, columns = seats.Max(s => s.Column) + 1;
             lamps = new Renderer[seats.Length]; block = new MaterialPropertyBlock();
-            material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
             for (int i = 0; i < seats.Length; i++)
             {
                 var lamp = GameObject.CreatePrimitive(PrimitiveType.Cube); lamp.name = seats[i].Name;
@@ -33,7 +32,7 @@ namespace Cinema.Game
                 lamp.transform.localPosition = new Vector3(.20f - (seats[i].Column + .5f) * .40f / columns,
                     .11f - (seats[i].Row + .5f) * .22f / rows, .036f);
                 lamp.transform.localScale = new Vector3(.32f / columns, .15f / rows, .004f);
-                lamps[i] = lamp.GetComponent<Renderer>(); lamps[i].sharedMaterial = material;
+                lamps[i] = lamp.GetComponent<Renderer>(); lamps[i].sharedMaterial = lampMaterial;
                 SetLamp(i, sold(seats[i]));
             }
         }
@@ -47,11 +46,6 @@ namespace Cinema.Game
         {
             block.SetColor("_BaseColor", sold ? new Color(.9f, .45f, .12f) : new Color(.1f, .32f, .25f));
             lamps[i].SetPropertyBlock(block);
-        }
-        private void OnDestroy()
-        {
-            if (material == null) return;
-            if (Application.isPlaying) Destroy(material); else DestroyImmediate(material);
         }
     }
 }

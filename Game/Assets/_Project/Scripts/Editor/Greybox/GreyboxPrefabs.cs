@@ -99,7 +99,7 @@ namespace Cinema.Editor
             GreyboxKit.Box("MonitorStem", v, new Vector3(-.10f, 1.14f, .02f), new Vector3(.06f, .10f, .05f), GreyboxMaterials.Switch, false);
             var monitor = GreyboxKit.Empty("TicketMonitor", v, new Vector3(-.10f, 1.27f, .02f));
             GreyboxKit.Box("MonitorFrame", monitor.transform, Vector3.zero, new Vector3(.52f, .32f, .06f), GreyboxMaterials.Projector, false);
-            monitor.AddComponent<TicketMonitor>();
+            GreyboxKit.SetField(monitor.AddComponent<TicketMonitor>(), "lampMaterial", GreyboxMaterials.MonitorLamp);
             GreyboxKit.Box("MonitorScreen", monitor.transform, new Vector3(0, 0, .032f), new Vector3(.46f, .26f, .005f), GreyboxMaterials.Projector, false);
             GreyboxKit.Box("Keyboard", v, new Vector3(-.10f, 1.075f, .28f), new Vector3(.52f, .035f, .15f), GreyboxMaterials.Switch, false);
             for (int row = 0; row < 3; row++)

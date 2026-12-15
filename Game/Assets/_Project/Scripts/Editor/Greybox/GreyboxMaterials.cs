@@ -15,7 +15,7 @@ namespace Cinema.Editor
         public static Material Dirt;
         public static Material Flashlight, Mop, RepairKit, PlayerBody, Customer;
         public static Material HallWall, HallCeiling;
-        public static Material Ceiling, Carpet, PosterRed, PosterBlue, PosterGreen, PosterYellow, Wood, Leaf, Pot, Barrier, SignDark, SignGlow;
+        public static Material Ceiling, Carpet, PosterRed, PosterBlue, PosterGreen, PosterYellow, Wood, Leaf, Pot, Barrier, SignDark, SignGlow, MonitorLamp;
 
         public static void CreateAll()
         {
@@ -59,18 +59,20 @@ namespace Cinema.Editor
             Barrier = Make("Barrier", new Color(0.8f, 0.7f, 0.25f));
             SignDark = Make("SignDark", new Color(0.08f, 0.08f, 0.1f));
             SignGlow = Make("SignGlow", new Color(0.5f, 0.8f, 1f), new Color(0.25f, 0.5f, 0.8f));
+            MonitorLamp = Make("MonitorLamp", Color.white, shader: "Universal Render Pipeline/Unlit");
             AssetDatabase.SaveAssets();
         }
 
         private static Color Hex(int r, int g, int b) => new Color(r / 255f, g / 255f, b / 255f);
 
-        private static Material Make(string name, Color color, Color? emission = null, float smoothness = 0.15f)
+        private static Material Make(string name, Color color, Color? emission = null, float smoothness = 0.15f,
+            string shader = "Universal Render Pipeline/Lit")
         {
             string path = $"{Folder}/M_{name}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null)
             {
-                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                material = new Material(Shader.Find(shader));
                 AssetDatabase.CreateAsset(material, path);
             }
             material.SetColor("_BaseColor", color);
