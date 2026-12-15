@@ -46,6 +46,7 @@ namespace Cinema.Game
                 if (map["Use"].WasReleasedThisFrame()) hand.Use(false);
             }
 
+            if (locked) return;
             fall = body.isGrounded ? -2f : fall - config.Gravity * Time.deltaTime;
             Vector3 velocity = transform.TransformDirection(new Vector3(move.x, 0, move.y)) * speed;
             velocity.y = fall;

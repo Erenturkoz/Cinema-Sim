@@ -29,6 +29,28 @@ namespace Cinema.Game
         public bool WantsPopcorn { get; private set; }
         public bool HasPopcorn { get; private set; }
         public Seat Seat { get; private set; }
+        private int requestLine;
+        private float objectionUntil;
+        public string RequestedSeatName => Seat != null && !HasTicket ? Seat.Name : "";
+        public bool SeatBubbleVisible => Seat != null && !HasTicket && AtDesk && Mover.Arrived;
+        public string SeatRequestText => Loc.T(Time.time < objectionUntil ? "ticket.objection" : "ticket.request." + requestLine, RequestedSeatName);
+        internal void EnsureRequestedSeat()
+        {
+            if (!AtDesk || !Mover.Arrived || Seat != null) return;
+            if (spawner.Seats.TryReserve(this, out Seat seat))
+            { Seat = seat; requestLine = game.Random.Next(1, 5); }
+        }
+        internal void WrongSeat()
+        {
+            Mood.Apply(MoodReason.WrongSeat);
+            objectionUntil = Time.time + game.Config.CustomerReactionSeconds;
+            GetComponent<CustomerVisual>()?.ObjectToSeat();
+        }
+        internal void RemovedFromQueue(QueueLine queue)
+        {
+            if (queue != spawner.TicketQueue || HasTicket) return;
+            spawner.Seats.Release(this); Seat = null;
+        }
         public float JoinedAt { get; private set; }
         internal CustomerMover Mover { get; private set; }
         /// <summary>True while the angry icon shows, i.e. in a queue past half the patience.</summary>
@@ -70,6 +92,7 @@ namespace Cinema.Game
                         waitingForSlot = !spawner.TicketQueue.TryJoin(this);
                     break;
                 case CustomerState.TicketQueue:
+                    EnsureRequestedSeat();
                     if (Expired()) TryGiveTicket();
                     break;
                 case CustomerState.PopcornQueue:
@@ -138,6 +161,7 @@ namespace Cinema.Game
             if (spawner.TicketQueue.Front != this || !Mover.Arrived ||
                 !spawner.Seats.TryReserve(this, out Seat seat)) return false;
 
+            if (spawner.Seats.Sales.TrySell(Id, spawner.Seats.IndexOf(seat)) != TicketSaleResult.Sold) return false;
             Seat = seat;
             HasTicket = true;
             GetComponent<CustomerVisual>()?.Take();
@@ -200,6 +224,7 @@ namespace Cinema.Game
         internal bool AcceptDoorTicket()
         {
             if (!IsSneaker || State != CustomerState.GoingToSeat) return false;
+            if (spawner.Seats.Sales.TrySell(Id, spawner.Seats.IndexOf(Seat)) != TicketSaleResult.Sold) return false;
             IsSneaker = false;
             HasTicket = true;
             Mover.SetSneaking(false);
@@ -245,7 +270,11 @@ namespace Cinema.Game
 
         private void OnDestroy()
         {
-            if (spawner != null) spawner.Forget(this);
+            if (spawner != null)
+            {
+                spawner.TicketQueue.Remove(this); spawner.PopcornQueue.Remove(this);
+                spawner.Seats.Release(this); spawner.Forget(this);
+            }
         }
 
         private void Show(GameObject icon)
@@ -258,7 +287,8 @@ namespace Cinema.Game
 
         private void LateUpdate()
         {
-            if (currentIcon != null) icons.rotation = spawner.View.rotation;
+            if (currentIcon != null)
+            { currentIcon.SetActive(!SeatBubbleVisible); icons.rotation = spawner.View.rotation; }
         }
 
         private bool AtDesk => State == CustomerState.TicketQueue && spawner.TicketQueue.Front == this;

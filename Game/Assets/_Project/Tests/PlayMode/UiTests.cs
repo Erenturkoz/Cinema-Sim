@@ -73,7 +73,7 @@ namespace Cinema.Tests.PlayMode
             Assert.AreEqual("0 $", Text("Hud", "money"));
             Assert.AreEqual("Nothing", Text("Hud", "held"));
             Assert.IsFalse(Shown("Hud", "row-drop"));
-            Assert.AreEqual("Go to the desk and sell a ticket", Text("Hud", "hint-text"));
+            Assert.AreEqual("Open the computer, choose their seat and print the ticket.", Text("Hud", "hint-text"));
             Assert.IsTrue(Shown("Hud", "hint"));
             Assert.IsFalse(Shown("Hud", "row-e"));
         }

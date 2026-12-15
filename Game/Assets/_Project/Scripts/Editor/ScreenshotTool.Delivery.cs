@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -6,6 +6,7 @@ using Cinema.Game;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UIElements;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
@@ -85,6 +86,7 @@ namespace Cinema.Editor
                 }
                 Shoot(camera, "c2-six-customer-bodies", new Vector3(24, 1.5f, 6), new Vector3(24, .9f, 12));
                 Clear(spawned);
+                CaptureTicketDesk(spawned);
                 CaptureDeliveryArms(spawned);
             }
             finally
@@ -98,6 +100,57 @@ namespace Cinema.Editor
             Debug.Log("[Cinema] Delivery screenshots written to " + Folder);
         }
 
+        private static void CaptureTicketDesk(List<GameObject> spawned)
+        {
+            var desk = Object.FindFirstObjectByType<TicketDesk>();
+            var layout = Object.FindFirstObjectByType<SceneLayout>();
+            Camera camera = DeliveryPlayerCamera();
+            var arms = camera.GetComponentInParent<PlayerArms>();
+            arms.HiddenForTicket = true;
+            Vector3 eye = desk.transform.TransformPoint(TicketPanel.EyeOffset);
+            Vector3 target = desk.transform.TransformPoint(TicketPanel.LookOffset);
+            var customer = Object.Instantiate(layout.CustomerPrefab, layout.TicketQueue[0].position,
+                Quaternion.LookRotation(layout.BoxOfficeStand.position - layout.TicketQueue[0].position));
+            spawned.Add(customer);
+            var look = customer.GetComponent<CustomerVisual>(); look.SelectBody(0); look.SetLook(2); Sample(look.Animator, "Idle", .3f);
+            foreach (Transform child in customer.GetComponentsInChildren<Transform>(true))
+                if (child.name == "Icons") child.gameObject.SetActive(false);
+            var sold = new HashSet<Seat>(layout.Seats.Take(5));
+            desk.GetComponentInChildren<TicketMonitor>().PreparePlan(layout.Seats, sold.Contains);
+            Seat selected = layout.Seats.First(s => s.Row == 3 && s.Column == 3);
+            var settings = GreyboxUi.CreatePanelSettings();
+            string language = Loc.Language;
+            try
+            {
+                foreach (string lang in new[] { "tr", "en" })
+                {
+                    Loc.SetLanguage(lang);
+                    foreach (var shot in new[] { ("", 1920, 1080), ("-720p", 1280, 720), ("-ultrawide", 2560, 1080) })
+                    ShootUi(camera, settings, "b-ticket-screen-" + lang + shot.Item1, eye, target, "Ticket.uxml", root =>
+                    {
+                        // Same UXML, view and chair layout as runtime. Add the production HUD to retain the clock card.
+                        var hudRoot = new UnityEngine.UIElements.VisualElement();
+                        hudRoot.style.position = Position.Absolute; hudRoot.style.left = 0; hudRoot.style.right = 0;
+                        hudRoot.style.top = 0; hudRoot.style.bottom = 0;
+                        AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(GreyboxUi.Folder + "/Hud.uxml").CloneTree(hudRoot);
+                        root.Insert(0, hudRoot);
+                        new HudView(hudRoot).Apply(new HudState { Visible = true, Day = 1, Session = 0, Sessions = 3,
+                            ClockKey = "hud.clock.box", ClockSeconds = 63, Money = 50, HeldKey = "hud.held.None", BucketPercent = -1, CursorFree = true });
+                        root.Q("ticket-panel").RemoveFromClassList("hidden");
+                        new TicketPanelView(root, layout.Seats, (_, __) => { }, () => { }).Apply(sold.Contains, selected, 5, 3, 10,
+                            Loc.T("ticket.choose"), false);
+                        var bubble = root.Q<UnityEngine.UIElements.Label>("seat-bubble");
+                        bubble.RemoveFromClassList("hidden"); bubble.text = Loc.T("ticket.request.1", selected.Name);
+                        Vector3 point = camera.WorldToViewportPoint(customer.transform.position + Vector3.up * new Cinema.Core.GameConfig().TicketBubbleHeight);
+                        bubble.style.left = UnityEngine.UIElements.Length.Percent(point.x * 100 - 8);
+                        bubble.style.top = UnityEngine.UIElements.Length.Percent((1 - point.y) * 100 - 5);
+                    }, shot.Item2, shot.Item3);
+                }
+                Shoot(camera, "b-desk-monitor", desk.transform.TransformPoint(new Vector3(-1.3f, 1.8f, 1.6f)),
+                    desk.transform.TransformPoint(new Vector3(0, 1.2f, 0)), width: DeliveryResolution.x, height: DeliveryResolution.y);
+            }
+            finally { Loc.SetLanguage(language); arms.HiddenForTicket = false; Clear(spawned); }
+        }
         private static void Sample(Animator animator, string clip, float normalized)
         {
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;

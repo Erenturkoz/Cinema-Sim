@@ -7,11 +7,15 @@ namespace Cinema.Game
     {
         private Seat[] seats;
         private Customer[] owners;
+        public Cinema.Core.TicketSales Sales { get; private set; }
+        public int IndexOf(Seat seat) => System.Array.IndexOf(seats, seat);
+        public bool IsSold(Seat seat) => Sales.IsSold(IndexOf(seat));
 
         private void Awake()
         {
             seats = GetComponent<SceneLayout>().Seats;
             owners = new Customer[seats.Length];
+            Sales = new Cinema.Core.TicketSales(seats.Length);
         }
 
         internal int FreeCount()
@@ -26,31 +30,15 @@ namespace Cinema.Game
         {
             seat = null;
             if (customer == null) return false;
-            int freeCount = 0;
-            for (int i = 0; i < seats.Length; i++)
-            {
-                if (owners[i] == customer)
-                {
-                    seat = seats[i];
-                    return true;
-                }
-                if (owners[i] == null && !seats[i].Occupied) freeCount++;
-            }
-            if (freeCount == 0) return false;
-            int choice = CinemaGame.Instance.Random.Next(freeCount);
-            for (int i = 0; i < seats.Length; i++)
-            {
-                if (owners[i] != null || seats[i].Occupied) continue;
-                if (choice-- != 0) continue;
-                owners[i] = customer;
-                seat = seats[i];
-                return true;
-            }
-            return false;
+            int index = Sales.Hold(customer.Id, CinemaGame.Instance.Random);
+            if (index < 0) return false;
+            owners[index] = customer;
+            seat = seats[index];
+            return true;
         }
-
         internal void Release(Customer customer)
         {
+            Sales.Release(customer.Id);
             for (int i = 0; i < seats.Length; i++)
             {
                 if (owners[i] != customer) continue;

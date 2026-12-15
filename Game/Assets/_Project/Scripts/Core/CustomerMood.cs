@@ -6,7 +6,7 @@ namespace Cinema.Core
     public enum MoodReason
     {
         None, FastTicket, GotPopcorn, NoPopcorn, DirtyHall, FilmLate, ProjectorBroken,
-        SpillNearby, PhoneNearby, FastFix, NeighbourEjected, QueueTooLong, EjectedUnfairly, EjectedPhone
+        SpillNearby, PhoneNearby, FastFix, NeighbourEjected, QueueTooLong, EjectedUnfairly, EjectedPhone, WrongSeat
     }
 
     public class CustomerMood
@@ -58,6 +58,7 @@ namespace Cinema.Core
             {
                 MoodReason.FastTicket => config.FastTicketBonus,
                 MoodReason.GotPopcorn => config.GotPopcornBonus,
+                MoodReason.WrongSeat => -config.WrongSeatPenalty,
                 MoodReason.NoPopcorn => -config.NoPopcornPenalty,
                 MoodReason.DirtyHall => -config.DirtyHallPenalty,
                 MoodReason.FilmLate => -config.FilmLatePenalty,

@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Linq;
 using Cinema.Core;
 using Cinema.Game;
@@ -50,10 +50,10 @@ namespace Cinema.Tests.PlayMode
 
         private IEnumerator Ticket()
         {
-            yield return WaitUntil(() => spawner.TicketQueue.FrontReady, 30, "ticket customer");
-            spawner.Desk.Interact(who);
-            yield return WaitUntil(() => spawner.Desk.Printed, 5, "ticket printed");
-            spawner.Desk.Interact(who);
+            yield return WaitUntil(() => spawner.TicketQueue.FrontReady && spawner.TicketQueue.Front.Seat != null, 30, "ticket customer with held seat");
+            var customer = spawner.TicketQueue.Front;
+            Assert.AreEqual(TicketSaleResult.Sold, spawner.Desk.TrySell(customer.Seat));
+            yield return WaitUntil(() => customer.HasTicket, 5, "ticket sold automatically");
         }
 
         private Bucket TakeBucket()
@@ -208,9 +208,10 @@ namespace Cinema.Tests.PlayMode
             var tickets = spawner.Customers.Where(c => !c.HasTicket).ToArray();
             Assert.IsTrue(tickets.Any(c => c.State == CustomerState.Entering));
             spawner.Desk.Interact(who);
-            yield return WaitUntil(() => spawner.Desk.Printed, 5, "unsold printed ticket");
+            Assert.IsTrue(Object.FindFirstObjectByType<TicketPanel>().IsOpen);
             door.Interact(who); projector.TryStart();
-            Assert.IsFalse(spawner.Desk.Printed);
+            Assert.IsFalse(spawner.Desk.IsPrinting);
+            Assert.IsFalse(Object.FindFirstObjectByType<TicketPanel>().IsOpen);
             Assert.AreEqual(CustomerState.GoingToSeat, popcorn.State);
             Assert.IsFalse(popcorn.HasPopcorn);
             Assert.AreEqual(popcornMood - 15, popcorn.Mood.Value);
@@ -390,8 +391,8 @@ namespace Cinema.Tests.PlayMode
                 spawner.PopcornQueue.Front.Interact(who);
             }
             var customers = spawner.Customers.ToArray();
-            var points = spawner.Layout.Seats.Where(s => customers.Any(c => c.Seat == s))
-                .Select(s => s.StandPoint.position).ToArray();
+            // Every second customer is counted in arrival order; their seats are random.
+            var points = customers.Select(c => c.Seat.StandPoint.position).ToArray();
             door.Interact(who);
             yield return WaitUntil(() => customers.All(c => c.State == CustomerState.Seated), 45, "all seated");
             projector.TryStart(); game.Flow.Tick(game.Config.FilmSeconds);
@@ -491,7 +492,8 @@ namespace Cinema.Tests.PlayMode
             Time.timeScale = 20;
             yield return WaitUntil(() => Time.time - start > 65, 20, "spawn window passed during film");
             Assert.IsTrue(spawner.Customers.All(c => c.Id <= lastId));
-            Assert.IsFalse(spawner.Desk.Printed);
+            Assert.IsFalse(spawner.Desk.IsPrinting);
+            Assert.IsFalse(Object.FindFirstObjectByType<TicketPanel>().IsOpen);
         }
 
         [UnityTest]

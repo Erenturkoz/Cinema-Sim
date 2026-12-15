@@ -122,7 +122,8 @@ namespace Cinema.Tests.PlayMode
         public IEnumerator Customer_AngryInQueue_AnimatorReachesAngry()
         {
             yield return Open(1, 0, patience: 30);
-            Time.timeScale = 3;                          // the game resets the time scale while loading
+            Time.timeScale = 3;
+            // the game resets the time scale while loading
             var c = spawner.Customers.Single();
             var look = c.GetComponent<CustomerVisual>();
             yield return WaitUntil(() => c.IsAngry && look.Playing == "IdleImpatient", 40, "impatient in queue");
@@ -297,7 +298,7 @@ namespace Cinema.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Ticket_VisibleOnlyWhenPrinted()
+        public IEnumerator Ticket_SlidesDuringPrintAndHidesWhenTaken()
         {
             yield return Open(1, 0);
             Time.timeScale = 5;
@@ -306,19 +307,19 @@ namespace Cinema.Tests.PlayMode
             Assert.IsNotNull(ticket, "desk model has no Ticket");
             yield return null;
             Assert.IsFalse(ticket.gameObject.activeSelf);
-            desk.Interact(null);
-            Assert.IsFalse(desk.Printed);
+            Time.timeScale = 1;
+            game.Config.TicketPrintSeconds = 1;
+            yield return WaitUntil(() => spawner.TicketQueue.FrontReady && spawner.TicketQueue.Front.Seat != null, 35, "front request");
+            var customer = spawner.TicketQueue.Front;
+            desk.TrySell(customer.Seat);
+            yield return WaitUntil(() => ticket.gameObject.activeSelf, 3, "ticket sliding during print");
+            Assert.IsTrue(desk.IsPrinting);
+            float firstY = ticket.localPosition.y;
             yield return null;
-            Assert.IsFalse(ticket.gameObject.activeSelf, "hidden while printing");
-            yield return WaitUntil(() => desk.Printed, 5, "printed ticket");
-            yield return null;
-            Assert.IsTrue(ticket.gameObject.activeSelf);
-            yield return WaitUntil(() => ticket.localPosition.y > 1.21f, 3, "ticket slid out");
-            Assert.AreEqual(1.215f, ticket.localPosition.y, 0.01f);
-            desk.DiscardPrinted();
-            yield return null;
+            Assert.GreaterOrEqual(ticket.localPosition.y, firstY);
+            yield return WaitUntil(() => customer.HasTicket, 3, "ticket taken");
             Assert.IsFalse(ticket.gameObject.activeSelf);
-        }
+            }
 
         [UnityTest]
         public IEnumerator FilmEnd_SeatedCustomerStandsWithStagger_AndExitsBeforeNextSession()

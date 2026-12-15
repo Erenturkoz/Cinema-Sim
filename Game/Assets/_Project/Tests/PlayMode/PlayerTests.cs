@@ -204,7 +204,8 @@ namespace Cinema.Tests.PlayMode
                 capsule.radius = 0.3f; capsule.height = 1.7f; capsule.center = new Vector3(0, 0.85f, 0);
 
                 Vector3 eye = stand.position + Vector3.up * eyeHeight;
-                Vector3 aim = slot.position + Vector3.up * 1.2f;
+                // The ticket monitor stands before the body; the face must stay free above it.
+                Vector3 aim = slot.position + Vector3.up * (stand == layout.BoxOfficeStand ? 1.45f : 1.2f);
                 bool hit = Physics.Raycast(eye, (aim - eye).normalized, out RaycastHit info, reach,
                     ~(1 << GameLayers.PlayerIndex), QueryTriggerInteraction.Ignore);
                 Assert.IsTrue(hit, $"{stand.name}: nothing within {reach} m");

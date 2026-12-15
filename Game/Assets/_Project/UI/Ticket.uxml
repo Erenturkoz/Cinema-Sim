@@ -1,0 +1,21 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Cinema.uss" />
+    <ui:VisualElement name="ticket-root" class="screen" picking-mode="Ignore">
+        <ui:Label name="seat-bubble" class="seat-bubble hidden" picking-mode="Ignore" />
+        <ui:VisualElement name="ticket-panel" class="ticket-panel hidden">
+            <ui:VisualElement class="row">
+                <ui:Label name="hall" class="title" />
+                <ui:Label name="sold" class="small" />
+            </ui:VisualElement>
+            <ui:Label name="screen-line" class="ticket-screen-line" />
+            <ui:ScrollView name="seat-scroll" class="ticket-scroll">
+                <ui:VisualElement name="seats" />
+            </ui:ScrollView>
+            <ui:Label name="selected" class="ticket-selected" />
+            <ui:Button name="sell" class="btn btn-wide" />
+            <ui:Label name="waiting" class="small muted" />
+            <ui:Label name="message" class="ticket-message" />
+            <ui:Label name="exit" class="small muted" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

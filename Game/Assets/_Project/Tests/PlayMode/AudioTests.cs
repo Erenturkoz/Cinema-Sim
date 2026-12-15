@@ -74,10 +74,11 @@ namespace Cinema.Tests.PlayMode
             FilmSession.Instance.Door.Interact(null);
             Assert.IsNotNull(Playing(Sfx.DoorOpen));
             var desk = game.Spawner.Desk;
-            desk.Interact(null);
+            yield return WaitUntil(() => game.Spawner.TicketQueue.FrontReady && game.Spawner.TicketQueue.Front.Seat != null, 35, "ticket customer ready");
+            var customer = game.Spawner.TicketQueue.Front;
+            Assert.AreEqual(Cinema.Core.TicketSaleResult.Sold, desk.TrySell(customer.Seat));
             Assert.IsNotNull(Playing(Sfx.TicketPrint));
-            yield return WaitUntil(() => game.Spawner.TicketQueue.FrontReady && desk.Printed, 35, "ticket customer ready");
-            desk.Interact(null);
+            yield return WaitUntil(() => customer.HasTicket, 5, "cash after print");
             Assert.IsNotNull(Playing(Sfx.Cash));
             var projector = UnityEngine.Object.FindFirstObjectByType<Projector>();
             Assert.IsTrue(projector.TryStart()); projector.Break();

@@ -32,6 +32,7 @@ namespace Cinema.Game
 
         public void Remove(Customer customer)
         {
+            customer.RemovedFromQueue(this);
             int index = line.IndexOf(customer);
             if (index < 0)
             {

@@ -17,7 +17,7 @@ namespace Cinema.Game
         public int BucketPercent; // -1 when the hand holds no bucket
         public string PromptKey, AltPromptKey, UsePromptKey;
         public string HintKey, MessageKey;
-        public bool Aiming;
+        public bool Aiming, CursorFree; // no crosshair while the mouse points
 
         public bool Same(in HudState o) =>
             Visible == o.Visible && Day == o.Day && Session == o.Session && Sessions == o.Sessions &&
@@ -25,7 +25,7 @@ namespace Cinema.Game
             TicketPrice == o.TicketPrice &&
             HeldKey == o.HeldKey && BucketPercent == o.BucketPercent && PromptKey == o.PromptKey &&
             AltPromptKey == o.AltPromptKey && UsePromptKey == o.UsePromptKey && HintKey == o.HintKey &&
-            MessageKey == o.MessageKey && Aiming == o.Aiming;
+            MessageKey == o.MessageKey && Aiming == o.Aiming && CursorFree == o.CursorFree;
     }
 
     /// <summary>Draws a HudState into Hud.uxml. Knows nothing about the game, so screenshots can feed it sample data.</summary>
@@ -96,6 +96,7 @@ namespace Cinema.Game
             root.Q("bucket-fill").style.width = new Length(Mathf.Clamp(s.BucketPercent, 0, 100), LengthUnit.Percent);
 
             root.Q("crosshair").EnableInClassList("aiming", s.Aiming);
+            root.Q("crosshair").EnableInClassList("hidden", s.CursorFree);
             SetPrompt("row-e", "text-e", s.PromptKey);
             SetPrompt("row-f", "text-f", s.AltPromptKey);
             SetPrompt("row-use", "text-use", s.UsePromptKey);
@@ -135,6 +136,7 @@ namespace Cinema.Game
         private HudView view;
         private CinemaGame game;
         private Interactor interactor;
+        private TicketPanel ticketPanel;
         private HudState current;
         private string message = "";
         private float messageUntil;
@@ -145,6 +147,7 @@ namespace Cinema.Game
         private void Start()
         {
             game = CinemaGame.Instance;
+            ticketPanel = FindFirstObjectByType<TicketPanel>();
             view = new HudView(GetComponent<UIDocument>().rootVisualElement);
             game.MessageShown += OnMessage;
             Loc.Changed += OnLanguageChanged;
@@ -221,8 +224,9 @@ namespace Cinema.Game
                     s.Aiming = interactor.Target != null || interactor.UsePromptKey.Length > 0;
                 }
             }
+            s.CursorFree = game.CursorFree;
             s.Visible = s.Visible && !game.Paused &&
-                (!game.InputLocked || FilmSession.Instance?.Problems.Panel.IsOpen == true);
+                (!game.InputLocked || FilmSession.Instance?.Problems.Panel.IsOpen == true || ticketPanel?.IsOpen == true);
             return s;
         }
 

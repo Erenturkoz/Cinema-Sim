@@ -43,7 +43,7 @@ namespace Cinema.Game
             const int armsMask = 1 << GameLayers.PlayerArmsIndex;
             worldCamera.cullingMask &= ~armsMask;
             armsCamera.CopyFrom(worldCamera);
-            armsCamera.cullingMask = armsMask;
+            armsCamera.cullingMask = GetComponent<PlayerArms>()?.HiddenForTicket == true ? 0 : armsMask;
             armsCamera.clearFlags = CameraClearFlags.Depth;
             armsCamera.enabled = worldCamera.enabled;
             armsCamera.transform.SetPositionAndRotation(worldCamera.transform.position, worldCamera.transform.rotation);

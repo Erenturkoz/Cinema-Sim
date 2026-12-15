@@ -55,7 +55,7 @@ pause.lang.en,English,English
 pause.sensitivity,Fare hassasiyeti,Mouse sensitivity
 pause.quit,Oyundan çık,Quit game
 pause.hint,Esc ile de devam edebilirsin,You can also press Esc to resume
-hint.ticket,Gişeye geç ve bilet kes,Go to the desk and sell a ticket
+hint.ticket,"Bilgisayarı aç, söylenen koltuğu seç ve bileti kes.","Open the computer, choose their seat and print the ticket."
 hint.popcorn,Kovayı mısırla doldur ve müşteriye ver,Fill a bucket with popcorn and serve it
 hint.door,Salon kapısını aç,Open the hall door
 hint.film,Projeksiyon odasına git ve filmi başlat,Go to the projection room and start the film
@@ -110,3 +110,23 @@ repair.miss,Iskaladın  {0}/{1},Miss  {0}/{1}
 
 msg.phone_already_quiet,"Şu an sessiz, ama gözün üstünde olsun","Quiet for now, but keep an eye on them"
 pause.volume,Ses,Volume
+prompt.ticket_screen,Bilet ekranını aç,Open ticket screen
+ticket.hall,Salon 1,Hall 1
+ticket.sold,{0} / {1} dolu,{0} / {1} sold
+ticket.screen,PERDE,SCREEN
+ticket.selected,Seçilen: {0},Selected: {0}
+ticket.none,—,—
+ticket.sell,"Bileti kes, {0} $","Print ticket, {0} $"
+ticket.waiting,Bekleyen: {0},Waiting: {0}
+ticket.choose,Söylediği koltuğu seç ve bileti kes.,Choose their seat and print the ticket.
+ticket.already_sold,Bu koltuk satılmış.,This seat is sold.
+ticket.no_customer,Sıradaki müşteri bekleniyor.,Waiting for the next customer.
+ticket.printing,Bilet basılıyor…,Printing ticket…
+ticket.exit,Esc / E · Ekrandan ayrıl,Esc / E · Leave screen
+ticket.objection,Ben {0} demiştim!,I said {0}!
+ticket.request.1,{0} olsun lütfen.,"{0}, please."
+ticket.request.2,{0} alabilir miyim?,Can I have {0}?
+ticket.request.3,Bana {0} lütfen.,"{0} for me, please."
+ticket.request.4,{0} istiyorum.,I'd like {0}.
+comment.WrongSeat.1,İstediğim koltuğu yanlış anladılar.,They got my seat wrong.
+comment.WrongSeat.2,Koltuğumu tekrar söylemek zorunda kaldım.,I had to repeat my seat number.

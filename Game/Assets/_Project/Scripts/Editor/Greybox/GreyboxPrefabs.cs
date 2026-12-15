@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using Cinema.Game;
 using Unity.AI.Navigation;
 using UnityEditor;
@@ -94,6 +94,19 @@ namespace Cinema.Editor
                 GreyboxKit.Box("Top", v, new Vector3(0, 1.02f, 0), new Vector3(3.3f, 0.06f, 0.9f), GreyboxMaterials.DeskTop, false);
                 GreyboxKit.Box("TicketPrinter", v, new Vector3(-0.8f, 1.2f, 0.05f), new Vector3(0.4f, 0.3f, 0.3f), GreyboxMaterials.Switch, false);
             }
+            // Low monitor between register (+.62) and printer (-.80); the customer's face remains above it.
+            GreyboxKit.Box("MonitorBase", v, new Vector3(-.10f, 1.08f, .02f), new Vector3(.26f, .04f, .20f), GreyboxMaterials.Switch, false);
+            GreyboxKit.Box("MonitorStem", v, new Vector3(-.10f, 1.14f, .02f), new Vector3(.06f, .10f, .05f), GreyboxMaterials.Switch, false);
+            var monitor = GreyboxKit.Empty("TicketMonitor", v, new Vector3(-.10f, 1.27f, .02f));
+            GreyboxKit.Box("MonitorFrame", monitor.transform, Vector3.zero, new Vector3(.52f, .32f, .06f), GreyboxMaterials.Projector, false);
+            monitor.AddComponent<TicketMonitor>();
+            GreyboxKit.Box("MonitorScreen", monitor.transform, new Vector3(0, 0, .032f), new Vector3(.46f, .26f, .005f), GreyboxMaterials.Projector, false);
+            GreyboxKit.Box("Keyboard", v, new Vector3(-.10f, 1.075f, .28f), new Vector3(.52f, .035f, .15f), GreyboxMaterials.Switch, false);
+            for (int row = 0; row < 3; row++)
+                for (int key = 0; key < 10; key++)
+                    GreyboxKit.Box("Key", v, new Vector3(-.325f + key * .05f, 1.098f, .23f + row * .045f), new Vector3(.036f, .009f, .027f), GreyboxMaterials.Concrete, false);
+            var monitorHit = root.AddComponent<BoxCollider>();
+            monitorHit.center = new Vector3(-.10f, 1.27f, .02f); monitorHit.size = new Vector3(.52f, .32f, .07f);
             return Save(root);
         }
 

@@ -9,6 +9,7 @@ namespace Cinema.Game
     {
         [SerializeField] private Animator animator;
         [SerializeField] private Transform anchor;
+        public bool HiddenForTicket { get; set; }
         private Hand hand;
         private PlayerArmsCamera cameras;
         private string action;
@@ -46,7 +47,7 @@ namespace Cinema.Game
         private void SetCameraVisibility(bool visible)
         {
             if (animator == null) return;
-            foreach (var renderer in animator.GetComponentsInChildren<Renderer>(true)) renderer.forceRenderingOff = !visible;
+            foreach (var renderer in animator.GetComponentsInChildren<Renderer>(true)) renderer.forceRenderingOff = !visible || HiddenForTicket;
         }
         public void UseLook(string clip) { useFrame = Time.frameCount; useClip = clip; }
         public void Interact()

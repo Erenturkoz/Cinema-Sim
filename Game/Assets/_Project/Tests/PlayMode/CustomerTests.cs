@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Cinema.Core;
@@ -47,7 +47,7 @@ namespace Cinema.Tests.PlayMode
 
         private IEnumerator Ready()
         {
-            yield return WaitUntil(() => spawner.TicketQueue.FrontReady, 30, "customer at slot zero");
+            yield return WaitUntil(() => spawner.TicketQueue.FrontReady && Front.Seat != null, 30, "customer at slot zero with held seat");
         }
 
         [UnityTest]
@@ -62,7 +62,7 @@ namespace Cinema.Tests.PlayMode
                 yield return Ready();
                 var customer = Front;
                 yield return Print();
-                desk.Interact(null);
+
                 reserved.Add(customer.Seat);
                 customer.EnterHall();
                 var mover = customer.GetComponent<CustomerMover>();
@@ -129,32 +129,21 @@ namespace Cinema.Tests.PlayMode
 
         private IEnumerator Print()
         {
-            Assert.AreEqual("prompt.print_ticket", desk.PromptKey(null));
-            desk.Interact(null);
-            desk.Interact(null);
-            Assert.IsFalse(desk.Printed);
-            Assert.AreEqual("", desk.PromptKey(null));
-            yield return WaitUntil(() => desk.Printed, 5, "printed ticket");
+            yield return Ready();
+            var customer = Front;
+            Assert.AreEqual("prompt.ticket_screen", desk.PromptKey(null));
+            Assert.AreEqual(TicketSaleResult.Sold, desk.TrySell(customer.Seat));
+            Assert.AreEqual(TicketSaleResult.Busy, desk.TrySell(customer.Seat));
+            yield return WaitUntil(() => !desk.IsPrinting, 5, "automatic ticket sale");
         }
-
         [UnityTest]
         public IEnumerator TicketSold_AddsTenAndReservesSeat()
         {
             yield return Open();
-            yield return Print();
-            Assert.AreEqual("prompt.no_customer", desk.PromptKey(null));
-            desk.Interact(null);
-            Assert.IsTrue(desk.Printed);
             yield return Ready();
             var customer = Front;
-            Assert.AreEqual("prompt.give_ticket", customer.PromptKey(null));
-            var player = spawner.View.GetComponentInParent<PlayerController>();
-            player.LookAt(customer.transform.position + Vector3.up * 1.2f);
-            yield return null;
-            Press(keyboard.eKey);
-            yield return null;
-            yield return null;
-            Release(keyboard.eKey);
+            Assert.IsNotNull(customer.Seat, "seat held before sale");
+            yield return Print();
             Assert.AreEqual(10, game.Ledger.TicketIncome);
             Assert.IsTrue(customer.HasTicket);
             Assert.IsFalse(customer.TryGiveTicket());
@@ -191,7 +180,7 @@ namespace Cinema.Tests.PlayMode
             yield return Ready();
             var customer = Front;
             yield return Print();
-            desk.Interact(null);
+
             Assert.AreEqual(80, customer.Mood.Value);
             Assert.AreEqual(MoodReason.FastTicket, customer.Mood.StrongestReason);
         }
@@ -227,14 +216,13 @@ namespace Cinema.Tests.PlayMode
             yield return Open();
             yield return Ready();
             var customer = Front;
-            yield return Print();
-            // Force the desk to resolve expiry first, before the customer's next Update.
             customer.enabled = false;
-            yield return WaitUntil(() => Time.time - customer.JoinedAt >= game.Config.PatienceSeconds + delay,
+            yield return WaitUntil(() => Time.time - customer.JoinedAt >= game.Config.PatienceSeconds - game.Config.TicketPrintSeconds + delay,
                 30, "ticket offer at or after expiry");
-            float elapsed = Time.time - customer.JoinedAt;
-            desk.Interact(null);
+            Assert.AreEqual(TicketSaleResult.Sold, desk.TrySell(customer.Seat));
+            yield return WaitUntil(() => !desk.IsPrinting, 5, "expired sale resolved");
             customer.enabled = true;
+            float elapsed = Time.time - customer.JoinedAt;
             int sales = game.Ledger.TicketIncome / game.Config.TicketPrice;
             int departures = customer.State == CustomerState.Leaving ? 1 : 0;
             if (elapsed == game.Config.PatienceSeconds)
@@ -246,7 +234,7 @@ namespace Cinema.Tests.PlayMode
             }
             Assert.AreEqual(sales == 1, customer.HasTicket);
             Assert.AreEqual(departures, game.Review.Count);
-            Assert.AreEqual(departures == 1, desk.Printed);
+            Assert.IsFalse(desk.IsPrinting);
         }
 
         [UnityTest]
@@ -351,8 +339,7 @@ namespace Cinema.Tests.PlayMode
                 yield return Ready();
                 var customer = Front;
                 yield return Print();
-                yield return Ready();
-                desk.Interact(null);
+
                 Assert.IsTrue(customer.HasTicket);
                 Assert.IsNotNull(customer.Seat);
                 Assert.IsTrue(seats.Add(customer.Seat));

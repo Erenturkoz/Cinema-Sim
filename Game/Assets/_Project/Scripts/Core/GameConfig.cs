@@ -88,6 +88,10 @@ namespace Cinema.Core
         public float SneakerBlendSeconds = .2f;
         public float SneakerHintSeconds = 7f;
         public float PopcornShare = .5f;
+        public float WrongSeatPenalty = 5f;
+        public float TicketViewEaseSeconds = .25f;
+        public float TicketSlideSeconds = .3f;
+        public float TicketBubbleHeight = 1.9f;
         public float TicketPrintSeconds = .4f;
         public float PatienceSeconds = 40;
         public float FastTicketSeconds = 15;

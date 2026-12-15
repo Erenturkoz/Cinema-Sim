@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Reflection;
 using Cinema.Core;
@@ -7,6 +7,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UIElements;
+using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
 namespace Cinema.Editor
@@ -126,7 +127,8 @@ namespace Cinema.Editor
             held.transform.SetPositionAndRotation(popEye + popLook * new Vector3(.3f, -.3f, .6f), Quaternion.Euler(-50, popLook.eulerAngles.y, 0));
             Transform content = null;
             foreach (Transform t in held.GetComponentsInChildren<Transform>(true)) if (t.name == "Content") content = t;
-            float fill = .5f;                                                // the same math as Bucket.UpdateVisual
+            float fill = .5f;
+            // the same math as Bucket.UpdateVisual
             Vector3 full = content.localScale;
             content.gameObject.SetActive(true);
             content.localScale = new Vector3(full.x, full.y * fill, full.z);
@@ -271,7 +273,7 @@ namespace Cinema.Editor
                         new HudView(root).Apply(new HudState
                         {
                             Visible = true, Day = 1, Session = 0, Sessions = 3, ClockKey = "hud.clock.box", ClockSeconds = 72,
-                            Money = 20, HeldKey = "hud.held.None", BucketPercent = -1, PromptKey = "prompt.print_ticket",
+                            Money = 20, HeldKey = "hud.held.None", BucketPercent = -1, PromptKey = "prompt.ticket_screen",
                             AltPromptKey = "", UsePromptKey = "", HintKey = "hint.ticket", MessageKey = "", Aiming = true
                         });
                     });
@@ -332,13 +334,17 @@ namespace Cinema.Editor
 
         /// <summary>Renders the greybox from a camera, then lets a UI Toolkit panel draw its screen on top of the same image.</summary>
         private static void ShootUi(Camera camera, PanelSettings baseSettings, string name, Vector3 position, Vector3 target,
-            string uxml, Action<VisualElement> build)
+            string uxml, Action<VisualElement> build, int width = UiWidth, int height = UiHeight)
         {
             camera.transform.position = position;
             camera.transform.rotation = Quaternion.LookRotation(target - position, Vector3.up);
-            var texture = new RenderTexture(UiWidth, UiHeight, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var texture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             camera.targetTexture = texture;
-            camera.Render();
+            camera.aspect = (float)width / height;
+            camera.GetComponentInParent<PlayerArmsCamera>()?.Synchronize();
+            if (RenderPipelineManager.currentPipeline == null) camera.Render();
+            RenderPipeline.StandardRequest request = new RenderPipeline.StandardRequest { destination = texture };
+            RenderPipeline.SubmitRenderRequest(camera, request);
             camera.targetTexture = null;
 
             PanelSettings settings = Object.Instantiate(baseSettings);
@@ -364,8 +370,8 @@ namespace Cinema.Editor
 
             RenderTexture previous = RenderTexture.active;
             RenderTexture.active = texture;
-            var image = new Texture2D(UiWidth, UiHeight, TextureFormat.RGB24, false);
-            image.ReadPixels(new Rect(0, 0, UiWidth, UiHeight), 0, 0);
+            var image = new Texture2D(width, height, TextureFormat.RGB24, false);
+            image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
             image.Apply();
             RenderTexture.active = previous;
             File.WriteAllBytes(Path.Combine(Folder, name + ".png"), image.EncodeToPNG());

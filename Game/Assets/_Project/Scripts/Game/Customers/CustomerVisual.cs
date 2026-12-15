@@ -57,6 +57,8 @@ namespace Cinema.Game
         private float takeStarted = -100, takeEnds, happyUntil, reactionUntil, nextLaugh, nextBlink, blinkStarted = -100;
         private string reaction;
         private bool wasBroken;
+        private float wrongSeatUntil;
+        public void ObjectToSeat() => wrongSeatUntil = Time.time + Config.CustomerReactionSeconds;
         private float lastMood;
         private static readonly string[] MainShapes = { "Happy", "Angry", "Sad", "Surprised", "Bored" };
         private Projector projector;
@@ -348,7 +350,7 @@ namespace Cinema.Game
             if (body == null || body.sharedMesh == null || rng == null) return;
             if (customer.Mood.Value > lastMood) happyUntil = Time.time + Config.CustomerReactionSeconds;
             lastMood = customer.Mood.Value;
-            string expression = playing == "ScaredSit" ? "Surprised" :
+            string expression = Time.time < wrongSeatUntil ? "Angry" : playing == "ScaredSit" ? "Surprised" :
                 playing == "IdleImpatient" ? "Bored" : customer.IsAngry || playing == "WalkAngry" ||
                 (projector != null && projector.IsBroken && wasBroken && Time.time >= reactionUntil) ? "Angry" :
                 playing == "AnnoyedSit" || (customer.State == CustomerState.WaitingDoor && CinemaGame.Instance.Flow.Elapsed > Config.BoxOfficeSeconds) ? "Bored" :

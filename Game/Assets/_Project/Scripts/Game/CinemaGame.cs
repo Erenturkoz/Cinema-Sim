@@ -35,6 +35,9 @@ namespace Cinema.Game
         public event Action<bool> PauseChanged;
         /// <summary>Raised instead of toggling pause when Esc is pressed while input is locked (a panel is open).</summary>
         public event Action EscapePressed;
+        public event Action<object> InputLockAdded;
+        public void RestoreCursor(CursorLockMode mode, bool visible)
+        { if (!CursorFree) { Cursor.lockState = mode; Cursor.visible = visible; } }
         public event Action<string> MessageShown;
         public void ShowMessage(string key) => MessageShown?.Invoke(key);
 
@@ -86,7 +89,7 @@ namespace Cinema.Game
         public void LockInput(object owner)
         {
             if (owner == null) throw new ArgumentNullException(nameof(owner));
-            if (inputLocks.Add(owner)) ApplyCursor();
+            if (inputLocks.Add(owner)) { InputLockAdded?.Invoke(owner); ApplyCursor(); }
         }
 
         public void UnlockInput(object owner)
