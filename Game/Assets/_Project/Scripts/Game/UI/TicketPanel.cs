@@ -110,12 +110,14 @@ namespace Cinema.Game
             openedAt = Time.unscaledTime; openedFrame = Time.frameCount;
             serving = game.Spawner.TicketQueue.Front;
             Selected = null; messageKey = "ticket.choose";
-            IsOpen = true; game.LockInput(this); panel.RemoveFromClassList("hidden"); Refresh();
+            IsOpen = true; desk.OpenScreen(); game.LockInput(this); panel.RemoveFromClassList("hidden"); Refresh();
         }
         public void Close()
         {
             if (!IsOpen) return;
-            IsOpen = false; Selected = null;
+            IsOpen = false;
+            if (desk != null) desk.PlayerServing = false;
+            Selected = null;
             if (cameraView != null) { cameraView.transform.localPosition = savedPosition; cameraView.transform.localRotation = savedRotation; }
             if (arms != null) arms.HiddenForTicket = savedArmsHidden;
             panel?.AddToClassList("hidden");

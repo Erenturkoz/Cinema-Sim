@@ -117,6 +117,14 @@ namespace Cinema.Editor
             GreyboxKit.SetObjectArray(layout, "Upgrades", Object.FindObjectsByType<UpgradeVisual>(
                 FindObjectsInactive.Include, FindObjectsSortMode.None));
             GreyboxKit.SetField(layout, "CustomerPrefab", prefabs.Customer);
+            GreyboxKit.SetField(layout, "ClerkPrefab", prefabs.Clerk.GetComponent<Clerk>());
+            GreyboxKit.SetField(layout, "CleanerPrefab", prefabs.Cleaner.GetComponent<Cleaner>());
+            if (layout.ClerkPrefab == null || layout.CleanerPrefab == null)
+                throw new System.InvalidOperationException("Staff prefabs are not linked to the scene.");
+            GreyboxKit.SetField(layout, "ClerkStand", Marker("ClerkStand", layout.transform,
+                new Vector3(L.TicketDeskX - 1.18f, 0, L.StandZ), 145));
+            GreyboxKit.SetField(layout, "CleanerStand", Marker("CleanerStand", layout.transform,
+                new Vector3(30.8f, 0, 10f), -90));
             GameObject player = Instance(prefabs.Player, null, layout.BoxOfficeStand.position, 180);
             player.name = "Player";
             layout.gameObject.AddComponent<SeatMap>();

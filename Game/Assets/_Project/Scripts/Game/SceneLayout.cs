@@ -21,6 +21,11 @@ namespace Cinema.Game
         [SerializeField] private Seat[] baseSeats = Array.Empty<Seat>();
         public Seat[] FifthRowSeats;
         public GameObject CustomerPrefab;
+        public Clerk ClerkPrefab;
+        public Cleaner CleanerPrefab;
+        public Transform ClerkStand, CleanerStand;
+        private Clerk clerk;
+        private Cleaner cleaner;
         public UpgradeVisual[] Upgrades;
         public NavMeshSwitch Navigation;
         private CinemaGame game;
@@ -32,13 +37,32 @@ namespace Cinema.Game
         private void Awake()
         {
             game = CinemaGame.Instance;
-            game.DayStarted += ApplyUpgrades;
+            game.DayStarted += StartShift;
             ApplyUpgrades(); // The menu and a resumed summary both precede the first morning.
         }
 
         private void OnDestroy()
         {
-            if (game != null) game.DayStarted -= ApplyUpgrades;
+            if (game != null) game.DayStarted -= StartShift;
+        }
+
+        private void StartShift()
+        {
+            // Remove yesterday's agent before the surface changes.
+            EndShift(clerk);
+            EndShift(cleaner);
+            ApplyUpgrades();
+            clerk = game.Career.WorksToday(StaffRole.Clerk)
+                ? Instantiate(ClerkPrefab, ClerkStand.position, ClerkStand.rotation) : null;
+            cleaner = game.Career.WorksToday(StaffRole.Cleaner)
+                ? Instantiate(CleanerPrefab, CleanerStand.position, CleanerStand.rotation) : null;
+        }
+
+        private static void EndShift(StaffMember member)
+        {
+            if (member == null) return;
+            member.gameObject.SetActive(false);
+            Destroy(member.gameObject);
         }
 
         private void ApplyUpgrades()

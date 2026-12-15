@@ -16,6 +16,8 @@ namespace Cinema.Editor
         public GameObject TicketDesk, PopcornMachine, BucketStack, HallDoor, Projector, LightSwitch, FilmScreen, Seat;
         public GameObject Flashlight, Mop, Bucket, RepairKit, Player, Customer;
         public GameObject Dirt;
+        // Game objects, not components: a component reference to a fresh prefab is lost when the new scene opens.
+        public GameObject Clerk, Cleaner;
 
         /// <summary>Phone in RightHandSlot space, tuned so it is held at the ear during PhoneSit with the screen turned out to the aisle.</summary>
         public static readonly Vector3 PhoneHandPosition = new Vector3(0f, 0f, 0f);
@@ -40,6 +42,8 @@ namespace Cinema.Editor
             set.RepairKit = set.MakeRepairKit();
             set.Player = set.MakePlayer();
             set.Customer = set.MakeCustomer();
+            set.Clerk = set.MakeStaff<Clerk>(GreyboxMaterials.ClerkUniform, "Customer_Cap");
+            set.Cleaner = set.MakeStaff<Cleaner>(GreyboxMaterials.CleanerUniform, "Customer_Hoodie");
             return set;
         }
 
@@ -359,6 +363,46 @@ namespace Cinema.Editor
             GreyboxKit.Box("Case", v, new Vector3(0, 0.1f, 0), new Vector3(0.35f, 0.2f, 0.15f), GreyboxMaterials.RepairKit, false);
             GreyboxKit.Box("Handle", v, new Vector3(0, 0.22f, 0), new Vector3(0.15f, 0.04f, 0.04f), GreyboxMaterials.Projector, false);
             return FinishTool(root);
+        }
+
+        private GameObject MakeStaff<T>(Material uniform, string bodyName) where T : StaffMember
+        {
+            var root = new GameObject(typeof(T).Name);
+            var member = root.AddComponent<T>();
+            var visual = GreyboxKit.Empty("Visual", root.transform, Vector3.zero).transform;
+            var rig = Customer.GetComponentInChildren<Animator>(true);
+            if (rig != null)
+            {
+                var model = GreyboxModels.Place(visual, GreyboxModels.Load("Customer"), Vector3.zero);
+                var animator = model.GetComponent<Animator>() ?? model.AddComponent<Animator>();
+                animator.runtimeAnimatorController = rig.runtimeAnimatorController;
+                animator.applyRootMotion = false;
+                foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    skin.sharedMaterial = uniform;
+                    skin.gameObject.SetActive(skin.name == bodyName);
+                }
+                GreyboxKit.SetField(member, "animator", animator);
+            }
+            else GreyboxKit.Capsule("Body", visual, Vector3.up * .85f, new Vector3(.6f, .85f, .6f), uniform);
+
+            if (member is Cleaner)
+            {
+                var agent = root.GetComponent<UnityEngine.AI.NavMeshAgent>();
+                agent.radius = .2f;
+                agent.height = 1.7f;
+                agent.avoidancePriority = 99;
+                var mop = GreyboxKit.Empty("StaffMop", visual, Vector3.zero);
+                GreyboxKit.Box("Head", mop.transform, new Vector3(0, .04f, .76f),
+                    new Vector3(.35f, .08f, .16f), GreyboxMaterials.Mop, false);
+                GreyboxKit.Box("Handle", mop.transform, new Vector3(0, .62f, .53f),
+                    new Vector3(.035f, 1.26f, .035f), GreyboxMaterials.Shelf, false)
+                    .transform.localRotation = Quaternion.Euler(-22, 0, 0);
+                mop.SetActive(false);
+                GreyboxKit.SetField(member, "mop", mop.transform);
+            }
+            GreyboxKit.SetLayerRecursive(root, GreyboxLayout.VisualOnlyLayer);
+            return Save(root);
         }
 
         private GameObject MakeCustomer()

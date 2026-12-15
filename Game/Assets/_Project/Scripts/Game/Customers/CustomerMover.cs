@@ -8,6 +8,8 @@ namespace Cinema.Game
     public class CustomerMover : MonoBehaviour
     {
         private const float ArrivalRadius = .22f;
+        private const int YieldPriority = 90;
+        private int normalPriority;
         private NavMeshAgent agent;
         private GameConfig config;
         private Vector3 target;
@@ -20,18 +22,29 @@ namespace Cinema.Game
         public bool Repathed { get; private set; }
         public bool Arrived => moving && Vector3.Distance(transform.position, target) <= ArrivalRadius;
 
+        internal bool Waiting => holdUntil > 0;
+
         private void Awake()
         {
             agent = GetComponent<NavMeshAgent>();
             config = CinemaGame.Instance.Config;
             agent.speed = config.CustomerWalkSpeed;
+            normalPriority = agent.avoidancePriority;
             look = GetComponent<CustomerVisual>();
         }
 
         internal void SetSneaking(bool sneaking) =>
             agent.speed = config.CustomerWalkSpeed * (sneaking ? config.SneakerSpeedFactor : 1f);
 
+        /// <summary>Stands still for the take animation, then leaves without making the next in line evade.</summary>
         internal void HoldVisual(float seconds)
+        {
+            agent.avoidancePriority = YieldPriority;
+            Wait(seconds);
+        }
+
+        /// <summary>Keeps the destination but starts walking after the given seconds.</summary>
+        internal void Wait(float seconds)
         {
             holdUntil = Time.time + seconds;
             if (agent.isOnNavMesh) agent.isStopped = true;
@@ -62,6 +75,7 @@ namespace Cinema.Game
             }
             if (!moving || Time.deltaTime <= 0 || holdUntil > 0) return;
             // Net displacement ignores jitter and works before the full path distance is known.
+            if (Arrived) agent.avoidancePriority = normalPriority;
             if (Arrived || Vector3.Distance(transform.position, progressAnchor) >= config.CustomerProgressMeters)
             {
                 RecordProgress();

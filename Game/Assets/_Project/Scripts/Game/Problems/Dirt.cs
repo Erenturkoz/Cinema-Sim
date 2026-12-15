@@ -51,13 +51,15 @@ namespace Cinema.Game
                 Clean(dt);
             }
         }
-        public void Clean(float dt)
+        public void Clean(float dt) => Clean(dt, CinemaGame.Instance.Config.DirtCleanSeconds);
+
+        internal void Clean(float dt, float duration)
         {
             if (removed || dt <= 0) return;
             cleanedFrame = Time.frameCount;
             mopping ??= AudioHub.Instance?.Loop(Sfx.Mop, transform);
-            cleaned += dt;
-            float remaining = Mathf.Clamp01(1 - cleaned / CinemaGame.Instance.Config.DirtCleanSeconds);
+            cleaned += dt / duration;
+            float remaining = Mathf.Clamp01(1 - cleaned);
             visual.localScale = new Vector3(remaining, 1, remaining);
             if (remaining > 0) return;
             removed = true;

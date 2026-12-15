@@ -44,7 +44,15 @@ namespace Cinema.Game
             }
 
             line.RemoveAt(index);
-            for (int i = index; i < line.Count; i++) line[i].Mover.MoveTo(slots[i].position);
+            // The served customer stands at the counter for the take animation. Walking into that
+            // person stalls the whole line until the repath rule, so everyone steps up together after it.
+            float wait = customer.Mover.Waiting ? CinemaGame.Instance.Config.CustomerTakeSeconds : 0;
+            for (int i = index; i < line.Count; i++)
+            {
+                bool standing = line[i].Mover.Arrived;
+                line[i].Mover.MoveTo(slots[i].position);
+                if (standing && wait > 0) line[i].Mover.Wait(wait);
+            }
             if (waiting.Count == 0) return;
             Customer next = waiting[0];
             waiting.RemoveAt(0);

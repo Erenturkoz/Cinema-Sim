@@ -12,7 +12,7 @@ namespace Cinema.Editor
         public static Material FoyerFloor, HallFloor, Concrete, Wall, Sidewalk, Shelf;
         public static Material Desk, DeskTop, Machine, Glass, Bucket, StackWhite;
         public static Material Door, Projector, Switch, Screen, Seat, SeatBack;
-        public static Material Dirt;
+        public static Material Dirt, ClerkUniform, CleanerUniform;
         public static Material Velvet, Copper, Cobalt, UnlitSign;
         public static Material Flashlight, Mop, RepairKit, PlayerBody, Customer;
         public static Material HallWall, HallCeiling;
@@ -62,6 +62,10 @@ namespace Cinema.Editor
             SignGlow = Make("SignGlow", new Color(0.5f, 0.8f, 1f), new Color(0.25f, 0.5f, 0.8f));
             MonitorLamp = Make("MonitorLamp", Color.white, shader: "Universal Render Pipeline/Unlit");
             Velvet = TintedProps("Velvet", new Color(1.35f, .45f, .85f));
+            // Customer B's teal clothing range excludes skin, hair and the neutral trousers.
+            var looks = CinemaModelAssets.CustomerLooks();
+            ClerkUniform = Repaint("ClerkUniform", looks[1], .44f, .53f, .35f, .96f, .84f);
+            CleanerUniform = Repaint("CleanerUniform", looks[1], .44f, .53f, .35f, .57f, .87f);
             // Only the paint changes; popcorn, wood, metal and dials keep their own colours.
             Copper = RepaintedProps("Copper", .40f, .58f, .25f, .065f, .75f);
             Cobalt = RepaintedProps("Cobalt", .93f, 1.03f, .5f, .60f, .8f);
@@ -79,10 +83,13 @@ namespace Cinema.Editor
 
         /// <summary>The shared palette with one hue range replaced. Hue runs past 1 so red can wrap.</summary>
         private static Material RepaintedProps(string name, float fromHue, float toHue, float minSaturation, float hue, float saturation)
+            => Repaint(name, CinemaModelAssets.Props(), fromHue, toHue, minSaturation, hue, saturation);
+
+        private static Material Repaint(string name, Material original, float fromHue, float toHue,
+            float minSaturation, float hue, float saturation)
         {
             var material = Make(name, Color.white);
-            var props = CinemaModelAssets.Props();
-            var source = props != null ? props.GetTexture("_BaseMap") : null;
+            var source = original != null ? original.GetTexture("_BaseMap") : null;
             if (source == null) return material;
             string sourcePath = AssetDatabase.GetAssetPath(source), path = $"{Folder}/T_{name}.png";
             if (!File.Exists(path)) AssetDatabase.CopyAsset(sourcePath, path); // keeps the import settings

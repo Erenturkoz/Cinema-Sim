@@ -7,6 +7,10 @@ namespace Cinema.Core
         public int SturdyProjectorPrice = 600;
         public int ComfySeatsPrice = 900;
         public int FifthRowPrice = 1200;
+        public float ClerkSeconds = 3f;
+        public float CleanerSecondsPerDirt = 4f;
+        public float CleanerReach = .85f;
+        public float CleanerSearchInterval = .4f;
         public int ClerkWage = 80;
         public int CleanerWage = 60;
         public int NightCleaningCostPerDirt = 5;

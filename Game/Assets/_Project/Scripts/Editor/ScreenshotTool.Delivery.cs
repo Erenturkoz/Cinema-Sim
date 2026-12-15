@@ -119,6 +119,7 @@ namespace Cinema.Editor
                 Shoot(camera, "c2-six-customer-bodies", new Vector3(24, 1.5f, 6), new Vector3(24, .9f, 12));
                 Clear(spawned);
                 CaptureTicketDesk(spawned);
+                CaptureStaff(spawned);
                 CaptureDeliveryArms(spawned);
                 CaptureGrowthScreens();
             }
@@ -131,6 +132,42 @@ namespace Cinema.Editor
                 EditorSceneManager.OpenScene(GreyboxProject.ScenePath, OpenSceneMode.Single);
             }
             Debug.Log("[Cinema] Delivery screenshots written to " + Folder);
+        }
+
+        private static void CaptureStaff(List<GameObject> spawned)
+        {
+            var layout = Object.FindFirstObjectByType<SceneLayout>();
+            var desk = Object.FindFirstObjectByType<TicketDesk>().transform;
+            var camera = DeliveryPlayerCamera();
+            var arms = camera.GetComponentInParent<PlayerArms>();
+            arms.HiddenForTicket = true;
+            try
+            {
+                var clerk = Object.Instantiate(layout.ClerkPrefab, layout.ClerkStand.position, layout.ClerkStand.rotation);
+                spawned.Add(clerk.gameObject);
+                Sample(clerk.GetComponentInChildren<Animator>(), "IdleCarry", .3f);
+                var front = layout.TicketQueue[0].position;
+                Shoot(camera, "f-clerk", front + Vector3.up * 1.6f, clerk.transform.position + Vector3.up * 1.35f);
+                var customer = Object.Instantiate(layout.CustomerPrefab, front, Quaternion.identity);
+                spawned.Add(customer);
+                var look = customer.GetComponent<CustomerVisual>();
+                look.SelectBody(0);
+                look.SetLook(2);
+                Sample(look.Animator, "Idle", .3f);
+                Shoot(camera, "f-clerk-player", desk.TransformPoint(TicketPanel.EyeOffset),
+                    desk.TransformPoint(TicketPanel.LookOffset));
+
+                Vector3 spot = layout.ActiveSeats[GreyboxLayout.Columns - 1].StandPoint.position;
+                var cleaner = Object.Instantiate(layout.CleanerPrefab, spot + Vector3.right * .76f, Quaternion.Euler(0, -90, 0));
+                spawned.Add(cleaner.gameObject);
+                cleaner.transform.Find("Visual/StaffMop").gameObject.SetActive(true);
+                Sample(cleaner.GetComponentInChildren<Animator>(), "IdleCarry", .3f);
+                var session = Object.FindFirstObjectByType<FilmSession>();
+                spawned.Add(Object.Instantiate(session.DirtPrefab, spot + Vector3.up * .02f, Quaternion.identity));
+                Shoot(camera, "f-cleaner", spot + new Vector3(-1.25f, 1.65f, 1.75f),
+                    spot + new Vector3(.45f, .8f, 0));
+            }
+            finally { arms.HiddenForTicket = false; Clear(spawned); }
         }
 
         private static void CaptureTicketDesk(List<GameObject> spawned)

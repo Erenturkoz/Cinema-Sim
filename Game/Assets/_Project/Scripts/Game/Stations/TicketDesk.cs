@@ -9,6 +9,13 @@ namespace Cinema.Game
         private Customer printingFor;
         private Seat printingSeat;
         private float startedAt, readyAt;
+        public bool PlayerServing { get; internal set; }
+        internal event System.Action PlayerTookOver;
+        internal void OpenScreen()
+        {
+            PlayerServing = true;
+            PlayerTookOver?.Invoke();
+        }
         public bool IsPrinting => printingFor != null;
         public bool Printed => IsPrinting && Time.time >= readyAt;
         private QueueLine Queue => game.Spawner.TicketQueue;
