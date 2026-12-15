@@ -10,7 +10,16 @@ namespace Cinema.Core
         private double elapsed;
         private int lateTicks;
 
-        public DayFlow(GameConfig config) { this.config = config; }
+        public DayFlow(GameConfig config, int startDay = 1, bool atSummary = false)
+        {
+            this.config = config;
+            Day = startDay;
+            if (atSummary)
+            {
+                Session = config.BaseCustomers.Length - 1;
+                Phase = DayPhase.Summary;
+            }
+        }
 
         public int Day { get; private set; } = 1;
         public int Session { get; private set; }

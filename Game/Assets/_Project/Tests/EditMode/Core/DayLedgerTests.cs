@@ -6,6 +6,20 @@ namespace Cinema.Tests.EditMode
     public class DayLedgerTests
     {
         [Test]
+        public void WagesAndDirt_AreIncludedInExpenses_UsingConfiguredCleaningCost()
+        {
+            var ledger = new DayLedger(new GameConfig { NightCleaningCostPerDirt = 7 });
+            ledger.PayWages(80);
+            ledger.PayWages(60);
+            ledger.ChargeDirt(2);
+            ledger.ChargeDirt(1);
+            Assert.AreEqual(140, ledger.Wages);
+            Assert.AreEqual(21, ledger.NightCleaning);
+            Assert.AreEqual(281, ledger.Expenses);
+            Assert.AreEqual(-281, ledger.Profit);
+        }
+
+        [Test]
         public void SneakedIn_CountsOnlyForThisDayWithoutChangingMoney()
         {
             var config = new GameConfig();

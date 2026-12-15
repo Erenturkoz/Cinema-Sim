@@ -5,6 +5,16 @@ namespace Cinema.Tests.EditMode
 {
     public class DemandTests
     {
+        [Test]
+        public void ExplicitSeats_ControlBothDemandCaps_WhileLegacyOverloadsUseConfigSeats()
+        {
+            var config = new GameConfig();
+            Assert.AreEqual(30, Demand.CustomersFor(100, 5, 30, config));
+            Assert.AreEqual(24, Demand.CustomersFor(100, 5, config));
+            Assert.AreEqual(30, Demand.SessionCustomers(100, new System.Random(1), 30, config));
+            Assert.AreEqual(24, Demand.SessionCustomers(100, new System.Random(1), config));
+        }
+
         [TestCase(10, 3f, 10)]
         [TestCase(10, 5f, 13)]
         [TestCase(10, 1f, 7)]

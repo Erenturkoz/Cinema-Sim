@@ -7,6 +7,19 @@ namespace Cinema.Tests.EditMode
     public class DayFlowTests
     {
         [Test]
+        public void RestoredSummary_StartsFollowingDayWithoutReplayingSessions()
+        {
+            var flow = new DayFlow(new GameConfig(), 7, true);
+            Assert.AreEqual(7, flow.Day);
+            Assert.AreEqual(DayPhase.Summary, flow.Phase);
+            flow.StartNextDay();
+            Assert.AreEqual(8, flow.Day);
+            Assert.AreEqual(0, flow.Session);
+            Assert.AreEqual(0, flow.Elapsed);
+            Assert.AreEqual(DayPhase.BoxOffice, flow.Phase);
+        }
+
+        [Test]
         public void FilmAdvanced_IncludesLastSliceBeforeCleanupOnly()
         {
             var flow = new DayFlow(new GameConfig());

@@ -2,6 +2,23 @@ namespace Cinema.Core
 {
     public class GameConfig
     {
+        public int FastPopcornPrice = 300;
+        public int SignPrice = 450;
+        public int SturdyProjectorPrice = 600;
+        public int ComfySeatsPrice = 900;
+        public int FifthRowPrice = 1200;
+        public int ClerkWage = 80;
+        public int CleanerWage = 60;
+        public int NightCleaningCostPerDirt = 5;
+        public float FastPopcornFillSeconds = 1.5f;
+        public int SignBaseCustomers = 3;
+        public float ProjectorProblemWeight = 1f;
+        public float SturdyProjectorProblemWeightMultiplier = .5f;
+        public int SturdyProjectorRepairRequiredHits = 2;
+        public float ComfySeatsStartMood = 75;
+        public int FifthRowSeats = 6;
+        public int FifthRowBaseCustomers = 6;
+
         public float CustomerTakeSeconds = 1.33f;
         public float CustomerTakeContactSeconds = .6f;
         public float CustomerAngryFootSpeed = 1.19f;
