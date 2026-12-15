@@ -33,6 +33,7 @@ namespace Cinema.Editor
             camera.nearClipPlane = 0.05f;
             camera.farClipPlane = 200f;
             camera.fieldOfView = 75f;
+            camera.cullingMask &= ~(1 << GameLayers.PlayerArmsIndex);
 
             // The very first render of a batch run shows uninitialised materials, so render one throwaway frame.
             Shoot(camera, "warmup", new Vector3(13f, 1.6f, 0.6f), new Vector3(22f, 1.3f, 12f));
@@ -70,6 +71,7 @@ namespace Cinema.Editor
             camera.nearClipPlane = 0.05f;
             camera.farClipPlane = 200f;
             camera.fieldOfView = 75f;
+            camera.cullingMask &= ~(1 << GameLayers.PlayerArmsIndex);
             Shoot(camera, "warmup", new Vector3(13f, 1.6f, 0.6f), new Vector3(22f, 1.3f, 12f));
             // Before the film the screen shows its idle tint, like FilmScreen does.
             Renderer idleSurface = (Renderer)typeof(FilmScreen).GetField("surface", BindingFlags.Instance | BindingFlags.NonPublic)
@@ -90,7 +92,10 @@ namespace Cinema.Editor
                 animator.Rebind();
                 animator.Play(clip, 0, normalized);
                 animator.Update(0f);
-                go.GetComponent<CustomerVisual>().SetLook(looks++);
+                var customerLook = go.GetComponent<CustomerVisual>();
+                customerLook.SelectBody(looks % 6);
+                customerLook.SetLook(customerLook.ActiveBody.name == "Customer_Elder" ? (looks % 2 == 0 ? 4 : 9) : looks % 10);
+                looks++;
                 foreach (Transform t in go.GetComponentsInChildren<Transform>(true))
                 {
                     if (t.name == "PopcornBucket" && bucket)
@@ -238,6 +243,7 @@ namespace Cinema.Editor
             camera.nearClipPlane = 0.05f;
             camera.farClipPlane = 200f;
             camera.fieldOfView = 75f;
+            camera.cullingMask &= ~(1 << GameLayers.PlayerArmsIndex);
 
             bool hadLanguage = PlayerPrefs.HasKey(Loc.LanguagePref);
             string oldLanguage = PlayerPrefs.GetString(Loc.LanguagePref, "");

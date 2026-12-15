@@ -43,6 +43,7 @@ namespace Cinema.Game
         public bool TryTake(HeldTool tool)
         {
             if (tool == null || tool.IsHeld || current != null) return false;
+            GetComponent<PlayerArms>()?.CancelAction();
             current = tool;
             placementFailureShown = false;
             tool.SetHeld(this, anchor);

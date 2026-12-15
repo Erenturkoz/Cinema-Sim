@@ -1,4 +1,5 @@
 using UnityEditor;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.Rendering.Universal;
@@ -34,9 +35,30 @@ namespace Cinema.Editor
         {
             var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>("Assets/_Project/Settings/CinemaRenderer.asset");
             renderer.renderingMode = RenderingMode.ForwardPlus;
+            const int armsMask = 1 << 11;
+            renderer.opaqueLayerMask &= ~armsMask;
+            renderer.transparentLayerMask &= ~armsMask;
+            var armsPass = renderer.rendererFeatures.OfType<RenderObjects>().FirstOrDefault(f => f.name == "PlayerArms");
+            if (armsPass == null)
+            {
+                armsPass = ScriptableObject.CreateInstance<RenderObjects>();
+                armsPass.name = "PlayerArms";
+                AssetDatabase.AddObjectToAsset(armsPass, renderer);
+                renderer.rendererFeatures.Add(armsPass);
+            }
+            armsPass.settings.Event = RenderPassEvent.AfterRenderingTransparents;
+            armsPass.settings.filterSettings.LayerMask = armsMask;
+            armsPass.settings.overrideMode = RenderObjects.RenderObjectsSettings.OverrideMaterialMode.None;
+            armsPass.settings.overrideDepthState = true;
+            armsPass.settings.depthCompareFunction = UnityEngine.Rendering.CompareFunction.Always;
+            armsPass.settings.enableWrite = false;
+            armsPass.Create();
+            EditorUtility.SetDirty(armsPass);
             EditorUtility.SetDirty(renderer);
 
             var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/_Project/Settings/CinemaPipeline.asset");
+            pipeline.shadowDistance = 25;
+            pipeline.shadowCascadeCount = 4;
             var so = new SerializedObject(pipeline);
             so.FindProperty("m_AdditionalLightShadowsSupported").boolValue = true;
             so.FindProperty("m_AnyShadowsSupported").boolValue = true;
@@ -52,6 +74,7 @@ namespace Cinema.Editor
             SetLayer(layers, 8, "Tool");
             SetLayer(layers, 9, "Customer");
             SetLayer(layers, 10, "Player");
+            SetLayer(layers, 11, "PlayerArms");
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

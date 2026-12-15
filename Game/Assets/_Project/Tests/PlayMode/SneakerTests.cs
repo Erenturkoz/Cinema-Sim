@@ -198,6 +198,9 @@ namespace Cinema.Tests.PlayMode
         {
             var tool = Tool(ToolType.Flashlight);
             Assert.IsTrue(Object.FindFirstObjectByType<Hand>().TryTake(tool));
+            // These occlusion/cone tests place the beam explicitly rather than drive the camera and arm animation.
+            tool.enabled = false;
+            HeldTool.All.Add(tool); // disabling only stops the camera follow; the lamp itself must stay known to the sneaker
             var beam = tool.GetComponentInChildren<Light>();
             var head = Bone(guest, "Head").position;
             beam.transform.position = head + guest.transform.forward * 2 + Vector3.up * .5f;
@@ -218,6 +221,14 @@ namespace Cinema.Tests.PlayMode
             var head = Bone(guest, "Head");
             var hand = Bone(guest, "LeftHand");
             yield return WaitUntil(() => Vector3.Distance(hand.position, head.position) < .25f, 2, "hand at face");
+            var visual = guest.GetComponent<CustomerVisual>();
+            for (int body = 0; body < 6; body++)
+            {
+                visual.SelectBody(body);
+                yield return null;
+                Assert.Less(Vector3.Distance(hand.position, head.position), .25f, visual.ActiveBody.name + " face cover");
+                Assert.IsTrue(sneaker.HidesFace);
+            }
             Assert.IsNull(normal.GetComponent<Sneaker>());
             Assert.IsFalse(guest.GetComponent<PhoneTalk>().IsTalking);
             beam.enabled = false;

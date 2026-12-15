@@ -102,7 +102,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Cinema.Game::Cinema.Game.HeldTool
   type: 3
-  heldLocalPosition: {x: 0, y: 0, z: 0}
+  heldLocalPosition: {x: -0.12, y: -0.15, z: 0.02}
   heldLocalEuler: {x: 0, y: 0, z: 0}
 --- !u!114 &5579451870010434439
 MonoBehaviour:

@@ -8,6 +8,7 @@ namespace Cinema.Game
         public const string Tool = "Tool";
         public const string Customer = "Customer";
         public const string Player = "Player";
+        public const int PlayerArmsIndex = 11;
 
         public static int ToolIndex => LayerMask.NameToLayer(Tool);
         public static int CustomerIndex => LayerMask.NameToLayer(Customer);

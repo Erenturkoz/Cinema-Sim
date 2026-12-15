@@ -168,6 +168,9 @@ namespace Cinema.Tests.PlayMode
             projector.Interact(who);
             Assert.IsFalse(panel.IsOpen || game.InputLocked);
             OpenPanel();
+            var kit = who.Hand.Current;
+            yield return WaitUntil(() => who.Hand.GetComponent<PlayerArms>().Playing == "Repair", 2, "repair arms");
+            Assert.IsFalse(kit.transform.Find("Visual").gameObject.activeSelf);
             var player = who.GetComponentInParent<PlayerController>();
             var start = player.transform.position;
             Press(keyboard.wKey);
@@ -190,6 +193,7 @@ namespace Cinema.Tests.PlayMode
             Press(keyboard.escapeKey); yield return null; yield return null;
             Release(keyboard.escapeKey); yield return null;
             Assert.IsFalse(panel.IsOpen || game.InputLocked || game.Paused);
+            yield return WaitUntil(() => who.Hand.Current.transform.Find("Visual").gameObject.activeSelf, 2, "kit restored after escape");
             projector.Interact(who);
             Assert.AreEqual(1, panel.Hits);
             for (int i = 0; i < 2; i++)
@@ -209,6 +213,7 @@ namespace Cinema.Tests.PlayMode
             OpenPanel();
             game.Flow.Tick(game.Config.FilmSeconds);
             Assert.IsFalse(panel.IsOpen || game.InputLocked);
+            yield return WaitUntil(() => who.Hand.Current.transform.Find("Visual").gameObject.activeSelf, 2, "kit restored after film end");
             Assert.AreEqual(0, runner.ActiveCount);
             Assert.AreEqual(MoodReason.ProjectorBroken, game.Review.PickComments(1, game.Random)[0].reason);
         }

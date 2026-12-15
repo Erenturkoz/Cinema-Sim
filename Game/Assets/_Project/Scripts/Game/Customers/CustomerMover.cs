@@ -31,6 +31,12 @@ namespace Cinema.Game
         internal void SetSneaking(bool sneaking) =>
             agent.speed = config.CustomerWalkSpeed * (sneaking ? config.SneakerSpeedFactor : 1f);
 
+        internal void HoldVisual(float seconds)
+        {
+            holdUntil = Time.time + seconds;
+            if (agent.isOnNavMesh) agent.isStopped = true;
+        }
+
         public bool MoveTo(Vector3 destination)
         {
             target = destination;

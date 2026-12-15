@@ -41,7 +41,11 @@ namespace Cinema.Editor
         public const float ScaleTolerance = 0.25f;
         public const float PivotTolerance = 0.05f;
 
-        public static readonly string[] CustomerClips = { "Idle", "Walk", "Sit", "SitIdle", "StandUp", "Eat", "Angry", "PhoneSit", "Sneak" };
+        public static readonly string[] CustomerClips = { "Idle", "Walk", "Sit", "SitIdle", "StandUp", "Eat", "Angry", "PhoneSit", "Sneak",
+            "IdleCarry", "WalkCarry", "Take", "IdleImpatient", "WalkAngry", "LaughSit", "ClapSit", "ScaredSit", "AnnoyedSit" };
+        public static readonly string[] CustomerBodies = { "Customer_Hoodie", "Customer_Ponytail", "Customer_Curly", "Customer_Cap", "Customer_Elder", "Customer_Bob" };
+        public static readonly string[] CustomerShapes = { "Happy", "Angry", "Sad", "Surprised", "Bored", "Blink", "MouthOpen" };
+        public static readonly string[] ArmsClips = { "Empty", "HoldFlashlight", "HoldMop", "MopUse", "HoldRepairKit", "Repair", "HoldBucket", "PourBucket", "GiveBucket", "Interact" };
         public static readonly string[] HandSlots = { "LeftHandSlot", "RightHandSlot" };
 
         /// <summary>The one table of known names. A later delivery needs a new line here, or nothing.</summary>
@@ -58,9 +62,13 @@ namespace Cinema.Editor
                 list.Add(new AssetSpec { Name = name, Folder = folder, Kind = AssetKind.Texture, Pivot = PivotRule.None,
                     Replaces = replaces, Order = order, Delivered = true });
 
-            // Measured in the T-pose the mesh is bound in; with arms down he is about 0.85 m wide.
-            Model("Customer", "Customer", 1.60f, 0.50f, 1.69f, PivotRule.BaseCenter, "Customer/Visual", 1, true, true);
-            foreach (string look in new[] { "A", "B", "C", "D", "E" }) Texture("Customer_" + look, "Customer", "customer look " + look, 1);
+            // All six bodies together in the T-pose they are bound in: the depth runs from the cap brim (.36) to the ponytail (.45).
+            Model("Customer", "Customer", 1.60f, 0.81f, 1.74f, PivotRule.BaseCenter, "Customer/Visual", 1, true, true);
+            foreach (char look in "ABCDEFGHIJ") Texture("Customer_" + look, "Customer", "customer look " + look, 1);
+            Model("PlayerArms", "PlayerArms", 0, 0, 0, PivotRule.None, "Player/Eye/PlayerArms (Generic, HandAnchor)", 6, true);
+            list[list.Count - 1].Clips = ArmsClips;
+            list[list.Count - 1].HandSlots = new[] { "HandAnchor" };
+            Model("CashDrawer", "Props", 0, 0, 0, PivotRule.None, "TicketDesk/Visual/CashDrawer (register origin)", 3, true);
             Model("Seat", "Props", 0.81f, 0.64f, 0.90f, PivotRule.BaseCenter, "Seat/Visual", 2, true);
             Model("TicketDesk", "Props", 3.30f, 0.90f, 1.05f, PivotRule.BaseCenter, "TicketDesk/Visual", 3, true);
             Model("CashRegister", "Props", 0.48f, 0.46f, 0.42f, PivotRule.BaseCenter, "TicketDesk/Visual/CashRegister", 3, true);
@@ -75,11 +83,22 @@ namespace Cinema.Editor
             // Still to come, design section 11 order. Sizes are those of the greybox shapes.
             Model("Projector", "Props", 0.88f, 0.73f, 1.63f, PivotRule.BaseCenter, "Projector/Visual", 5, true);
             Model("ProjectorReel", "Props", 0.064f, 0.37f, 0.37f, PivotRule.None, "Projector/ReelA and ReelB (new part, placed twice)", 5, true);
-            Model("Mop", "Props", 0.30f, 1.25f, 0.12f, PivotRule.BaseCenter, "Mop/Visual", 6, false);
-            Model("Flashlight", "Props", 0.09f, 0.26f, 0.09f, PivotRule.BaseCenter, "Flashlight/Visual", 6, false);
-            Model("RepairKit", "Props", 0.35f, 0.15f, 0.26f, PivotRule.BaseCenter, "RepairKit/Visual", 6, false);
-            Model("HallDoor", "Props", 1.20f, 0.10f, 2.20f, PivotRule.Hinge, "HallDoor/Visual", 7, false);
-            Model("LightSwitch", "Props", 0.15f, 0.04f, 0.25f, PivotRule.BaseCenter, "LightSwitch/Visual", 7, false);
+            Model("Mop", "Props", 0.30f, 1.22f, 0.09f, PivotRule.BaseCenter, "Mop/Visual", 6, true);
+            Model("Flashlight", "Props", 0.09f, 0.31f, 0.09f, PivotRule.BaseCenter, "Flashlight/Visual", 6, true);
+            Model("RepairKit", "Props", 0.35f, 0.16f, 0.25f, PivotRule.BaseCenter, "RepairKit/Visual", 6, true);
+            Model("HallDoor", "Props", 1.19f, 0.18f, 2.18f, PivotRule.Hinge, "HallDoor/Visual", 7, true);
+            Model("LightSwitch", "Props", 0.15f, 0.07f, 0.25f, PivotRule.BaseCenter, "LightSwitch/Visual", 7, true);
+            Model("DoorFrame", "Props", 1.56f, .39f, 2.35f, PivotRule.BaseCenter, "Hall doorway (30,0,16)", 7, true);
+            Model("LightSwitchToggle", "Props", .05f, .04f, .10f, PivotRule.None, "LightSwitch/Visual at (0,.10,.024)", 7, true);
+            Model("ToolShelf", "Props", 5.20f, .60f, 1f, PivotRule.BaseCenter, "Depot shelf", 7, true);
+            Model("QueueRope", "Props", .30f, 5f, 1f, PivotRule.BaseCenter, "Barrier rail lines", 7, true);
+            Model("Bench", "Props", .49f, 1.98f, .45f, PivotRule.BaseCenter, "Foyer benches", 7, true);
+            Model("Plant", "Props", .73f, .76f, 1.15f, PivotRule.BaseCenter, "Foyer plants", 7, true);
+            Model("PosterFrame", "Props", 1.20f, .05f, 1.70f, PivotRule.None, "Poster frame (center pivot)", 7, true);
+            Model("PosterArt", "Props", 1.10f, 0, 1.60f, PivotRule.None, "Poster art (own material)", 7, true);
+            Model("HallSign", "Props", 1.40f, .11f, .50f, PivotRule.None, "Hall sign (center pivot)", 7, true);
+            Model("EntranceSign", "Props", 4.26f, .86f, .97f, PivotRule.None, "Entrance sign", 7, true);
+            foreach (string poster in new[] { "Space", "Love", "Monster", "Desert" }) Texture("Poster_" + poster, "Props", "poster " + poster, 7);
             Model("FilmScreen", "Props", 8.17f, 0.11f, 4.17f, PivotRule.None, "FilmScreen/Visual/Frame", 7, true);
             Model("FilmSurface", "Props", 8f, 0, 4f, PivotRule.None, "FilmScreen/Visual/Surface (own material)", 7, true);
             Model("HallPanel", "Props", 1.96f, 0.08f, 3.20f, PivotRule.None, "Hall side walls, sound panel (new, looks only)", 7, true);
@@ -250,6 +269,8 @@ namespace Cinema.Editor
                 if (spec.Pivot != PivotRule.None || spec.Size != Vector3.zero) CheckScale(spec, bounds.size, problems);
                 CheckPivot(spec, bounds, problems);
                 if (spec.Humanoid) CheckHumanoid(model, probe, persistent, spec, problems, warnings);
+                if (spec.Name == "Customer") CheckBodies(probe, problems);
+                if (spec.Name == "PlayerArms") CheckArms(model, probe, persistent, spec, problems);
             }
             finally
             {
@@ -331,9 +352,34 @@ namespace Cinema.Editor
             else if (!avatar.isHuman) problems.Add("avatar is not humanoid");
             HashSet<string> clips = new HashSet<string>(all.OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview__")).Select(c => c.name));
             foreach (string clip in spec.Clips ?? CustomerClips)
-                if (!clips.Contains(clip)) warnings.Add($"clip '{clip}' is missing, Idle plays instead");
+                if (!clips.Contains(clip)) problems.Add($"clip '{clip}' is missing");
             foreach (string slot in spec.HandSlots ?? HandSlots)
                 if (FindDeep(probe.transform, slot) == null) problems.Add($"hand slot '{slot}' is missing");
+        }
+
+        private static void CheckBodies(GameObject probe, List<string> problems)
+        {
+            var skins = probe.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            if (skins.Length != CustomerBodies.Length) problems.Add($"Customer requires six skinned bodies; found {skins.Length}");
+            foreach (string name in CustomerBodies)
+            {
+                var skin = skins.FirstOrDefault(s => s.name == name);
+                if (skin == null) { problems.Add($"body '{name}' is missing"); continue; }
+                foreach (string shape in CustomerShapes)
+                    if (skin.sharedMesh == null || skin.sharedMesh.GetBlendShapeIndex(shape) < 0)
+                        problems.Add($"body '{name}' blend shape '{shape}' is missing");
+            }
+        }
+
+        private static void CheckArms(GameObject model, GameObject probe, bool persistent, AssetSpec spec, List<string> problems)
+        {
+            if (FindDeep(probe.transform, "HandAnchor") == null) problems.Add("PlayerArms bone 'HandAnchor' is missing");
+            if (!persistent) { problems.Add("Generic avatar cannot be checked: not an imported asset"); return; }
+            var all = AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GetAssetPath(model));
+            var avatar = all.OfType<Avatar>().FirstOrDefault();
+            if (avatar == null || !avatar.isValid || avatar.isHuman) problems.Add("PlayerArms requires a valid Generic avatar");
+            foreach (string clip in spec.Clips)
+                if (!all.OfType<AnimationClip>().Any(c => c.name == clip)) problems.Add($"PlayerArms clip '{clip}' is missing");
         }
 
         public static Transform FindDeep(Transform root, string name)

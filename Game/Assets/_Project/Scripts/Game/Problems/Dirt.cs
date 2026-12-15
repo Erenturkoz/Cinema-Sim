@@ -45,7 +45,11 @@ namespace Cinema.Game
         public void HoldUse(Interactor who, float dt)
         {
             var game = CinemaGame.Instance;
-            if (who.Hand.Held == ToolType.Mop && !game.Paused && !game.InputLocked) Clean(dt);
+            if (who.Hand.Held == ToolType.Mop && !game.Paused && !game.InputLocked)
+            {
+                who.Hand.GetComponent<PlayerArms>()?.UseLook("MopUse");
+                Clean(dt);
+            }
         }
         public void Clean(float dt)
         {

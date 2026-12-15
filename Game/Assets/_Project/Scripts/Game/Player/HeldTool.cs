@@ -51,6 +51,18 @@ namespace Cinema.Game
 
         public virtual void Use(bool pressed) { }
 
+        public void SetVisualVisible(bool visible)
+        {
+            var visual = transform.Find("Visual");
+            if (visual != null) visual.gameObject.SetActive(visible);
+        }
+
+        private void LateUpdate()
+        {
+            if (Beam != null && Holder != null)
+                Beam.transform.rotation = Holder.GetComponentInChildren<Camera>().transform.rotation;
+        }
+
         internal void SetHeld(Hand hand, Transform anchor)
         {
             IsHeld = true;
@@ -59,6 +71,7 @@ namespace Cinema.Game
             transform.SetParent(anchor, false);
             transform.localPosition = heldLocalPosition;
             transform.localRotation = Quaternion.Euler(heldLocalEuler);
+            SetLayer(gameObject, GameLayers.PlayerArmsIndex);
             if (heldLight != null)
             {
                 var config = CinemaGame.Instance.Config;
@@ -76,6 +89,7 @@ namespace Cinema.Game
         private void Release()
         {
             if (!IsHeld) return;
+            SetVisualVisible(true);
             Hand hand = Holder;
             if (hand != null) hand.CancelUse(); // the tool must never miss its "released" signal
             IsHeld = false;
@@ -83,7 +97,14 @@ namespace Cinema.Game
             if (hand != null) hand.Forget(this);
             if (heldLight != null) heldLight.enabled = false;
             transform.SetParent(null, true);
+            SetLayer(gameObject, GameLayers.ToolIndex);
             SetCollidersEnabled(true);
+        }
+
+        private static void SetLayer(GameObject go, int layer)
+        {
+            go.layer = layer;
+            foreach (Transform child in go.transform) SetLayer(child.gameObject, layer);
         }
 
         internal void Detach() => Release();

@@ -81,6 +81,7 @@ namespace Cinema.Tests.PlayMode
             var customer = spawner.PopcornQueue.Front;
             float mood = customer.Mood.Value;
             TakeBucket(); Fill();
+            var arms = who.Hand.GetComponent<PlayerArms>();
             machine.Interact(who);
             Assert.IsTrue(customer.HasPopcorn);
             Assert.AreEqual(mood + 10, customer.Mood.Value);
@@ -91,6 +92,9 @@ namespace Cinema.Tests.PlayMode
             Assert.IsFalse(customer.TryGivePopcorn());
             machine.Interact(who);
             Assert.AreEqual(6, game.Ledger.PopcornIncome);
+            yield return WaitUntil(() => arms.Playing == "GiveBucket", 1, "handover clip");
+            yield return WaitUntil(() => arms.Animator.GetComponentsInChildren<Transform>(true).All(t => t.name != "SoldBucketVisual"), 2, "handover visual released");
+            Assert.AreEqual(6, game.Ledger.PopcornIncome, "animation cannot sell a second bucket");
         }
 
         [UnityTest]
@@ -426,6 +430,7 @@ namespace Cinema.Tests.PlayMode
             Assert.AreEqual("prompt.fill", who.UsePromptKey);
             Press(mouse.leftButton);
             yield return WaitUntil(() => bucket.Fill.Fill > .1f, 5, "hold fills bucket");
+            Assert.AreEqual("PourBucket", who.Hand.GetComponent<PlayerArms>().Playing);
             game.SetPaused(true); float fill = bucket.Fill.Fill;
             yield return null; yield return null;
             Assert.AreEqual(fill, bucket.Fill.Fill);

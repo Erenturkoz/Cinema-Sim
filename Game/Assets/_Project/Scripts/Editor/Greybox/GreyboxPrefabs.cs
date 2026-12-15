@@ -77,6 +77,8 @@ namespace Cinema.Editor
                 // Placement from the delivery notes: +Z is the staff side, -Z the customer side.
                 GreyboxModels.Place(v, "TicketDesk", Vector3.zero, props);
                 GreyboxModels.Place(v, "CashRegister", new Vector3(0.62f, 1.05f, 0.05f), props);
+                GameObject drawer = GreyboxModels.Place(v, "CashDrawer", new Vector3(.62f, 1.05f, .05f), props);
+                if (drawer != null) drawer.AddComponent<CashDrawer>();
                 GreyboxModels.Place(v, "TicketPrinter", new Vector3(-0.80f, 1.05f, 0.05f), props);
                 GameObject ticket = GreyboxModels.Place(v, "Ticket", new Vector3(-0.80f, 1.10f, 0.142f), props);
                 if (ticket != null)
@@ -229,6 +231,17 @@ namespace Cinema.Editor
 
         private GameObject FinishTool(GameObject root)
         {
+            var tool = root.GetComponent<HeldTool>();
+            Vector3 position = tool.Type == ToolType.Flashlight ? new Vector3(0, -.045f, -.05f) :
+                tool.Type == ToolType.Mop ? new Vector3(-.10f, -.17f, .20f) :
+                tool.Type == ToolType.RepairKit ? new Vector3(0, -.20f, .04f) : new Vector3(-.12f, -.15f, .02f);
+            Vector3 euler = tool.Type == ToolType.Mop ? new Vector3(36, -8, 0) :
+                tool.Type == ToolType.RepairKit ? new Vector3(0, 170, 0) : Vector3.zero;
+            var data = new SerializedObject(tool);
+            data.FindProperty("heldLocalPosition").vector3Value = position;
+            data.FindProperty("heldLocalEuler").vector3Value = euler;
+            data.ApplyModifiedPropertiesWithoutUndo();
+            if (tool.Type != ToolType.Bucket) GreyboxModels.Swap(root.transform.Find("Visual"), root.name, CinemaModelAssets.Props());
             GreyboxKit.SetLayerRecursive(root, LayerMask.NameToLayer(GameLayers.Tool));
             return Save(root);
         }
@@ -238,7 +251,7 @@ namespace Cinema.Editor
             GameObject root = MakeTool("Flashlight", ToolType.Flashlight, new Vector3(0, 0.05f, 0), new Vector3(0.1f, 0.1f, 0.3f), out Transform v);
             GreyboxKit.Box("Body", v, new Vector3(0, 0.04f, 0), new Vector3(0.06f, 0.06f, 0.24f), GreyboxMaterials.Flashlight, false);
             GreyboxKit.Box("Head", v, new Vector3(0, 0.04f, 0.13f), new Vector3(0.09f, 0.09f, 0.05f), GreyboxMaterials.Projector, false);
-            var beam = GreyboxKit.Empty("Beam", root.transform, new Vector3(0, 0.04f, 0.16f));
+            var beam = GreyboxKit.Empty("Beam", root.transform, new Vector3(0, 0.045f, 0.16f));
             var light = beam.AddComponent<Light>();
             light.type = LightType.Spot;
             light.range = 8f;
@@ -351,7 +364,20 @@ namespace Cinema.Editor
             animator.runtimeAnimatorController = controller;
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;   // offscreen customers still advance their state, only bones are skipped
-            var skin = body.GetComponentInChildren<SkinnedMeshRenderer>();
+            var skins = body.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            var skin = skins[0];
+            foreach (var renderer in skins)
+            {
+                renderer.sharedMaterial = looks[0];
+                renderer.updateWhenOffscreen = false;
+                renderer.skinnedMotionVectors = false;
+                renderer.quality = SkinQuality.Bone4;
+                renderer.shadowCastingMode = ShadowCastingMode.On;
+                renderer.receiveShadows = true;
+                renderer.lightProbeUsage = LightProbeUsage.Off;
+                renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
+                renderer.gameObject.SetActive(renderer == skin);
+            }
             skin.sharedMaterial = looks[0];
             skin.updateWhenOffscreen = false;
             skin.skinnedMotionVectors = false;
@@ -380,8 +406,16 @@ namespace Cinema.Editor
             GreyboxKit.SetField(look, "icons", icons);
             GreyboxKit.SetField(look, "bucket", bucket);
             GreyboxKit.SetField(look, "leftHand", left);
+            GreyboxKit.SetField(look, "rightHand", right);
             GreyboxKit.SetField(look, "body", skin);
+            GreyboxKit.SetObjectArray(look, "bodies", skins);
             GreyboxKit.SetObjectArray(look, "looks", looks);
+            GameObject takenTicket = GreyboxModels.Place(right, "Ticket", Vector3.zero, props);
+            if (takenTicket != null)
+            {
+                takenTicket.SetActive(false);
+                GreyboxKit.SetField(look, "takenTicket", takenTicket.transform);
+            }
         }
 
         /// <summary>The phone: boxes at the greybox spot, or a child of the right hand slot on the real customer.</summary>
@@ -436,6 +470,28 @@ namespace Cinema.Editor
             eye.AddComponent<AudioListener>();
 
             GameObject anchor = GreyboxKit.Empty("HandAnchor", eye.transform, new Vector3(0.3f, -0.3f, 0.6f));
+            GameObject armsModel = GreyboxModels.Place(eye.transform, "PlayerArms", Vector3.zero, CinemaModelAssets.Props());
+            Transform handBone = armsModel != null ? VisualImporter.FindDeep(armsModel.transform, "HandAnchor") : null;
+            if (handBone != null)
+            {
+                Object.DestroyImmediate(anchor);
+                anchor = handBone.gameObject;
+                var animator = armsModel.GetComponent<Animator>() ?? armsModel.AddComponent<Animator>();
+                animator.runtimeAnimatorController = CinemaModelAssets.Controller(VisualImporter.ArmsClips,
+                    VisualImporter.Root + "/PlayerArms/PlayerArmsAnimator.controller", "PlayerArms");
+                animator.applyRootMotion = false;
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                foreach (var skin in armsModel.GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
+                    skin.shadowCastingMode = ShadowCastingMode.Off;
+                    skin.receiveShadows = false;
+                    skin.updateWhenOffscreen = true;
+                }
+                var arms = root.AddComponent<PlayerArms>();
+                GreyboxKit.SetField(arms, "animator", animator);
+                GreyboxKit.SetField(arms, "anchor", handBone);
+                GreyboxKit.SetField(arms, "view", camera);
+            }
 
             var hand = root.AddComponent<Hand>();
             GreyboxKit.SetField(hand, "anchor", anchor.transform);
@@ -448,6 +504,7 @@ namespace Cinema.Editor
             GreyboxKit.SetField(controller, "hand", hand);
 
             GreyboxKit.SetLayerRecursive(root, LayerMask.NameToLayer(GameLayers.Player));
+            if (armsModel != null) GreyboxKit.SetLayerRecursive(armsModel, 11);
             return Save(root);
         }
     }

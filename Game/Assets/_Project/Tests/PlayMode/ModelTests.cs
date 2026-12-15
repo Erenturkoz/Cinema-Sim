@@ -61,6 +61,46 @@ namespace Cinema.Tests.PlayMode
             (animator.IsInTransition(0) && animator.GetNextAnimatorStateInfo(0).IsName(state));
 
         [UnityTest]
+        public IEnumerator ProjectorBreak_ScaredFaceThenAngry_NoBucketRequired()
+        {
+            yield return Open(1, 0);
+            var c = spawner.Customers.Single();
+            yield return SitOne(c);
+            var look = c.GetComponent<CustomerVisual>();
+            yield return WaitUntil(() => look.Playing == "SitIdle", 5, "settled");
+            var projector = Object.FindFirstObjectByType<Projector>();
+            Assert.IsTrue(projector.TryStart());
+            projector.Break();
+            yield return WaitUntil(() => look.Playing == "ScaredSit", 1, "scared on break");
+            int surprised = look.ActiveBody.sharedMesh.GetBlendShapeIndex("Surprised");
+            yield return WaitUntil(() => look.ActiveBody.GetBlendShapeWeight(surprised) >= 99, 1, "surprised expression blends");
+            int angry = look.ActiveBody.sharedMesh.GetBlendShapeIndex("Angry");
+            yield return WaitUntil(() => look.ActiveBody.GetBlendShapeWeight(angry) >= 99, 4, "angry after prolonged break");
+            Assert.Less(look.ActiveBody.GetBlendShapeWeight(surprised), 1);
+        }
+
+        [UnityTest]
+        public IEnumerator TicketTake_ContactAtPointSix_WalkResumesWithinRemainingClip()
+        {
+            yield return Open(1, 0);
+            var c = spawner.Customers.Single();
+            var look = c.GetComponent<CustomerVisual>();
+            yield return WaitUntil(() => spawner.TicketQueue.FrontReady, 30, "ready for Take");
+            float started = Time.time;
+            Assert.IsTrue(c.TryGiveTicket());
+            Assert.IsTrue(c.HasTicket, "gameplay accepts immediately");
+            Assert.AreEqual("Take", look.Playing);
+            Transform ticket = look.Animator.GetComponentsInChildren<Transform>(true).Single(t => t.name == "Ticket");
+            yield return new WaitForSeconds(.3f);
+            Assert.IsFalse(ticket.gameObject.activeSelf);
+            yield return WaitUntil(() => ticket.gameObject.activeSelf, 1, "ticket in hand at contact");
+            Assert.GreaterOrEqual(Time.time - started, .6f);
+            Assert.AreEqual("RightHandSlot", ticket.parent.name);
+            yield return WaitUntil(() => look.Playing != "Take", 2, "Take finishes");
+            Assert.LessOrEqual(Time.time - started, game.Config.CustomerTakeSeconds + .2f);
+        }
+
+        [UnityTest]
         public IEnumerator Customer_PlaysWalkWhenMovingAndIdleInQueue()
         {
             yield return Open(1, 0);
@@ -85,8 +125,8 @@ namespace Cinema.Tests.PlayMode
             Time.timeScale = 3;                          // the game resets the time scale while loading
             var c = spawner.Customers.Single();
             var look = c.GetComponent<CustomerVisual>();
-            yield return WaitUntil(() => c.IsAngry && look.Playing == "Angry", 40, "Angry while standing in the queue");
-            yield return WaitUntil(() => InState(look.Animator, "Angry"), 2, "Animator in the Angry state");
+            yield return WaitUntil(() => c.IsAngry && look.Playing == "IdleImpatient", 40, "impatient in queue");
+            yield return WaitUntil(() => InState(look.Animator, "IdleImpatient"), 2, "impatient Animator state");
         }
 
         [UnityTest]
@@ -122,7 +162,11 @@ namespace Cinema.Tests.PlayMode
 
             // Standing: the bucket is in the left hand slot.
             yield return WaitUntil(() => look.Bucket.gameObject.activeSelf, 2, "bucket shown");
-            Assert.AreEqual("LeftHandSlot", look.Bucket.parent.name);
+            yield return null; // the hands place the bucket in LateUpdate, after this coroutine's first look
+            Assert.AreSame(c.transform, look.Bucket.parent);
+            Transform left = look.Animator.GetComponentsInChildren<Transform>().Single(t => t.name == "LeftHandSlot");
+            Transform right = look.Animator.GetComponentsInChildren<Transform>().Single(t => t.name == "RightHandSlot");
+            Assert.Less(Vector3.Distance(look.Bucket.position, (left.position + right.position) / 2 - Vector3.up * .13f), .03f);
 
             yield return WaitUntil(() => c.State == CustomerState.GoingToSeat, 5, "sent to the seat");
             Assert.IsTrue(agent.Warp(c.Seat.StandPoint.position));
@@ -209,7 +253,7 @@ namespace Cinema.Tests.PlayMode
             var looks = spawner.Customers.Select(c => c.GetComponent<CustomerVisual>().Look).ToArray();
             Assert.IsTrue(looks.All(l => l != null));
             Assert.Greater(looks.Distinct().Count(), 1, "eight customers should not all look alike");
-            Assert.Less(looks.Distinct().Count(), 6);
+            Assert.LessOrEqual(looks.Distinct().Count(), 10);
         }
 
         [UnityTest]

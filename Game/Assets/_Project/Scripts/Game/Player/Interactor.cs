@@ -39,7 +39,11 @@ namespace Cinema.Game
             PromptKey = Target.PromptKey(this) ?? "";
             AltPromptKey = Target.AltPromptKey(this) ?? "";
             var map = game.Controls.FindActionMap("Gameplay");
-            if (map["Interact"].WasPressedThisFrame()) Target.Interact(this);
+            if (map["Interact"].WasPressedThisFrame())
+            {
+                if (PromptKey.Length > 0) hand.GetComponent<PlayerArms>()?.Interact();
+                Target.Interact(this);
+            }
             if (map["AltInteract"].WasPressedThisFrame()) Target.AltInteract(this);
         }
     }

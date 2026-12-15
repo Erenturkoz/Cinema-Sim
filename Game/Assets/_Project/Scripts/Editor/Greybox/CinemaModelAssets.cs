@@ -10,7 +10,7 @@ namespace Cinema.Editor
     {
         private const string MaterialFolder = "Assets/_Project/Materials";
         public const string ControllerPath = VisualImporter.Root + "/Customer/CustomerAnimator.controller";
-        public static readonly string[] Looks = { "A", "B", "C", "D", "E" };
+        public static readonly string[] Looks = { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J" };
 
         /// <summary>One shared material for every prop.</summary>
         public static Material Props() => TextureMaterial("M_CinemaProps", VisualImporter.Root + "/Props/CinemaProps.png");
@@ -57,9 +57,9 @@ namespace Cinema.Editor
         /// One state per clip, named like the clip. The game code cross-fades between them (CustomerVisual),
         /// so there are no transitions to keep in step. A missing clip plays Idle instead.
         /// </summary>
-        public static AnimatorController Controller(string[] stateNames = null, string controllerPath = ControllerPath)
+        public static AnimatorController Controller(string[] stateNames = null, string controllerPath = ControllerPath, string modelName = "Customer")
         {
-            string fbx = VisualImporter.Root + "/Customer/Customer.fbx";
+            string fbx = VisualImporter.ProjectPath(VisualImporter.Find(modelName));
             AnimationClip[] clips = AssetDatabase.LoadAllAssetsAtPath(fbx).OfType<AnimationClip>()
                 .Where(c => !c.name.StartsWith("__preview__")).ToArray();
             if (clips.Length == 0) return null;
@@ -76,8 +76,8 @@ namespace Cinema.Editor
                 if (clip == null) continue;
                 AnimatorState state = machine.AddState(name);
                 state.motion = clip;
-                state.writeDefaultValues = true;
-                if (name == "Idle") machine.defaultState = state;
+                state.writeDefaultValues = false;
+                if (name == "Idle" || name == "Empty") machine.defaultState = state;
             }
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssets();

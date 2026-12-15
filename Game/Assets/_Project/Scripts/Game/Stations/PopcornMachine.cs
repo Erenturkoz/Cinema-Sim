@@ -29,6 +29,7 @@ namespace Cinema.Game
             if (Game.Paused || Game.InputLocked || dt <= 0) return;
             var bucket = HeldBucket(who);
             if (bucket == null) return;
+            who.Hand.GetComponent<PlayerArms>()?.UseLook("PourBucket");
             if (bucket.Pour(dt))
             {
                 Dirt.Spawn(spillPoint.position);
@@ -50,6 +51,8 @@ namespace Cinema.Game
             var bucket = HeldBucket(who);
             if (bucket == null || !bucket.Fill.IsFull || !Game.Spawner.PopcornQueue.Front.TryGivePopcorn()) return;
             Game.Ledger.SellPopcorn();
+            CashDrawer.NotifySale();
+            who.Hand.GetComponent<PlayerArms>()?.Give(bucket);
             AudioHub.Instance?.Play(Sfx.Cash, transform.position);
             bucket.Consume();
         }

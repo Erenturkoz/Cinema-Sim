@@ -10,7 +10,9 @@ namespace Cinema.Editor
     /// </summary>
     public class CinemaAssetPostprocessor : AssetPostprocessor
     {
-        private static readonly string[] Looping = { "Idle", "Walk", "SitIdle", "Eat", "PhoneSit", "Angry", "Sneak" };
+        private static readonly string[] Looping = { "Idle", "Walk", "SitIdle", "Eat", "PhoneSit", "Angry", "Sneak",
+            "IdleCarry", "WalkCarry", "IdleImpatient", "WalkAngry", "LaughSit", "ClapSit", "ScaredSit", "AnnoyedSit",
+            "Empty", "HoldFlashlight", "HoldMop", "MopUse", "HoldRepairKit", "HoldBucket", "PourBucket", "Repair" };
 
         private static readonly string[] Bones =
         {
@@ -21,11 +23,12 @@ namespace Cinema.Editor
             "RightUpperLeg", "RightLowerLeg", "RightFoot", "RightToes"
         };
 
-        public override uint GetVersion() => 2;      // bump to reimport everything when a rule above changes
+        public override uint GetVersion() => 3;      // bump to reimport everything when a rule above changes
 
         private bool InScope => assetPath.Contains("/CinemaAssets/");
         private string FileName => System.IO.Path.GetFileNameWithoutExtension(assetPath);
         private bool IsHumanoid => VisualImporter.Find(FileName)?.Humanoid == true;
+        private bool IsGeneric => FileName == "PlayerArms";
 
         private void OnPreprocessModel()
         {
@@ -34,14 +37,17 @@ namespace Cinema.Editor
             m.globalScale = 1f;
             m.useFileScale = true;
             m.importCameras = m.importLights = false;
-            m.importBlendShapes = false;
+            m.importBlendShapes = IsHumanoid;
             m.importVisibility = false;
             m.importConstraints = false;
             m.isReadable = FileName == "FilmSurface";       // the orientation test reads the two triangles of the film surface
             m.generateSecondaryUV = false;
             m.materialImportMode = ModelImporterMaterialImportMode.None;
-            m.importAnimation = IsHumanoid;
-            m.animationType = IsHumanoid ? ModelImporterAnimationType.Human : ModelImporterAnimationType.None;
+            m.importAnimation = IsHumanoid || IsGeneric;
+            m.animationType = IsHumanoid ? ModelImporterAnimationType.Human :
+                IsGeneric ? ModelImporterAnimationType.Generic : ModelImporterAnimationType.None;
+            m.optimizeGameObjects = false;
+            if (IsGeneric) m.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
             // Four bones per vertex is plenty for a low-poly body and keeps 24 skinned customers cheap on the GPU.
             m.skinWeights = ModelImporterSkinWeights.Custom;
             m.maxBonesPerVertex = 4;
@@ -61,7 +67,7 @@ namespace Cinema.Editor
 
         private void OnPreprocessAnimation()
         {
-            if (!InScope || !IsHumanoid) return;
+            if (!InScope || !(IsHumanoid || IsGeneric)) return;
             var m = (ModelImporter)assetImporter;
             ModelImporterClipAnimation[] clips = m.defaultClipAnimations;
             foreach (ModelImporterClipAnimation c in clips)

@@ -1,5 +1,34 @@
 # Asset listesi
 
+15 Aralık 2026 teslimatı: kod hazır, asset kopyalama/import ve sahne üretimi conductor tarafından yapılacak. Aşağıdaki eski “bitti” durumları önceki teslimata aittir; yeni dosyalar bu görevde kopyalanmadı.
+
+Yeni müşteri sözleşmesi: aynı iskelette `Customer_Hoodie`, `Customer_Ponytail`, `Customer_Curly`, `Customer_Cap`, `Customer_Elder`, `Customer_Bob`; doğarken yalnızca biri açık. A-J görünüm, Elder için E/J. Her gövdede Happy, Angry, Sad, Surprised, Bored, Blink, MouthOpen zorunlu. Eski dokuz klibe IdleCarry, WalkCarry, Take, IdleImpatient, WalkAngry, LaughSit, ClapSit, ScaredSit, AnnoyedSit eklendi; 18 klibin herhangi biri eksikse import engellenir. Customer_Mesh artık kullanılmaz.
+
+PlayerArms: Generic, kamera altında sıfır konum/dönüş, HandAnchor korunur. Empty, HoldFlashlight, HoldMop, MopUse, HoldRepairKit, Repair, HoldBucket, PourBucket, GiveBucket, Interact zorunlu. Yerleşimler ve süreler kaynak README’lerinden alınır.
+
+| Yeni/değişen dosya | G x D x Y (m) / pivot | Bu görevde bağlantı |
+|---|---|---|
+| CashDrawer | README boyut belirtmiyor; kasayla aynı kök | kasadan ayrı; +Z .16 m, .15/.5/.25 s |
+| Flashlight | .09 x .31 x .09, taban orta | model, lens (.0,.045,.16) |
+| Mop | .30 x 1.22 x .09, taban orta | model ve kol tutuşu |
+| RepairKit | .35 x .16 x .25, taban orta | model ve kol tutuşu |
+| HallDoor | 1.19 x .18 x 2.18, alt menteşe | tablo; bağlantı sonraki görev |
+| LightSwitch | .15 x .07 x .25, taban orta | tablo; bağlantı sonraki görev |
+| DoorFrame | 1.56 x .39 x 2.35, taban orta | tablo |
+| LightSwitchToggle | .05 x .04 x .10 | tablo |
+| ToolShelf | 5.20 x .60 x 1, taban orta | tablo |
+| QueueRope | .30 x 5 x 1, taban orta | tablo |
+| Bench | .49 x 1.98 x .45, taban orta | tablo |
+| Plant | .73 x .76 x 1.15, taban orta | tablo |
+| PosterFrame | 1.20 x .05 x 1.70, orta | tablo |
+| PosterArt | 1.10 x 1.60 düzlem, orta | tablo |
+| HallSign | 1.40 x .11 x .50, orta | tablo |
+| EntranceSign | 4.26 x .86 x .97 | tablo |
+| Poster_Space/Love/Monster/Desert.png | ayrı poster dokuları | tablo |
+| CinemaProps.png | güncellenmiş ortak palet | conductor import edecek |
+
+URP üretimi: Shadow Distance 25, Cascade Count 4. PlayerArms katmanı, oyuncunun kollarını ve tuttuğu eşyayı Render Objects ile dünya derinliğinin üstüne çizer; diğer kameralar kol görselini çizmez. Tezgâh/duvar yakınında ve HUD üstünde görsel kontrol conductor’da.
+
 Blender oturumuna verilir. Ölçüler metre, "G x D x Y" = genişlik (x) x derinlik (z) x yükseklik (y). 1 birim = 1 metre.
 Yön: eşyanın önü **+Z**. Gişe ve büfede +Z çalışan (oyuncu) tarafıdır, -Z müşteri tarafı.
 Pivot: aksi yazılmadıkça **taban ortası**. Kapıda menteşe.

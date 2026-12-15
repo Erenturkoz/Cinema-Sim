@@ -2,6 +2,24 @@ namespace Cinema.Core
 {
     public class GameConfig
     {
+        public float CustomerTakeSeconds = 1.33f;
+        public float CustomerTakeContactSeconds = .6f;
+        public float CustomerAngryFootSpeed = 1.19f;
+        public float FaceBlendSeconds = .25f;
+        public float BlinkMinSeconds = 3f;
+        public float BlinkMaxSeconds = 6f;
+        public float BlinkSeconds = .12f;
+        public float CustomerReactionSeconds = 2f;
+        public float CustomerLaughMinSeconds = 12f;
+        public float CustomerLaughMaxSeconds = 25f;
+        public float CashDrawerMeters = .16f;
+        public float CashDrawerOutSeconds = .15f;
+        public float CashDrawerWaitSeconds = .5f;
+        public float CashDrawerBackSeconds = .25f;
+        public float ArmsBlendSeconds = .13f;
+        public float ArmsGiveContactSeconds = .45f;
+        public float ArmsGiveSeconds = 1f;
+        public float ArmsInteractSeconds = .6f;
         public float ApplauseMoodThreshold = 60;
         public float MasterVolume = .8f;
         public int AudioOneShotPool = 8;

@@ -140,6 +140,7 @@ namespace Cinema.Game
 
             Seat = seat;
             HasTicket = true;
+            GetComponent<CustomerVisual>()?.Take();
             if (patience.Elapsed <= game.Config.FastTicketSeconds) Mood.Apply(MoodReason.FastTicket);
             spawner.TicketQueue.Remove(this);
             if (WantsPopcorn)
@@ -178,6 +179,7 @@ namespace Cinema.Game
             if (patience != null && Expired()) { WaitInFoyer(); return false; }
             if (spawner.PopcornQueue.Front != this || !Mover.Arrived || waitingForSlot) return false;
             HasPopcorn = true;
+            GetComponent<CustomerVisual>()?.Take();
             Mood.Apply(MoodReason.GotPopcorn);
             WaitInFoyer();
             return true;
@@ -202,6 +204,8 @@ namespace Cinema.Game
             HasTicket = true;
             Mover.SetSneaking(false);
             game.Ledger.SellTicket();
+            GetComponent<CustomerVisual>()?.Take();
+            CashDrawer.NotifySale();
             AudioHub.Instance?.Play(Sfx.Cash, transform.position);
             return true;
         }
@@ -231,6 +235,8 @@ namespace Cinema.Game
         {
             // Spreads out the crowd after a film; an ejected customer gets up at once in any phase.
             float delay = ejected || game.Flow.Phase == DayPhase.Film ? 0 : (float)game.Random.NextDouble() * game.Config.CustomerStandDelayMaxSeconds;
+            if (!ejected && game.Flow.Phase == DayPhase.Cleanup && !HasPopcorn && Mood.Value >= game.Config.ApplauseMoodThreshold)
+                GetComponent<CustomerVisual>()?.React("ClapSit");
             if (delay > 0) yield return new WaitForSeconds(delay);
             var look = GetComponent<CustomerVisual>();
             Mover.Stand(occupiedSeat, look != null ? look.StandUpSeconds : 0);

@@ -59,6 +59,8 @@ namespace Cinema.Game
             if (!Printed || !Queue.FrontReady || !Queue.Front.TryGiveTicket()) return;
             printing = false;
             game.Ledger.SellTicket();
+            CashDrawer.NotifySale();
+            who?.Hand.GetComponent<PlayerArms>()?.Interact();
             AudioHub.Instance?.Play(Sfx.Cash, transform.position);
         }
 

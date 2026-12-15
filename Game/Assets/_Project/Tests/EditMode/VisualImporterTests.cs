@@ -169,14 +169,13 @@ namespace Cinema.Tests.EditMode
         }
 
         [Test]
-        public void MissingClip_IsAWarning_ModelStillUsed_AndIdlePlaysInstead()
+        public void MissingClip_IsBlocking_AndNamesTheClip()
         {
             AssetSpec spec = CustomerWithExtraClip("Dance");
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(VisualImporter.ProjectPath(spec));
             var warnings = new List<string>();
-            Assert.IsEmpty(VisualImporter.Validate(model, spec, warnings), "a missing clip does not block");
-            Assert.IsTrue(warnings.Any(w => w.Contains("Dance") && w.Contains("Idle")), string.Join("|", warnings));
-            Assert.IsNotNull(GreyboxModels.Load(spec), "the model is still used");
+            Assert.IsTrue(VisualImporter.Validate(model, spec, warnings).Any(p => p.Contains("Dance")));
+            Assert.IsNull(GreyboxModels.Load(spec));
 
             if (!AssetDatabase.IsValidFolder(Scratch)) AssetDatabase.CreateFolder(VisualImporter.Root, "_ImportTest");
             AnimatorController controller = CinemaModelAssets.Controller(spec.Clips, Scratch + "/Test.controller");
@@ -201,12 +200,13 @@ namespace Cinema.Tests.EditMode
         {
             AssetSpec mop = VisualImporter.Find("Mop");
             Assert.IsNotNull(mop, "Mop is in the table");
-            Assert.IsFalse(mop.Delivered);
+            Assert.IsTrue(mop.Delivered);
             made = new GameObject("Root");
             var visual = new GameObject("Visual");
             visual.transform.SetParent(made.transform, false);
             GameObject.CreatePrimitive(PrimitiveType.Cube).transform.SetParent(visual.transform, false);
-            Assert.IsFalse(GreyboxModels.Swap(visual.transform, "Mop"));
+            var missing = new AssetSpec { Name = "Absent", Folder = "Props", Kind = AssetKind.Model };
+            Assert.IsNull(GreyboxModels.Load(missing, Scratch));
             Assert.AreEqual(1, visual.transform.childCount);
             Assert.AreEqual("Cube", visual.transform.GetChild(0).name);
         }
@@ -299,7 +299,34 @@ namespace Cinema.Tests.EditMode
             Assert.IsNotNull(model, "Customer.fbx is not imported");
             var warnings = new List<string>();
             Assert.IsEmpty(VisualImporter.Validate(model, "Customer", warnings));
-            Assert.IsEmpty(warnings, "all 9 clips are delivered");
+            Assert.IsEmpty(warnings, "all 18 clips are delivered");
+            Assert.AreEqual(18, VisualImporter.CustomerClips.Length);
+            foreach (string name in VisualImporter.CustomerBodies)
+            {
+                var skin = model.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single(r => r.name == name);
+                foreach (string shape in VisualImporter.CustomerShapes)
+                    Assert.GreaterOrEqual(skin.sharedMesh.GetBlendShapeIndex(shape), 0, name + "/" + shape);
+            }
+        }
+
+        [Test]
+        public void MissingBody_AndMissingShape_AreNamedBlockingErrors()
+        {
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(VisualImporter.ProjectPath(VisualImporter.Find("Customer")));
+            made = Object.Instantiate(model);
+            var skin = made.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single(r => r.name == "Customer_Bob");
+            Object.DestroyImmediate(skin.gameObject);
+            Assert.IsTrue(VisualImporter.Validate(made, "Customer").Any(p => p.Contains("Customer_Bob")));
+            skin = made.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single(r => r.name == "Customer_Elder");
+            var mesh = Object.Instantiate(skin.sharedMesh);
+            try
+            {
+                mesh.ClearBlendShapes();
+                skin.sharedMesh = mesh;
+                var errors = VisualImporter.Validate(made, "Customer");
+                Assert.IsTrue(errors.Any(p => p.Contains("Customer_Elder") && p.Contains("Happy")));
+            }
+            finally { Object.DestroyImmediate(mesh); }
         }
 
         [Test]

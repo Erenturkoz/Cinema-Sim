@@ -18,6 +18,9 @@ namespace Cinema.Editor
         {
             Directory.CreateDirectory(SettingsFolder);
             UniversalRenderPipelineAsset pipeline = LoadOrCreatePipeline();
+            pipeline.shadowDistance = 25;
+            pipeline.shadowCascadeCount = 4;
+            EditorUtility.SetDirty(pipeline);
             GraphicsSettings.defaultRenderPipeline = pipeline;
             AssignPipelineToEveryQualityLevel(pipeline);
 
