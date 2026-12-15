@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Linq;
+using System.IO;
 using Cinema.Game;
 using NUnit.Framework;
 using UnityEngine;
@@ -16,11 +17,20 @@ namespace Cinema.Tests.PlayMode
     {
         protected Keyboard keyboard;
         protected Mouse mouse;
+        private string previousSaveFolder;
+        private bool previousMenuEnabled;
+        private string testSaveFolder;
 
         [SetUp]
         public override void Setup()
         {
             base.Setup();
+            previousSaveFolder = CinemaGame.SaveFolderOverride;
+            previousMenuEnabled = CinemaGame.MenuEnabled;
+            testSaveFolder = Path.Combine(Path.GetTempPath(), "CinemaPlayTest-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(testSaveFolder);
+            CinemaGame.SaveFolderOverride = testSaveFolder;
+            CinemaGame.MenuEnabled = false;
             keyboard = InputSystem.AddDevice<Keyboard>();
             mouse = InputSystem.AddDevice<Mouse>();
         }
@@ -28,8 +38,36 @@ namespace Cinema.Tests.PlayMode
         [TearDown]
         public override void TearDown()
         {
-            base.TearDown();
+            try
+            {
+                if (Directory.Exists(testSaveFolder)) Directory.Delete(testSaveFolder, true);
+            }
+            finally
+            {
+                CinemaGame.SaveFolderOverride = previousSaveFolder;
+                CinemaGame.MenuEnabled = previousMenuEnabled;
+                base.TearDown();
+            }
         }
+
+        [UnityTearDown]
+        public IEnumerator UnloadTestCinema()
+        {
+            var scene = SceneManager.GetSceneByName("Cinema");
+            if (!scene.IsValid() || !scene.isLoaded) yield break;
+            var empty = SceneManager.CreateScene("CareerTestCleanup-" + Guid.NewGuid().ToString("N"));
+            SceneManager.SetActiveScene(empty);
+            var unload = SceneManager.UnloadSceneAsync(scene);
+            float end = Time.realtimeSinceStartup + 20f;
+            while (unload != null && !unload.isDone)
+            {
+                if (Time.realtimeSinceStartup > end) Assert.Fail("Scene did not unload in 20 s");
+                yield return null;
+            }
+        }
+
+        // The override remains unchanged across the reload.
+        protected static IEnumerator ReloadCinema() => LoadCinema();
 
         protected static IEnumerator LoadCinema()
         {

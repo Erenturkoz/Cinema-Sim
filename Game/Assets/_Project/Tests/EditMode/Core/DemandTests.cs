@@ -6,13 +6,13 @@ namespace Cinema.Tests.EditMode
     public class DemandTests
     {
         [Test]
-        public void ExplicitSeats_ControlBothDemandCaps_WhileLegacyOverloadsUseConfigSeats()
+        public void ExplicitSeats_ControlBothDemandCaps()
         {
             var config = new GameConfig();
             Assert.AreEqual(30, Demand.CustomersFor(100, 5, 30, config));
-            Assert.AreEqual(24, Demand.CustomersFor(100, 5, config));
+            Assert.AreEqual(24, Demand.CustomersFor(100, 5, config.Seats, config));
             Assert.AreEqual(30, Demand.SessionCustomers(100, new System.Random(1), 30, config));
-            Assert.AreEqual(24, Demand.SessionCustomers(100, new System.Random(1), config));
+            Assert.AreEqual(24, Demand.SessionCustomers(100, new System.Random(1), config.Seats, config));
         }
 
         [TestCase(10, 3f, 10)]
@@ -24,7 +24,8 @@ namespace Cinema.Tests.EditMode
         [TestCase(10, 2f, 9)]
         public void CustomersFor_RoundsAwayFromZeroAndClamps(int baseCount, float stars, int expected)
         {
-            Assert.AreEqual(expected, Demand.CustomersFor(baseCount, stars, new GameConfig()));
+            var config = new GameConfig();
+            Assert.AreEqual(expected, Demand.CustomersFor(baseCount, stars, config.Seats, config));
         }
 
         [TestCase(1, 0, 24, 0, 0, false)]
@@ -40,7 +41,8 @@ namespace Cinema.Tests.EditMode
         [Test]
         public void CustomersFor_UsesConfiguration()
         {
-            Assert.AreEqual(15, Demand.CustomersFor(10, 5, new GameConfig { DemandPerStar = .25f, Seats = 16 }));
+            var config = new GameConfig { DemandPerStar = .25f, Seats = 16 };
+            Assert.AreEqual(15, Demand.CustomersFor(10, 5, config.Seats, config));
         }
     }
 }

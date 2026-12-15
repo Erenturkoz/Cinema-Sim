@@ -13,7 +13,7 @@ namespace Cinema.Core
         public float FastPopcornFillSeconds = 1.5f;
         public int SignBaseCustomers = 3;
         public float ProjectorProblemWeight = 1f;
-        public float SturdyProjectorProblemWeightMultiplier = .5f;
+        public float SturdyProjectorProblemWeightMultiplier = .4f; // .4 : 1 : 1 is one in six, half of one in three
         public int SturdyProjectorRepairRequiredHits = 2;
         public float ComfySeatsStartMood = 75;
         public int FifthRowSeats = 6;

@@ -189,7 +189,7 @@ namespace Cinema.Tests.PlayMode
             yield return Open();
             var root = Root("DayEnd");
             var view = new DayEndView(root, new GameConfig { DayEndComments = 5 });
-            view.Apply(new DayEndData { CommentKeys = Enumerable.Repeat("comment.None.1", 5).ToArray() });
+            view.Apply(new DayEndRecord { CommentKeys = Enumerable.Repeat("comment.None.1", 5).ToArray() });
             for (int i = 0; i < 5; i++)
                 Assert.IsFalse(root.Q<Label>("comment-" + i).ClassListContains("hidden"));
             Assert.IsNull(root.Q("comment-5"));
@@ -243,10 +243,10 @@ namespace Cinema.Tests.PlayMode
             ReachSummary();
             yield return null;
             float average = game.Review.Average;
-            int expected = Demand.CustomersFor(10, average, game.Config);
+            int expected = Demand.CustomersFor(10, average, game.Config.Seats, game.Config);
             Assert.Greater(expected, 10, "a good day brings more customers");
             game.Seed = 123;
-            int randomized = Demand.SessionCustomers(expected, new System.Random(123), game.Config);
+            int randomized = Demand.SessionCustomers(expected, new System.Random(123), game.Config.Seats, game.Config);
             Submit(Root("DayEnd").Q<Button>("next"));
             yield return null;
             Assert.AreEqual(2, game.Flow.Day);

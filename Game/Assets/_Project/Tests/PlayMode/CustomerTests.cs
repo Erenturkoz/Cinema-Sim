@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Cinema.Core;
@@ -119,7 +119,7 @@ namespace Cinema.Tests.PlayMode
             Assert.IsTrue(game.Flow.TryStartFilm());
             game.Flow.Tick(game.Config.FilmSeconds);
             game.Seed = 123;
-            int expected = Demand.SessionCustomers(10, new System.Random(123), game.Config);
+            int expected = Demand.SessionCustomers(10, new System.Random(123), game.Config.Seats, game.Config);
             game.Flow.Tick(game.Config.CleanupSeconds);
             Assert.AreEqual(expected, spawner.SessionCount);
             yield return WaitUntil(() => spawner.RemainingToSpawn == 0, 15, "next session irregular arrivals");
@@ -418,7 +418,7 @@ namespace Cinema.Tests.PlayMode
             Assert.IsTrue(game.Flow.TryStartFilm());
             game.Flow.Tick(game.Config.FilmSeconds + game.Config.CleanupSeconds);
             game.Seed = 123;
-            int expected = Demand.SessionCustomers(Demand.CustomersFor(6, average, game.Config), new System.Random(123), game.Config);
+            int expected = Demand.SessionCustomers(Demand.CustomersFor(6, average, game.Config.Seats, game.Config), new System.Random(123), game.Config.Seats, game.Config);
             game.Flow.StartNextDay();
             Assert.AreEqual(average, game.PreviousAverage);
             Assert.AreEqual(0, game.Review.Count);

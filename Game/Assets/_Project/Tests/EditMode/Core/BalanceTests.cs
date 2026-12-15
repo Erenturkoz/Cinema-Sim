@@ -42,7 +42,7 @@ namespace Cinema.Tests.EditMode
             Assert.AreEqual(30, balance.Seats);
             Assert.AreEqual(75, balance.StartMood);
             Assert.AreEqual(2, balance.RepairRequiredHits);
-            Assert.AreEqual(.5f, balance.ProjectorProblemWeight);
+            Assert.AreEqual(.4f, balance.ProjectorProblemWeight);
             Assert.AreEqual(15, balance.BaseCustomers(0));
             Assert.AreEqual(19, balance.BaseCustomers(1));
             Assert.AreEqual(23, balance.BaseCustomers(2));

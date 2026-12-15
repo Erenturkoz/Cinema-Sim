@@ -22,7 +22,6 @@ namespace Cinema.Game
         [SerializeField] private Transform hallSound;
         private readonly List<Incident> active = new List<Incident>();
         private readonly List<Incident> silent = new List<Incident>();
-        private readonly HashSet<ProblemType> seen = new HashSet<ProblemType>();
         private readonly HashSet<Customer> filmCallers = new HashSet<Customer>();
         private readonly List<Customer> buffer = new List<Customer>();
         private CinemaGame game;
@@ -41,14 +40,14 @@ namespace Cinema.Game
         private void Start()
         {
             game = CinemaGame.Instance;
-            buffer.Capacity = Mathf.Max(buffer.Capacity, Config.Seats);
+            buffer.Capacity = Mathf.Max(buffer.Capacity, game.Balance.Seats);
         }
 
         internal void BeginFilm()
         {
             filmCallers.Clear();
             projectorUsed = false;
-            director = new ProblemDirector(Config, game.Random);
+            director = new ProblemDirector(Config, game.Random, game.Balance.ProjectorProblemWeight);
             director.BeginFilm(game.Flow.Day, game.Flow.Session);
             game.Flow.FilmAdvanced += Tick;
         }
@@ -111,7 +110,7 @@ namespace Cinema.Game
                     break;
                 default: return;
             }
-            Activate(new Incident { Type = type, Source = source, Affected = new HashSet<Customer>(Config.Seats) });
+            Activate(new Incident { Type = type, Source = source, Affected = new HashSet<Customer>(game.Balance.Seats) });
         }
 
         private Dirt Spill()
@@ -146,7 +145,8 @@ namespace Cinema.Game
         private void Activate(Incident incident)
         {
             incident.Started = Now;
-            incident.Hint = seen.Add(incident.Type);
+            incident.Hint = game.MarkHintSeen(incident.Type == ProblemType.Projector ? "hint.projector"
+                : incident.Type == ProblemType.Spill ? "hint.spill" : "hint.phone");
             if (incident.Type == ProblemType.Phone) incident.Source.GetComponent<PhoneTalk>().SetTalking(true);
             active.Add(incident);
             var at = incident.Type == ProblemType.Projector ? hallSound : incident.Source.transform;

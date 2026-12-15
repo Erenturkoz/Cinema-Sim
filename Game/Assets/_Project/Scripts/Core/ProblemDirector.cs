@@ -9,14 +9,16 @@ namespace Cinema.Core
     {
         private readonly GameConfig config;
         private readonly Random rng;
+        private readonly float projectorWeight;
         private readonly List<(double time, ProblemType type)> planned = new List<(double time, ProblemType type)>();
         private int next;
         private double lastStart;
 
-        public ProblemDirector(GameConfig config, Random rng)
+        public ProblemDirector(GameConfig config, Random rng, float? projectorWeight = null)
         {
             this.config = config;
             this.rng = rng;
+            this.projectorWeight = projectorWeight ?? config.ProjectorProblemWeight;
         }
 
         public void BeginFilm(int day, int session)
@@ -44,7 +46,14 @@ namespace Cinema.Core
                 if (tutorial) type = (i == 0) == phoneFirst ? ProblemType.Phone : ProblemType.Spill;
                 else
                 {
-                    type = (ProblemType)rng.Next(3);
+                    // Preserve the original seeded sequence at the default weight.
+                    if (projectorWeight == 1f) type = (ProblemType)rng.Next(3);
+                    else
+                    {
+                        double roll = rng.NextDouble() * (Math.Max(0, projectorWeight) + 2);
+                        type = roll < projectorWeight ? ProblemType.Projector
+                            : roll < projectorWeight + 1 ? ProblemType.Spill : ProblemType.Phone;
+                    }
                     if (type == ProblemType.Projector && projectorUsed)
                         type = rng.Next(2) == 0 ? ProblemType.Spill : ProblemType.Phone;
                 }

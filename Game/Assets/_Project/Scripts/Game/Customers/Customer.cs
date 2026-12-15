@@ -63,7 +63,7 @@ namespace Cinema.Game
             Id = id;
             SpawnedAt = Time.time;
             WantsPopcorn = wantsPopcorn;
-            Mood = new CustomerMood(game.Config);
+            Mood = new CustomerMood(game.Config, game.Balance.StartMood);
             Mover = GetComponent<CustomerMover>();
             var look = GetComponent<CustomerVisual>();
             if (look != null) look.Initialize(game.Random);

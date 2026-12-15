@@ -497,7 +497,7 @@ namespace Cinema.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator UncleanedDirt_PersistsIntoNextDay()
+        public IEnumerator UncleanedDirt_StaysUntilSummary_AndIsGoneNextMorning()
         {
             yield return Open();
             var dirt = Dirt.Spawn(spawner.Layout.Seats[0].StandPoint.position);
@@ -505,11 +505,12 @@ namespace Cinema.Tests.PlayMode
             {
                 door.Interact(who); Assert.IsTrue(projector.TryStart());
                 game.Flow.Tick(game.Config.FilmSeconds + game.Config.CleanupSeconds);
+                Assert.Contains(dirt, Dirt.All.ToArray(), "dirt stays between sessions");
             }
             Assert.AreEqual(DayPhase.Summary, game.Flow.Phase);
             game.Flow.StartNextDay();
             Assert.AreEqual(2, game.Flow.Day);
-            Assert.Contains(dirt, Dirt.All.ToArray());
+            Assert.IsEmpty(Dirt.All, "night cleaning");
         }
 
         [UnityTest]

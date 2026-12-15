@@ -44,11 +44,11 @@ namespace Cinema.Tests.EditMode.Core
         {
             var config = new GameConfig();
             var values = Enumerable.Range(0, 100).Select(seed =>
-                Demand.SessionCustomers(10, new Random(seed), config)).ToArray();
+                Demand.SessionCustomers(10, new Random(seed), config.Seats, config)).ToArray();
             Assert.IsTrue(values.All(n => n >= 7 && n <= 13));
             Assert.Greater(values.Distinct().Count(), 1);
-            Assert.AreEqual(1, Demand.SessionCustomers(1, new Random(1), config));
-            Assert.LessOrEqual(Demand.SessionCustomers(24, new Random(1), config), 24);
+            Assert.AreEqual(1, Demand.SessionCustomers(1, new Random(1), config.Seats, config));
+            Assert.LessOrEqual(Demand.SessionCustomers(24, new Random(1), config.Seats, config), 24);
         }
 
         [Test]

@@ -335,10 +335,10 @@ namespace Cinema.Tests.PlayMode
             Assert.AreEqual(1, game.Ledger.Sneakers);
             var panel = Object.FindFirstObjectByType<DayEndPanel>();
             var root = panel.GetComponent<UIDocument>().rootVisualElement;
-            panel.View.Apply(new DayEndData { Sneakers = game.Ledger.Sneakers });
+            panel.View.Apply(new DayEndRecord { Sneakers = game.Ledger.Sneakers });
             Assert.AreEqual("1", root.Q<Label>("v-sneakers").text);
             Assert.IsFalse(root.Q("row-sneakers").ClassListContains("hidden"));
-            panel.View.Apply(new DayEndData());
+            panel.View.Apply(new DayEndRecord());
             Assert.IsTrue(root.Q("row-sneakers").ClassListContains("hidden"));
         }
 

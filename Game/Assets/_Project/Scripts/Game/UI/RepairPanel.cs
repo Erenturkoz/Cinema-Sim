@@ -41,7 +41,7 @@ namespace Cinema.Game
             if (IsOpen || !isActiveAndEnabled) return;
             projector = source;
             var config = game.Config;
-            repair ??= new RepairGame(config);
+            repair ??= new RepairGame(config, game.Balance.RepairRequiredHits);
             var green = screen.Q("green");
             green.style.left = Length.Percent(config.RepairGreenMin * 100);
             green.style.width = Length.Percent((config.RepairGreenMax - config.RepairGreenMin) * 100);
@@ -58,7 +58,7 @@ namespace Cinema.Game
             if (!IsOpen) return;
             screen.Q<Label>("title").text = Loc.T("repair.title");
             screen.Q<Label>("instructions").text = Loc.T("repair.instructions");
-            progress.text = Loc.T("repair.progress", Hits, game.Config.RepairRequiredHits);
+            progress.text = Loc.T("repair.progress", Hits, repair.RequiredHits);
         }
 
         private void Update()
@@ -71,7 +71,7 @@ namespace Cinema.Game
                 bool hit = repair.Press();
                 AudioHub.Instance?.PlayUI(hit ? Sfx.RepairHit : Sfx.RepairMiss);
                 if (repair.IsDone) { projector.Repair(); return; }
-                progress.text = Loc.T(hit ? "repair.hit" : "repair.miss", Hits, game.Config.RepairRequiredHits);
+                progress.text = Loc.T(hit ? "repair.hit" : "repair.miss", Hits, repair.RequiredHits);
                 progress.EnableInClassList("miss", !hit);
             }
             repair.Tick(Time.deltaTime);

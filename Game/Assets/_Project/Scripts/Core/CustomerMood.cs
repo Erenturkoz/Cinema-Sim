@@ -16,10 +16,10 @@ namespace Cinema.Core
         private bool forcedOneStar;
         private MoodReason forcedReason;
 
-        public CustomerMood(GameConfig config)
+        public CustomerMood(GameConfig config, float? startMood = null)
         {
             this.config = config;
-            Value = Math.Max(config.MoodMinimum, Math.Min(config.MoodMaximum, config.StartMood));
+            Value = Math.Max(config.MoodMinimum, Math.Min(config.MoodMaximum, startMood ?? config.StartMood));
         }
 
         public float Value { get; private set; }

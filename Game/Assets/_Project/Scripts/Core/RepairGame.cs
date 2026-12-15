@@ -4,10 +4,12 @@ namespace Cinema.Core
     {
         private readonly GameConfig config;
         private double cycle;
-        public RepairGame(GameConfig config) { this.config = config; }
+        public int RequiredHits { get; }
+        public RepairGame(GameConfig config, int? requiredHits = null)
+        { this.config = config; RequiredHits = requiredHits ?? config.RepairRequiredHits; }
         public float Needle => (float)(cycle <= 1 ? cycle : 2 - cycle);
         public int Hits { get; private set; }
-        public bool IsDone => Hits >= config.RepairRequiredHits;
+        public bool IsDone => Hits >= RequiredHits;
 
         public void Tick(float dt)
         {

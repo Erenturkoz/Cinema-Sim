@@ -12,7 +12,7 @@ namespace Cinema.Game
 
         private void Awake()
         {
-            Fill = new PopcornFill(CinemaGame.Instance.Config);
+            Fill = new PopcornFill(CinemaGame.Instance.Config, CinemaGame.Instance.Balance.PopcornFillSeconds);
             fullSize = content.localScale;
             UpdateVisual();
         }

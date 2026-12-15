@@ -115,7 +115,7 @@ namespace Cinema.Game
             if (body != null && LookCount > 0) SetLook(body.name == "Customer_Elder" ? (rng.Next(2) == 0 ? 4 : 9) : rng.Next(LookCount));
             nextBlink = Time.time + RandomRange(Config.BlinkMinSeconds, Config.BlinkMaxSeconds);
             nextLaugh = Time.time + RandomRange(Config.CustomerLaughMinSeconds, Config.CustomerLaughMaxSeconds);
-            lastMood = customer.Mood != null ? customer.Mood.Value : Config.StartMood;
+            lastMood = customer.Mood != null ? customer.Mood.Value : CinemaGame.Instance.Balance.StartMood;
             Play("Idle", true);
         }
 

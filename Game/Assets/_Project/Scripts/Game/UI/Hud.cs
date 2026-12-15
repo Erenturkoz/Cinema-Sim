@@ -144,12 +144,18 @@ namespace Cinema.Game
         public HudView View => view;
         public string CurrentHintKey => HintFor(CinemaGame.Instance);
 
+        // Morning messages are raised by CinemaGame.Start at execution order -100.
+        private void Awake()
+        {
+            game = CinemaGame.Instance;
+            game.MessageShown += OnMessage;
+        }
+
         private void Start()
         {
             game = CinemaGame.Instance;
             ticketPanel = FindFirstObjectByType<TicketPanel>();
             view = new HudView(GetComponent<UIDocument>().rootVisualElement);
-            game.MessageShown += OnMessage;
             Loc.Changed += OnLanguageChanged;
         }
 

@@ -4,20 +4,12 @@ using UnityEngine.UIElements;
 
 namespace Cinema.Game
 {
-    /// <summary>What the day-end screen shows. Comment keys are loc keys, so a language switch can redraw them.</summary>
-    public class DayEndData
-    {
-        public int Day, TicketIncome, PopcornIncome, Expenses, Profit, Sneakers;
-        public float Average;
-        public string[] CommentKeys = new string[0];
-    }
-
-    /// <summary>Draws DayEndData into DayEnd.uxml.</summary>
+    /// <summary>Draws DayEndRecord into DayEnd.uxml.</summary>
     public class DayEndView
     {
         private readonly VisualElement root;
         private readonly VisualElement screen;
-        private DayEndData last;
+        private DayEndRecord last;
         private int filledStars;
 
         public event System.Action NextDayClicked;
@@ -51,7 +43,7 @@ namespace Cinema.Game
             (Mathf.Round(average * 10f) / 10f).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)
                 .Replace('.', Loc.Language == Loc.Turkish ? ',' : '.');
 
-        public void Apply(DayEndData data)
+        public void Apply(DayEndRecord data)
         {
             last = data;
             root.Q<Label>("title").text = Loc.T("day.title", data.Day);
@@ -103,7 +95,8 @@ namespace Cinema.Game
             view.NextDayClicked += NextDay;
             game.Flow.PhaseChanged += OnPhaseChanged;
             Loc.Changed += OnLanguageChanged;
-            if (game.Flow.Phase == DayPhase.Summary) Open();
+            game.GameContinued += OnGameContinued;
+            OnGameContinued();
         }
 
         private void OnDestroy()
@@ -111,10 +104,14 @@ namespace Cinema.Game
             if (game != null)
             {
                 game.Flow.PhaseChanged -= OnPhaseChanged;
+                game.GameContinued -= OnGameContinued;
                 game.UnlockInput(this);
             }
             Loc.Changed -= OnLanguageChanged;
         }
+
+        private void OnGameContinued()
+        { if (!game.WaitingInMenu && game.Flow.Phase == DayPhase.Summary) Open(); }
 
         private void OnLanguageChanged() => view?.Refresh();
 
@@ -126,21 +123,7 @@ namespace Cinema.Game
 
         private void Open()
         {
-            var data = new DayEndData
-            {
-                Day = game.Flow.Day,
-                TicketIncome = game.Ledger.TicketIncome,
-                Sneakers = game.Ledger.Sneakers,
-                PopcornIncome = game.Ledger.PopcornIncome,
-                Expenses = game.Ledger.Expenses,
-                Profit = game.Ledger.Profit,
-                Average = game.Review.Average
-            };
-            var picked = game.Review.PickComments(game.Config.DayEndComments, game.Random);
-            data.CommentKeys = new string[picked.Count];
-            for (int i = 0; i < picked.Count; i++)
-                data.CommentKeys[i] = CommentKeys.Pick(picked[i].reason, picked[i].stars, game.Random, game.Config);
-            view.Apply(data);
+            view.Apply(game.DayEndRecord);
             view.SetVisible(true);
             game.LockInput(this);
         }

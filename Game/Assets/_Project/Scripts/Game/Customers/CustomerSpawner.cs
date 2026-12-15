@@ -30,6 +30,7 @@ namespace Cinema.Game
         {
             if (hintShown) return;
             hintShown = true;
+            if (!game.MarkHintSeen("hint.sneaker")) return;
             hintUntil = Time.time + game.Config.SneakerHintSeconds;
         }
 
@@ -76,7 +77,7 @@ namespace Cinema.Game
 
         private void Update()
         {
-            if (game.Flow.Phase == DayPhase.BoxOffice && !game.Paused) SpawnDue();
+            if (game.Flow.Phase == DayPhase.BoxOffice && !game.Paused && !game.WaitingInMenu) SpawnDue();
         }
 
         private void SpawnDue()
@@ -105,7 +106,7 @@ namespace Cinema.Game
             foreach (var c in customers)
                 if (c.State == CustomerState.Entering || c.State == CustomerState.TicketQueue) expected++;
             int taken = Layout.Seats.Length - Seats.FreeCount();
-            int free = Math.Min(Layout.Seats.Length, game.Config.Seats) - taken;
+            int free = Math.Min(Layout.Seats.Length, game.Balance.Seats) - taken;
             if (Demand.AllowSneaker(flow.Day, flow.Session, free, expected, game.Random.NextDouble, game.Config))
             {
                 pendingSneaker = true;

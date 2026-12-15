@@ -1,4 +1,8 @@
 key,tr,en
+msg.save_failed,Oyun kaydedilemedi. Bir sonraki kayıtta yeniden denenecek.,Could not save. The game will try again at the next save point.
+msg.staff_clerk_absent,Maaşa para yetmedi. Gişe görevlisi bugün gelmedi.,Not enough cash for wages. The ticket clerk stayed home today.
+msg.staff_cleaner_absent,Maaşa para yetmedi. Temizlikçi bugün gelmedi.,Not enough cash for wages. The cleaner stayed home today.
+msg.staff_both_absent,Maaşlara para yetmedi. Gişe görevlisi ve temizlikçi bugün gelmedi.,Not enough cash for wages. The ticket clerk and cleaner stayed home today.
 msg.cannot_place,Burada yer yok. Başka bir yere bak.,No room here. Look somewhere else.
 prompt.take_full_bucket,Dolu kovayı al,Take full bucket
 msg.bucket_limit,Kova sınırına ulaştın. Önce yerdeki kovalardan birini al.,Bucket limit reached. Pick up a stored bucket first.

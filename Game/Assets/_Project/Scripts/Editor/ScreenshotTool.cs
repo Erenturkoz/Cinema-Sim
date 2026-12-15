@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Reflection;
 using Cinema.Core;
@@ -297,7 +297,7 @@ namespace Cinema.Editor
                     });
                     ShootUi(camera, baseSettings, $"ui-{language}-dayend", foyerEye, foyerTarget, "DayEnd.uxml", root =>
                     {
-                        new DayEndView(root, config).Apply(new DayEndData
+                        new DayEndView(root, config).Apply(new DayEndRecord
                         {
                             Day = 1, TicketIncome = 280, PopcornIncome = 78, Expenses = 133, Profit = 225, Average = 3.9f,
                             CommentKeys = new[] { "comment.GotPopcorn.2", "comment.PhoneNearby.1", "comment.NoPopcorn.2" }
@@ -306,7 +306,7 @@ namespace Cinema.Editor
                     });
                     ShootUi(camera, baseSettings, $"ui-{language}-dayend-loss", foyerEye, foyerTarget, "DayEnd.uxml", root =>
                     {
-                        new DayEndView(root, config).Apply(new DayEndData
+                        new DayEndView(root, config).Apply(new DayEndRecord
                         {
                             Day = 12, TicketIncome = 30, PopcornIncome = 12, Expenses = 122, Profit = -80, Average = 1.7f,
                             CommentKeys = new[] { "comment.QueueTooLong.1" }

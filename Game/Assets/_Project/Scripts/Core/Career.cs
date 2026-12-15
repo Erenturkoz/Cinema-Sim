@@ -23,6 +23,7 @@ namespace Cinema.Core
         public int Day { get; private set; } = 1;
         public int Cash { get; private set; }
         public float PreviousAverage { get; private set; }
+        public event Action Changed;
         public bool Owns(Upgrade upgrade) => owned.Contains(upgrade);
         internal bool IsActive(Upgrade upgrade) => active.Contains(upgrade);
         public bool IsHired(StaffRole role) => hired.Contains(role);
@@ -48,13 +49,14 @@ namespace Cinema.Core
             if (Owns(upgrade) || MissingFor(upgrade) > 0) return false;
             Cash -= PriceOf(upgrade);
             owned.Add(upgrade);
+            Changed?.Invoke();
             return true;
         }
 
         public void SetHired(StaffRole role, bool value)
         {
-            if (value) hired.Add(role);
-            else hired.Remove(role);
+            bool changed = value ? hired.Add(role) : hired.Remove(role);
+            if (changed) Changed?.Invoke();
         }
 
         public int WageOf(StaffRole role)
