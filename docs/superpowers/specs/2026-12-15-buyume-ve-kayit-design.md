@@ -54,7 +54,7 @@ Gün sonu hesabından sonra "Dükkân" düğmesiyle açılır. Her satırda ad, 
 - Müşteri artışı puan çarpanından önce eklenir. 1. günün öğretici seansı değişmez.
 - 5. sıra perdeye yakın boş alana, en öne kurulur. Müşteri yolları ve yürüme alanı bu sıra varken de yokken de çalışır.
 
-**Beklenen hız** (çalışanlar 3. ve 5. gün dolayında tutulursa): ilk yükseltme 1-2. gün, hepsi 10-14. gün.
+**Beklenen hız** (çalışanlar 3. ve 5. gün dolayında tutulursa): ilk yükseltme 1-2. gün, hepsi 11-15. gün.
 
 ## 6. Çalışanlar
 
